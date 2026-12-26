@@ -600,3 +600,47 @@ html[data-checking="offline"] body:before {
 .profileForm [role="alert"] {
   scroll-margin-top: 140px;
 }
+
+.profileForm .handleInput {
+  position: relative;
+}
+.profileForm .handleInput > span {
+  position: absolute;
+  inset: 0 auto 0 13px;
+  display: flex;
+  align-items: center;
+  font:
+    550 16px Geist,
+    sans-serif;
+  opacity: 0.7;
+  pointer-events: none;
+}
+.shell .profilePage .passField input#profileHandle {
+  padding-inline-start: 33px;
+}
+.profileForm #handleStatus {
+  font:
+    480 14px/1.4 Geist,
+    sans-serif;
+  margin-top: 6px;
+  opacity: 0.84;
+}
+.profileForm .handleChoices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.shell .profileForm .handleChoices button {
+  min-height: 36px;
+  height: auto;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  padding: 6px 12px;
+  border: 1px solid var(--hair);
+  border-radius: 99px;
+  font:
+    620 14px/1.35 Geist,
+    sans-serif;
+}

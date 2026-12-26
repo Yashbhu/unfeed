@@ -1,14 +1,11 @@
 import { randomBytes, randomUUID, scrypt, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
+import { handleConflict, handleSchema, HandleTaken } from "./handle";
 import { db } from "./db";
 import { personId } from "./person";
 const payload = z.object({
   op: z.enum(["register", "login"]),
-  handle: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .regex(/^[a-z0-9_]{3,24}$/),
+  handle: handleSchema,
   password: z.string().min(12).max(128),
   adopt: z.boolean().optional(),
 });
@@ -81,10 +78,12 @@ export async function account(token: string, input: unknown) {
     await c.query("begin");
     if (op === "register") {
       const r = await c.query(
-        "insert into accounts(id,handle,salt,verifier) values($1,$2,$3,$4) on conflict do nothing returning id",
+        `insert into accounts(id,handle,salt,verifier)
+         select $1,$2,$3,$4 where not exists(select from removed where target='@'||$2)
+         on conflict do nothing returning id`,
         [id, handle, salt, verifier],
       );
-      if (!r.rowCount) throw new AccountError("Handle unavailable.");
+      if (!r.rowCount) throw new AccountError(new HandleTaken().message);
       await initializeProfile(c, id, adopt ? prior : undefined);
     }
     await c.query(
@@ -96,6 +95,7 @@ export async function account(token: string, input: unknown) {
     return next;
   } catch (e) {
     await c.query("rollback");
+    if (handleConflict(e)) throw new AccountError(new HandleTaken().message);
     throw e;
   } finally {
     c.release();

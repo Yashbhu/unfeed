@@ -666,6 +666,7 @@ async function readFeed(
     syncVersion,
     day: Math.floor(Date.now() / 86_400_000),
     handle,
+    storageHandle: viewer?.storageHandle ?? null,
     card: viewer?.card ?? null,
     friendRequests: viewer?.incoming ?? 0,
     featured: featured?.id,

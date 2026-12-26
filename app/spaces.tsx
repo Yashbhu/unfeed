@@ -277,7 +277,8 @@ export function Studio({
   dirty: boolean;
   reset: () => void;
 }) {
-  const storageKey = "studioSection." + JSON.stringify(data.handle);
+  const storageKey =
+    "studioSection." + JSON.stringify(data.storageHandle ?? data.handle);
   const [panel, change] = useState<(typeof panels)[number]>("Style");
   useEffect(
     () => change(loadView(storageKey, z.enum(panels)) ?? "Style"),
@@ -612,7 +613,9 @@ export function Profile({
   go,
   busy,
   onSaved,
-}: Actions & { onSaved: (values: Pick<State, "prefs" | "card">) => void }) {
+}: Actions & {
+  onSaved: (values: Pick<State, "prefs" | "card" | "handle">) => void;
+}) {
   return (
     <div className="space profilePage">
       {!data.handle && (

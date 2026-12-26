@@ -66,9 +66,11 @@ export default function Privacy() {
         <p>
           To unlist your profile, open <a href="/?view=Profile">Profile</a>,
           turn off Public profile and save. Your handle and published feeds
-          remain public. Changing your display name keeps your handle the same.
-          Your browser sends only the square crop of a photo you save. Unfeed
-          re-encodes it and stores the current photo.
+          remain public. Your handle is unique and separate from your display
+          name. You can change both in Profile. Earlier handles stay reserved
+          for your account. If you use a password, sign in with your current
+          handle. Your browser sends only the square crop of a photo you save.
+          Unfeed re-encodes it and stores the current photo.
         </p>
         <h2>Product feedback</h2>
         <p>

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { stickerNames } from "./stickers";
+import { handleSchema } from "./handle";
 import { preferences } from "./model";
 
 export const tints = {
@@ -32,6 +33,7 @@ export const details = z
 export const profileInput = z
   .object({
     revision: z.uuid().nullable(),
+    handle: handleSchema.optional(),
     details,
     photo: z.union([
       z.literal("keep"),

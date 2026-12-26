@@ -6,12 +6,15 @@ import { Art } from "./decals";
 import type { StickerName } from "../lib/stickers";
 import { Portrait, initials } from "./portrait";
 import { Crop } from "./crop";
+import { handleHint, handleSchema, normalizeHandle } from "../lib/handle";
+import { boundedRequest } from "./bounded-request";
 import { SignOut } from "./sign-out";
 import { sessionChanged, viewerHeaders } from "./session";
 
 function initial(data: State) {
   const { name, bio, tint, sticker, photo } = data.card || blankCard;
   return {
+    handle: data.handle ?? "",
     name,
     bio,
     tint,
@@ -34,7 +37,7 @@ export function ProfileEditor({
   data: State;
   handle: string;
   busy: boolean;
-  onSaved: (saved: Pick<State, "prefs" | "card">) => void;
+  onSaved: (saved: Pick<State, "prefs" | "card" | "handle">) => void;
 }) {
   const [original, base] = useState(() => initial(data));
   const [draft, set] = useState(original);
@@ -47,6 +50,52 @@ export function ProfileEditor({
   useEffect(() => {
     if (error) warning.current?.scrollIntoView({ block: "center" });
   }, [error]);
+  const [checked, setChecked] = useState<{
+    value: string;
+    state: "available" | "taken" | "offline";
+    suggestions?: string[];
+  }>();
+  const candidate = draft.handle;
+  const renaming = candidate !== original.handle;
+  const valid = handleSchema.safeParse(candidate).success;
+  const result =
+    renaming && valid && checked?.value === candidate ? checked : undefined;
+  const invalid = !valid || result?.state === "taken";
+  useEffect(() => {
+    if (!renaming || !valid || saving) return;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const res = await boundedRequest(
+          "/api/profile",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json", ...viewerHeaders() },
+            body: JSON.stringify({ op: "checkHandle", handle: candidate }),
+            signal: controller.signal,
+          },
+          7000,
+        );
+        if (controller.signal.aborted) return;
+        if (res.status === 412 || res.status === 401) return sessionChanged();
+        if (!res.ok) throw Error();
+        const answer = res.data;
+        if (!controller.signal.aborted)
+          setChecked({
+            value: candidate,
+            state: answer.available ? "available" : "taken",
+            suggestions: answer.suggestions,
+          });
+      } catch {
+        if (!controller.signal.aborted)
+          setChecked({ value: candidate, state: "offline" });
+      }
+    }, 350);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [candidate, renaming, valid, saving]);
   const changed = JSON.stringify(draft) !== JSON.stringify(original);
   const stale = original.revision !== (data.card?.revision ?? null);
   useEffect(() => {
@@ -58,6 +107,8 @@ export function ProfileEditor({
     }
   }, [changed, stale, data]);
   function update(patch: Partial<Draft>) {
+    if (patch.handle !== undefined && patch.handle !== candidate)
+      setChecked(undefined);
     set((old) => ({ ...old, ...patch }));
     fail("");
     done(false);
@@ -93,7 +144,7 @@ export function ProfileEditor({
     done(false);
   }
   async function save() {
-    if (busy || saving || !changed || file || stale) return;
+    if (busy || saving || !changed || file || stale || invalid) return;
     if (tags.length > 12 || tags.some((t) => t.length > 50))
       return fail("Choose up to 12 interests, each 50 characters or less.");
     wait(true);
@@ -104,6 +155,7 @@ export function ProfileEditor({
         headers: { "Content-Type": "application/json", ...viewerHeaders() },
         body: JSON.stringify({
           revision: original.revision,
+          handle: candidate,
           details: { name, bio: bio.replace(/[\n\r\t]+/g, " "), tint, sticker },
           listed,
           hideSuggestions,
@@ -117,6 +169,13 @@ export function ProfileEditor({
         return;
       }
       const result = await res.json();
+      if (result.code === "handle_taken") {
+        setChecked({ value: candidate, state: "taken" });
+        document
+          .getElementById("profileHandle")
+          ?.scrollIntoView({ block: "center" });
+        return;
+      }
       if (!res.ok) return fail(result.error || "Couldn’t save your profile.");
       const next = initial({ ...data, ...result });
       base(next);
@@ -144,7 +203,7 @@ export function ProfileEditor({
             <button
               className="commitCard"
               type="submit"
-              disabled={!changed || stale || saving || busy}
+              disabled={!changed || stale || saving || busy || invalid}
             >
               {saved ? (
                 <>
@@ -170,8 +229,8 @@ export function ProfileEditor({
               </i>
             </button>
             <div className="passText">
-              <strong dir="auto">{name.trim() || handle}</strong>
-              <span>@{handle}</span>
+              <strong dir="auto">{name.trim() || candidate || handle}</strong>
+              <span>@{candidate || handle}</span>
               {bio.trim() && <p dir="auto">{bio}</p>}
             </div>
             <div className="stub" aria-hidden>
@@ -264,11 +323,56 @@ export function ProfileEditor({
               </button>
             ))}
           </div>
+          <div className="passField handleField">
+            <label htmlFor="profileHandle">Handle</label>
+            <div className="handleInput">
+              <span aria-hidden>@</span>
+              <input
+                id="profileHandle"
+                maxLength={64}
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                aria-invalid={invalid}
+                aria-describedby="handleStatus"
+                value={candidate}
+                onChange={(event) =>
+                  update({ handle: normalizeHandle(event.target.value) })
+                }
+              />
+            </div>
+            <div id="handleStatus" role="status">
+              {!renaming
+                ? "Your unique username on Unfeed."
+                : !valid
+                  ? handleHint
+                  : result?.state === "taken"
+                    ? "That handle is taken. Try another."
+                    : result?.state === "available"
+                      ? "Available. If you use a password, sign in with this handle after saving."
+                      : result?.state === "offline"
+                        ? "We’ll check availability when you save."
+                        : "Checking availability…"}
+            </div>
+            {!!result?.suggestions?.length && (
+              <div className="handleChoices">
+                {result.suggestions.map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => update({ handle: value })}
+                  >
+                    @{value}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
           <label className="passField">
             Display name
             <input
               value={name}
-              placeholder={handle}
+              placeholder={candidate || handle}
               autoComplete="nickname"
               maxLength={40}
               onChange={(e) => update({ name: e.target.value })}

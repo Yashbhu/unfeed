@@ -119,3 +119,33 @@ create table if not exists friend_links (
 create unique index if not exists friend_pair on friend_links(least(sender,recipient),greatest(sender,recipient));
 create index if not exists friend_inbox on friend_links(recipient,status);
 
+
+-- BEGIN handles
+-- Keep each handle bound to one account, including after a rename. The
+-- initial handle also keeps the original browser draft keys working.
+create table if not exists account_handles (
+  handle text primary key,
+  account uuid not null references accounts(id) on delete cascade,
+  initial boolean not null
+);
+create unique index if not exists account_initial_handle on account_handles(account) where initial;
+create or replace function unfeed_claim_handle() returns trigger
+language plpgsql set search_path from current as $claim$
+begin
+  insert into account_handles(handle, account, initial)
+    values(lower(new.handle),new.id,tg_op='INSERT')
+    on conflict(handle) do nothing;
+  if not found and not exists(
+    select from account_handles where handle=lower(new.handle) and account=new.id
+  ) then
+    raise unique_violation using constraint='account_handles_pkey', message='Handle unavailable';
+  end if;
+  return null;
+end $claim$;
+create or replace trigger claim_account_handle after insert or update of handle on accounts
+for each row execute function unfeed_claim_handle();
+insert into account_handles(handle,account,initial)
+  select lower(a.handle),a.id,true from accounts a
+  where not exists(select from account_handles h where h.account=a.id and h.initial)
+  on conflict(handle) do nothing;
+-- END handles

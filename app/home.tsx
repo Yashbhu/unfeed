@@ -134,6 +134,7 @@ export type State = {
   card?: MyCard | null;
   friendRequests?: number;
   handle: string | null;
+  storageHandle?: string | null;
   people: {
     card?: Card | null;
     handle: string;
@@ -1106,10 +1107,10 @@ export default function Home({
   const [draftTheme, previewTheme] = useState<Theme>();
   const [grid, displayGrid] = useState<boolean>();
   const [search, searchFor] = useState("");
+  // Drafts, scroll positions and tab messages keep the account's first key.
+  const storageHandle = initialData?.storageHandle ?? initialData?.handle;
   const userKey =
-    initialData?.handle === "guest"
-      ? "account:guest"
-      : (initialData?.handle ?? "guest");
+    storageHandle === "guest" ? "account:guest" : (storageHandle ?? "guest");
   const [ready, hydrated] = useState(false);
   const [opened, openSections] = useState<string[]>([]);
   function disclosure(name: string) {
@@ -1217,6 +1218,26 @@ export default function Home({
     )
       read();
   };
+  function applyProfile({
+    handle,
+    card,
+    prefs,
+  }: Pick<State, "handle" | "card" | "prefs">) {
+    views.clear();
+    set((v) => {
+      if (!v?.handle || !handle) return v;
+      return {
+        ...v,
+        handle,
+        card,
+        prefs,
+        algos:
+          handle === v.handle
+            ? v.algos
+            : v.algos.map((a) => (a.mine ? { ...a, curator: handle } : a)),
+      };
+    });
+  }
   const revisionChannel = useRef<BroadcastChannel | null>(null);
   useEffect(() => {
     if (typeof BroadcastChannel === "undefined") return;
@@ -1229,11 +1250,12 @@ export default function Home({
       if (event.data === "language") return refreshLanguage.current();
       try {
         const { prefs, handle, card } = await api({ op: "read" });
-        if (ignore || handle !== data?.handle) return;
+        if (ignore) return;
         if (event.data === "profile") {
-          set((v) => (v ? { ...v, prefs, card } : v));
+          applyProfile({ handle, prefs, card });
           return;
         }
+        if (handle !== data?.handle) return;
         if (event.data === "collection") {
           set((v) =>
             v ? { ...v, prefs: { ...v.prefs, stickers: prefs.stickers } } : v,
@@ -1843,7 +1865,8 @@ export default function Home({
             openShop(false);
             set((prev) => (prev ? { ...prev, prefs } : prev));
             storeView(
-              "studioSection." + JSON.stringify(data.handle),
+              "studioSection." +
+                JSON.stringify(data.storageHandle ?? data.handle),
               "Stickers",
             );
             if (!studio) navigate("Studio");
@@ -2499,11 +2522,8 @@ export default function Home({
           ) : page === "Profile" ? (
             <Profile
               {...actions}
-              onSaved={({ card, prefs }) => {
-                views.clear();
-                set((v) =>
-                  v && v.handle === data?.handle ? { ...v, card, prefs } : v,
-                );
+              onSaved={(saved) => {
+                applyProfile(saved);
                 revisionChannel.current?.postMessage("profile");
               }}
             />

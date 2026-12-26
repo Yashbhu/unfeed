@@ -1,6 +1,12 @@
 import { isAccountViewer, personId } from "./person";
 import { db } from "./db";
-const limits = { read: 100, preview: 40, write: 40, profile: 12 } as const;
+const limits = {
+  read: 100,
+  preview: 40,
+  write: 40,
+  profile: 12,
+  handle: 40,
+} as const;
 type Kind = keyof typeof limits;
 let nextCleanup = 0;
 export async function cleanCounters() {

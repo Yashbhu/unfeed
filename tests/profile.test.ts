@@ -26,8 +26,13 @@ const edit = {
 };
 test("Profile input separates display identity from login and private settings", () => {
   assert.equal(profileInput.parse(edit).details.name, "Mx Orbit");
+  assert.equal(
+    profileInput.parse({ ...edit, handle: "Different" }).handle,
+    "different",
+  );
   for (const item of [
-    { handle: "different" },
+    { handle: "bad handle" },
+    { details: { ...edit.details, handle: "different" } },
     { details: { ...edit.details, name: "x".repeat(41) } },
     { details: { ...edit.details, bio: "x".repeat(161) } },
     { publicTopics: Array(13).fill("film") },

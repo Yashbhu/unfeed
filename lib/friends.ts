@@ -51,7 +51,9 @@ export type Roster = {
   next: MatchPage["after"] | null;
 };
 const pageSize = 5;
-export const accountSummary = `select a.handle,case when card.account is not null then card.details||jsonb_build_object('photo',card.photo_id,'revision',card.revision) end card,
+export const accountSummary = `select a.handle,
+ (select h.handle from account_handles h where h.account=a.id and h.initial) as "storageHandle",
+ case when card.account is not null then card.details||jsonb_build_object('photo',card.photo_id,'revision',card.revision) end card,
  (select count(*)::int from friend_links l join accounts other on other.id=l.sender
   where l.recipient=a.id and l.status='pending'
   and not exists(select from removed where target='@'||other.handle)) as incoming
