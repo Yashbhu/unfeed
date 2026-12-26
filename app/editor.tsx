@@ -10,7 +10,7 @@ import { coverUrl, base, signals, type Config, type Theme } from "../lib/model";
 import { availableSources, type Coverage } from "../lib/platforms";
 import { storeView } from "./memory";
 import { FeedIdentity } from "./feed-identity";
-import { Brand, SourcePicker } from "./source-picker";
+import { Brand, SourcePicker, TopicSearch } from "./source-picker";
 import { AgePicker } from "./feed-tuning";
 import { Terms } from "./terms";
 export { Brand, Terms };
@@ -31,6 +31,7 @@ export function Editor({
   suggested = [],
   samples,
   canRequest,
+  providers,
   coverage,
   busy,
   published,
@@ -52,6 +53,7 @@ export function Editor({
   suggested?: string[];
   samples?: boolean;
   canRequest?: boolean;
+  providers?: Config["sources"];
   coverage: Coverage[];
   busy: boolean;
   published: boolean;
@@ -319,6 +321,14 @@ export function Editor({
             )}
           </div>
         )}
+        {canRequest && !!c.topics.length && (
+          <TopicSearch
+            providers={providers}
+            selected={c.sources}
+            enabled={!!c.topicSearch}
+            onChange={(topicSearch) => update({ topicSearch })}
+          />
+        )}
         <AgePicker
           value={c.windowHours}
           choose={(windowHours) => update({ windowHours })}
@@ -351,6 +361,7 @@ export function Editor({
             compact
             canRequest={canRequest}
             value={c.sources}
+            providers={providers}
             imported={live}
             change={(sources) => update({ sources })}
             showIssue={false}
@@ -479,7 +490,14 @@ export function Editor({
             ) : !current ? (
               "Updating preview…"
             ) : !items.length ? (
-              "No matches in the library."
+              canRequest &&
+              c.topicSearch &&
+              c.topics.length &&
+              providers?.some((s) => c.sources.includes(s)) ? (
+                "No saved matches. We’ll search on save."
+              ) : (
+                "No matches in the library."
+              )
             ) : (
               <>
                 <strong>

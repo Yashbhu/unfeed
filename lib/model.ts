@@ -122,6 +122,7 @@ export const postAge = z.union([
 ]);
 export type PostAge = z.infer<typeof postAge>;
 export const preferences = z.object({
+  topicSearch: z.boolean().optional(),
   homeHours: postAge.optional(),
   tuning: tuningSchema.optional(),
   language: z
@@ -149,6 +150,7 @@ export const preferences = z.object({
 export type Pref = z.infer<typeof preferences>;
 export const coverPresets = [0, 1, 2, 3, 4, 5, 6] as const;
 export const schema = z.object({
+  topicSearch: z.boolean().optional(),
   name: z.string().trim().min(1).max(55),
   description: z.string().trim().max(160),
   topics: terms.max(8),

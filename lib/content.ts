@@ -65,6 +65,7 @@ const schemas = {
   }),
 };
 export type Post = {
+  dateBasis?: "discovered";
   media?: Media;
   id: string;
   source: Source;

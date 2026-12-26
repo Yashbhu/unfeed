@@ -43,10 +43,13 @@ export default function Privacy() {
         </p>
         <p>
           When you save sources, interests or a feed while signed in, Unfeed
-          checks the shared library. A missing match can trigger a search for an
-          approved topic on that platform. Mindcase receives the search term and
-          result limit. Your identity, private notes and reactions stay out of
-          that request. Imported public posts can appear in other feeds.
+          checks the shared library first. With “Find new posts for my topics”
+          enabled, Unfeed can send topic words to the selected search services
+          when you save or read your feed. Hacker News search uses Algolia. Turn
+          this off before saving sensitive topics. Unfeed sends no account
+          identifier, muted words or reactions with these searches. A separate
+          importer can request approved public topics from Mindcase when funds
+          are available. Imported public posts can appear in other feeds.
         </p>
         <p>
           Publishing shares your feed rules and cover. Keep private details out

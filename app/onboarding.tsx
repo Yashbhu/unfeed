@@ -26,7 +26,12 @@ import { orbitTopics, recentExamples, starterTopics } from "../lib/tour";
 import { suggestions } from "../lib/suggestions";
 import { loadView, storeView } from "./memory";
 import { Computer } from "./net-art";
-import { Brand, SourcePicker, selectionValid } from "./source-picker";
+import {
+  Brand,
+  SourcePicker,
+  selectionValid,
+  TopicSearch,
+} from "./source-picker";
 import { api } from "./client-api";
 import type { State } from "./home";
 
@@ -42,10 +47,15 @@ export function Setup({ data, userKey, look, skip, generate }: Props) {
   const key = "onboarding." + userKey;
   const imported = availableSources(data.coverage);
   const canRequest = !!data.handle && !data.prefs.paused && !data.samples;
+  const [topicSearch, search] = useState(
+    data.prefs.topicSearch ?? !data.prefs.interests.length,
+  );
   const [selected, select] = useState(data.prefs.interests);
   const [platforms, sources] = useState<Source[]>(
     data.prefs.platforms ??
-      (canRequest && imported.length ? imported : [...catalog]),
+      (canRequest && imported.length
+        ? [...new Set([...imported, ...(data.topicProviders ?? [])])]
+        : [...catalog]),
   );
   const [extra, type] = useState("");
   const [muted, mute] = useState(data.prefs.muted.join(", "));
@@ -151,7 +161,12 @@ export function Setup({ data, userKey, look, skip, generate }: Props) {
     try {
       const { selection } = await api({
         op: "settings",
-        patch: { interests, muted: mutes, platforms },
+        patch: {
+          interests,
+          muted: mutes,
+          platforms,
+          topicSearch: canRequest ? topicSearch : undefined,
+        },
       });
       clearDraft();
       generate(selection);
@@ -291,6 +306,7 @@ export function Setup({ data, userKey, look, skip, generate }: Props) {
             <SourcePicker
               canRequest={data.handle ? canRequest : undefined}
               compact
+              providers={data.topicProviders}
               value={platforms}
               imported={imported}
               change={sources}
@@ -307,6 +323,14 @@ export function Setup({ data, userKey, look, skip, generate }: Props) {
               />
             </label>
           </div>
+          {canRequest && !!interests.length && (
+            <TopicSearch
+              providers={data.topicProviders}
+              selected={platforms}
+              enabled={topicSearch}
+              onChange={search}
+            />
+          )}
           {show && topicIssue && (
             <p role="alert" className="firstIssue">
               {topicIssue}

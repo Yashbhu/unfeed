@@ -1,3 +1,4 @@
+import { configuredLookups } from "./topic-feeds";
 import { requestSources } from "./source-selection";
 import { isAccountViewer } from "./person";
 import { refreshLibrary } from "./refresh-library";
@@ -274,7 +275,9 @@ export async function service(
         ? await client.query(
             `update algorithms set config=$3,public=$4,updated=now(),revision=revision+1 where owner=$1 and id=$2 and revision=$5
              returning not exists(select from versions v where v.feed=$2 and v.revision=$5
-               and v.config->'sources'=$3::jsonb->'sources' and v.config->'topics'=$3::jsonb->'topics') as changed`,
+               and v.config->'sources'=$3::jsonb->'sources' and v.config->'topics'=$3::jsonb->'topics'
+               and (v.config->'topicSearch') is not distinct from ($3::jsonb->'topicSearch')
+               and (v.config->'windowHours') is not distinct from ($3::jsonb->'windowHours')) as changed`,
             [person, id, b.config, b.publish, b.revision],
           )
         : await client.query(
@@ -298,7 +301,13 @@ export async function service(
     if (b.publish) await record(person, "publish", id);
     return {
       id,
-      selection: sourcesChanged ? await requestSources(person, id) : undefined,
+      selection: sourcesChanged
+        ? await requestSources(
+            person,
+            id,
+            !!b.config.topicSearch && !!b.config.topics.length,
+          )
+        : undefined,
     };
   }
   if (b.op === "collect") {
@@ -336,8 +345,15 @@ export async function service(
     );
     const updated = preferences.parse(result.rows[0].preferences);
     const selection =
-      b.patch.platforms || b.patch.interests
-        ? await requestSources(person)
+      b.patch.platforms ||
+      b.patch.interests ||
+      b.patch.topicSearch === true ||
+      (updated.topicSearch && b.patch.homeHours !== undefined)
+        ? await requestSources(
+            person,
+            undefined,
+            !!updated.topicSearch && !!updated.interests.length,
+          )
         : undefined;
     // Save and rerank in a single browser request, using the same read path
     // as reload. Nothing is written to the shared algorithm.
@@ -357,7 +373,13 @@ export async function service(
       "insert into profiles values($1,$2) on conflict(person) do update set preferences=excluded.preferences",
       [person, b.prefs],
     );
-    return { selection: await requestSources(person) };
+    return {
+      selection: await requestSources(
+        person,
+        undefined,
+        !!b.prefs.topicSearch && !!b.prefs.interests.length,
+      ),
+    };
   }
   if (b.op === "follow") {
     const result = await query(
@@ -439,7 +461,7 @@ async function readFeed(
   const {
     rows: [snapshot],
   } = await query(
-    `with library as (select not exists(select from posts where run is not null) as samples, ${revisionSQL} as revision),
+    `with library as (select exists(select from posts where run is null) and not exists(select from posts where run is not null) as samples, ${revisionSQL} as revision),
      visible_feeds as (select case when a.owner='system' then 'Unfeed' else u.handle end curator,a.owner='system' collection,a.catalog_rank as "catalogRank",(extract(epoch from a.updated)*1000)::float8 as "updatedAt",a.id,a.config,a.public,a.revision,a.owner=$1 mine,
  case when ${feedVisible("$1", "p", "parent_author")} then p.id end parent,
  exists(select from follows where algorithm=a.id and person=$1) following,
@@ -633,6 +655,7 @@ async function readFeed(
         ).rows.map((v) => ({ ...v, config: schema.parse(v.config) }))
       : [];
   const empty = {
+    topicProviders: configuredLookups(),
     syncVersion,
     day: Math.floor(Date.now() / 86_400_000),
     handle,

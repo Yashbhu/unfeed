@@ -1,59 +1,19 @@
+import { fillTopics, type SearchReport } from "./topic-search";
+import { configuredLookups } from "./topic-feeds";
 import { z } from "zod";
 import { db } from "./db";
 import { checkFreeSources } from "./refresh-library";
 import { publicSources } from "./public-feeds";
 import { isAccountViewer } from "./person";
 import { type Source, sources } from "./platforms";
-import { verifiedReceipt } from "./provenance";
-import { feedVisible } from "./visibility";
-
-// Resolve only committed choices. A saved algorithm cannot override a muted
-// platform, and its marker stops matching on edit, unfollow or removal.
-export const normalTerm = (expr: string) =>
-  `lower(btrim(regexp_replace(normalize(${expr}, NFKC),'[[:space:]]+', ' ', 'g')))`;
-
-export const choices = `
-  select distinct reader.id::text person, c.scope, platform,
-    ${normalTerm("term")} term,
-    'pick:'||reader.id||':'||c.scope||':'||platform||':'||
-      encode(sha256(convert_to(${normalTerm("term")},'UTF8')),'hex') marker
-  from accounts reader
-  left join profiles p on p.person=reader.id::text
-  cross join lateral (
-    select 'home' scope, p.preferences->'interests' topics, p.preferences->'platforms' platforms
-      where p.preferences is not null
-    union all
-    select 'feed-'||a.id, a.config->'topics', a.config->'sources'
-      from algorithms a left join accounts u on u.id::text=a.owner
-      where (a.owner=reader.id::text or exists(select from follows f where f.person=reader.id::text and f.algorithm=a.id))
-        and ${feedVisible("reader.id::text")}
-  ) c
-  cross join lateral jsonb_array_elements_text(case when jsonb_array_length(c.topics)>0 then c.topics else '[""]'::jsonb end) term
-  cross join lateral jsonb_array_elements_text(coalesce(c.platforms,'${JSON.stringify(sources)}'::jsonb)) platform
-  where p.preferences->>'paused' is distinct from 'true'
-    and coalesce((p.preferences->'platforms') ? platform,true)
-    and (c.platforms is not null or exists(select from posts stored where stored.source=platform and stored.run is not null))
-    and not exists (select from jsonb_array_elements_text(p.preferences->'muted') muted
-      where ${normalTerm("muted")}=${normalTerm("term")})`;
-
-// A topic-less selection counts any verified post on that platform. Include
-// the hashtag spelling used by search adapters for multi-word topics.
-export const coveredRows = (
-  source: string,
-  term: string,
-  target: string,
-  fresh = "true",
-) =>
-  `(select count(*)::int from (
-    select 1 from posts p join runs r on r.id=p.run
-    where p.source=${source} and (${fresh}) and ${verifiedReceipt}
-      and not exists(select from removed where target=p.id)
-      and (${term}='' or p.document @@ phraseto_tsquery('simple',${term})
-        or (strpos(${term},' ')>0 and p.document @@ plainto_tsquery('simple',replace(${term},' ',''))))
-    limit ${target}
-  ) hits)`;
-
-export type Selection = { missing: Source[]; unavailable?: boolean };
+import { choices, coveredRows } from "./topic-coverage";
+export { choices, coveredRows, normalTerm } from "./topic-coverage";
+export type Selection = {
+  missing: Source[];
+  unavailable?: boolean;
+  search?: SearchReport;
+  libraryOnly?: Source[];
+};
 
 export type Limits = Partial<Record<Source, number>>;
 export function sourceLimits(raw = process.env.UNFEED_SOURCE_LIMITS): Limits {
@@ -81,6 +41,7 @@ export function selectionTarget() {
 export async function requestSources(
   person: string,
   feed?: string,
+  search = false,
 ): Promise<Selection | undefined> {
   if (!isAccountViewer(person)) return;
   const scope = feed ? "feed-" + feed : "home";
@@ -117,6 +78,29 @@ export async function requestSources(
       );
       return rows.map((r) => r.source);
     };
+    if (search) {
+      const available: readonly Source[] = configuredLookups();
+      // The reservation rechecks coverage inside the shared claim lock and
+      // honors the selected date window. Only residual gaps can signal demand.
+      let result: SearchReport | undefined;
+      try {
+        result = await fillTopics(
+          person,
+          scope,
+          undefined,
+          Math.max(6, target),
+        );
+      } catch {
+        console.warn("Could not check public topics");
+      }
+      const missing = await inspect(true);
+      return {
+        missing,
+        search: result,
+        libraryOnly: missing.filter((s) => !available.includes(s)),
+        unavailable: !result || !!result.failed.length,
+      };
+    }
     const gaps = await inspect(false);
     if (!gaps.length) return { missing: [] };
     let unavailable = false;

@@ -188,7 +188,11 @@ function articles(source: RssSource, xml: string) {
   return posts;
 }
 
-function candidates(source: PublicSource, text: string, now = Date.now()) {
+export function candidates(
+  source: PublicSource,
+  text: string,
+  now = Date.now(),
+) {
   if (Buffer.byteLength(text) > maxBytes) throw Error("Response too large");
   const posts =
     source === "GitHub" ? repositories(text) : articles(source, text);

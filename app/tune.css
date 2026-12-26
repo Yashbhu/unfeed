@@ -161,3 +161,57 @@
 .shell .feedForm .sourceFold .sourcePicker {
   padding-block: 6px 16px;
 }
+
+.shell .topicSearch {
+  padding: 12px 0 8px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 15%, transparent);
+  margin-top: 10px;
+  font:
+    500 14px/1.4 Geist,
+    sans-serif;
+  color: var(--ink);
+}
+.shell .topicSearch label {
+  display: flex;
+  gap: 9px;
+  cursor: pointer;
+  align-items: center;
+  font:
+    650 14px/1.4 Geist,
+    sans-serif;
+  text-transform: none;
+  letter-spacing: normal;
+  margin: 0;
+}
+.shell .topicSearch label input[type="checkbox"] {
+  appearance: auto;
+  accent-color: var(--ink);
+  width: 17px;
+  height: 17px;
+  min-height: 0;
+  margin: 0;
+  flex: none;
+  padding: 0;
+}
+.shell .topicSearch small,
+.shell .sourcePicker .sourceKey {
+  display: block;
+  margin: 5px 0 2px;
+  font:
+    450 13px/1.4 Geist,
+    sans-serif;
+  letter-spacing: normal;
+  color: color-mix(in srgb, var(--ink) 82%, transparent);
+}
+.shell .topicSearch small {
+  padding-left: 26px;
+}
+.shell .sourcePicker .topicBeacon {
+  width: 7px;
+  height: 7px;
+  display: inline-block;
+  flex: none;
+  background: currentColor;
+  border-radius: 50%;
+  vertical-align: 0.1em;
+}

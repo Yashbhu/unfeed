@@ -43,15 +43,51 @@ export function selectionValid(
   );
 }
 
+export function TopicSearch({
+  providers = [],
+  selected,
+  enabled,
+  onChange,
+}: {
+  providers?: Source[];
+  selected: Source[];
+  enabled: boolean;
+  onChange: (next: boolean) => void;
+}) {
+  const active = providers.filter((s) => selected.includes(s));
+  return (
+    <div className="topicSearch">
+      <label>
+        <input
+          type="checkbox"
+          checked={enabled}
+          onChange={(e) => onChange(e.currentTarget.checked)}
+        />
+        <span>Find new posts for my topics</span>
+      </label>
+      <small>
+        {!enabled
+          ? "Direct topic search is off. Your library still updates."
+          : active.length
+            ? "When the library runs short, send topic words to " +
+              active.join(", ") +
+              "."
+            : "None of these sources has direct topic search connected. You can still see matching posts in the library."}
+      </small>
+    </div>
+  );
+}
 export function SourcePicker({
   value,
   imported,
   change,
   canRequest,
+  providers = [],
   showIssue = true,
   compact = false,
 }: {
   canRequest?: boolean;
+  providers?: Source[];
   showIssue?: boolean;
   compact?: boolean;
   value: Source[];
@@ -69,6 +105,13 @@ export function SourcePicker({
       <button
         key={s}
         aria-label={s}
+        aria-description={
+          canRequest && providers.includes(s)
+            ? "Supports topic search"
+            : imported.includes(s)
+              ? "Stored posts"
+              : "No posts yet"
+        }
         type="button"
         aria-pressed={on}
         onClick={() =>
@@ -77,11 +120,18 @@ export function SourcePicker({
       >
         <Brand s={s} />
         {s}
+        {canRequest && providers.includes(s) && (
+          <span
+            aria-hidden="true"
+            title="Direct topic search"
+            className="topicBeacon"
+          />
+        )}
         {on ? <Check /> : <Plus />}
       </button>
     );
   }
-  const group = canRequest ? "Request on save" : "For future imports";
+  const group = canRequest ? "No posts yet" : "For future imports";
   const future = sources.filter((s) => !imported.includes(s));
   const showSearch = expanded || imported.length > 6;
   const current = imported.filter(matches);
@@ -105,6 +155,12 @@ export function SourcePicker({
           </button>
         )}
       </div>
+      {canRequest && providers.length > 0 && (
+        <p className="sourceKey">
+          <span className="topicBeacon" /> Supports topic search. Other sources
+          use the library.
+        </p>
+      )}
       {showSearch && (
         <label className="sourceFind">
           <Search aria-hidden="true" />
@@ -132,7 +188,7 @@ export function SourcePicker({
             <strong>{group}</strong>
             <p>
               {canRequest
-                ? "We check the shared library first. New imports depend on approved topics and available credits."
+                ? "Save these sources for later. They won’t add posts until a matching import is available."
                 : canRequest === false
                   ? "Imports are paused in this view."
                   : "Sign in to request missing posts."}

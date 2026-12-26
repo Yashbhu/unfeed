@@ -245,7 +245,13 @@ export function rank(
                 : "older"),
         unique,
         raw,
-        values: [relevance, freshness(hours), affinity, quality, 0],
+        values: [
+          relevance,
+          post.dateBasis === "discovered" ? 0 : freshness(hours),
+          affinity,
+          quality,
+          0,
+        ],
       },
     ];
   });

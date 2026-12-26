@@ -1,0 +1,27 @@
+// One identity contract, shared by the SQL writer and read-side receipt check.
+// Stored queries are digests, never the user's text or a URL with credentials.
+export const topicReceipt = String.raw`r.provider='topic-search' and r.source=p.source and r.status='completed'
+and r.reserved=0 and r.charged=0 and r.job ~ '^topic:[0-9a-f]{64}$'
+and r.query ~ '^q:[0-9a-f]{64}$'
+and p.data->>'source'=p.source and p.data->>'id'=p.id
+and p.id like p.source||':%' and case p.source
+ when 'Instagram' then p.id ~ '^Instagram:[A-Za-z0-9_-]{5,32}$'
+  and p.data->>'url' in ('https://www.instagram.com/p/'||split_part(p.id,':',2)||'/','https://www.instagram.com/reel/'||split_part(p.id,':',2)||'/')
+ when 'Pinterest' then p.id ~ '^Pinterest:[0-9]{5,30}$'
+  and p.data->>'url'='https://www.pinterest.com/pin/'||split_part(p.id,':',2)||'/'
+ when 'Threads' then p.id ~ '^Threads:[A-Za-z0-9_-]{5,40}$'
+  and p.data->>'url' ~ '^https://(www[.])?threads[.](com|net)/@[A-Za-z0-9_.]+/post/[A-Za-z0-9_-]+$'
+  and split_part(p.data->>'url','/',6)=split_part(p.id,':',2)
+ when 'Hacker News' then p.id ~ '^Hacker News:[0-9]+$'
+  and p.data->>'url'='https://news.ycombinator.com/item?id='||split_part(p.id,':',2)
+ when 'YouTube' then p.id ~ '^YouTube:[A-Za-z0-9_-]{11}$'
+  and p.data->>'creator' ~ '^UC[A-Za-z0-9_-]{22}$'
+  and p.data->>'url'='https://www.youtube.com/watch?v='||split_part(p.id,':',2)
+ when 'GitHub' then p.id ~ '^GitHub:[1-9][0-9]*$'
+  and p.data->>'url' ~ '^https://github[.]com/[A-Za-z0-9_-]+/[A-Za-z0-9_.-]+$'
+  and p.data->>'url'='https://github.com/'||(p.data->>'title')
+ when 'Medium' then p.data->>'url' ~ '^https://medium[.]com/@[A-Za-z0-9_.-]+/[A-Za-z0-9_.%-]+-[0-9a-f]{12}$'
+  and p.id='Medium:'||right(p.data->>'url',12)
+ when 'Google News' then p.data->>'url' ~ '^https://news[.]google[.]com/rss/articles/[A-Za-z0-9_-]+$'
+  and p.id='Google News:'||left(encode(sha256(convert_to(p.data->>'url','UTF8')),'hex'),32)
+ else false end`;

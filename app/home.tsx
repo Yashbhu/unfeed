@@ -19,7 +19,7 @@ import { PostMedia } from "./post-media";
 import { mediaAction } from "../lib/media";
 import { postImage } from "../lib/platforms";
 import type { Selection } from "../lib/source-selection";
-import { SourcePicker, selectionValid } from "./source-picker";
+import { SourcePicker, selectionValid, TopicSearch } from "./source-picker";
 import { Deck } from "./mix-art";
 import { branches, branchId } from "../lib/personal";
 import { LanguagePicker, languageName } from "./language-picker";
@@ -153,6 +153,7 @@ export type State = {
   signals?: { topic: string; strength: number }[];
   history: History;
   samples: boolean;
+  topicProviders?: Source[];
   coverage: { source: string; total: number; fetched: string }[];
   versions: { revision: number; config: Config }[];
 };
@@ -799,6 +800,10 @@ export default function Home({
             );
           if (
             !kept.length ||
+            (pendingSelection &&
+              fresh > 0 &&
+              (document.querySelector(".stream")?.scrollTop ?? 0) < 20 &&
+              window.scrollY < 20) ||
             next.handle !== data.handle ||
             (id && !next.algos.some((a) => a.id === id))
           ) {
@@ -1225,6 +1230,14 @@ export default function Home({
       : id || "home";
   const imported = availableSources(data?.coverage ?? []);
   const canRequest = !!data?.handle && !data.samples && !data.prefs.paused;
+  const canSearch =
+    prefs?.topicSearch ??
+    !data?.prefs.interests.some((t) => prefs?.interests.includes(t));
+  const selectedPlatforms =
+    prefs?.platforms ??
+    (canRequest && imported.length
+      ? [...new Set([...imported, ...(data?.topicProviders ?? [])])]
+      : [...sources]);
   const preferenceIssue = !prefs
     ? ""
     : prefs.platforms && !selectionValid(prefs.platforms, imported, canRequest)
@@ -1361,7 +1374,12 @@ export default function Home({
     designing && canvas ? <Handles k={k} c={canvas} set={setCanvas} /> : null;
   function start(a?: Algo, fork = false, draft?: Config) {
     const platforms = availableSources(data?.coverage ?? []);
-    const enabled = data?.prefs.platforms ?? platforms;
+    const enabled = data?.prefs.platforms ?? [
+      ...new Set([
+        ...platforms,
+        ...(canRequest ? (data?.topicProviders ?? []) : []),
+      ]),
+    ];
     const saved = loadView(
       draftKey(userKey, fork ? undefined : a?.id, fork ? a?.id : undefined),
       builder,
@@ -1397,6 +1415,7 @@ export default function Home({
       (a
         ? {
             ...a.config,
+            topicSearch: fork ? false : a.config.topicSearch,
             theme: fork ? undefined : a.config.theme,
             name: fork
               ? a.config.name.slice(0, 49).trimEnd() + " remix"
@@ -1406,6 +1425,7 @@ export default function Home({
             ...base,
             windowHours: data?.samples ? 0 : defaultHomeHours,
             sources: enabled.length ? enabled : base.sources,
+            topicSearch: canRequest && (data?.prefs.topicSearch ?? true),
             name: "My mix",
           });
     pendingRead.current?.abort();
@@ -1647,7 +1667,17 @@ export default function Home({
             start(undefined, false, {
               ...base,
               windowHours: data?.samples ? 0 : defaultHomeHours,
-              sources: imported.length ? imported : base.sources,
+              sources:
+                data.prefs.platforms ??
+                (imported.length
+                  ? [
+                      ...new Set([
+                        ...imported,
+                        ...(canRequest ? (data.topicProviders ?? []) : []),
+                      ]),
+                    ]
+                  : base.sources),
+              topicSearch: canRequest && (data.prefs.topicSearch ?? true),
               name: topics.join(", ").slice(0, 55) || "My mix",
               topics,
               strict: false,
@@ -2328,10 +2358,8 @@ export default function Home({
                   compact
                   showIssue={false}
                   canRequest={data?.handle ? canRequest : undefined}
-                  value={
-                    prefs.platforms ??
-                    (canRequest && imported.length ? imported : [...sources])
-                  }
+                  value={selectedPlatforms}
+                  providers={data?.topicProviders}
                   imported={imported}
                   change={(platforms) => personalize({ ...prefs, platforms })}
                 />
@@ -2339,6 +2367,16 @@ export default function Home({
                 data && (
                   <TuneTopics data={data} prefs={prefs} change={personalize} />
                 )
+              )}
+              {canRequest && !!prefs.interests.length && (
+                <TopicSearch
+                  providers={data?.topicProviders}
+                  selected={selectedPlatforms}
+                  enabled={canSearch}
+                  onChange={(topicSearch) =>
+                    personalize({ ...prefs, topicSearch })
+                  }
+                />
               )}
             </div>
             {(preferenceIssue || error) && (
@@ -2361,7 +2399,11 @@ export default function Home({
                   {
                     interests: prefs.interests,
                     muted: prefs.muted,
-                    platforms: prefs.platforms,
+                    platforms: canRequest ? selectedPlatforms : prefs.platforms,
+                    topicSearch:
+                      canRequest && prefs.interests.length
+                        ? canSearch
+                        : prefs.topicSearch,
                   },
                   "Feed updated",
                 )
@@ -2600,6 +2642,7 @@ export default function Home({
                 curator={data.handle ? "@" + data.handle : "Guest curator"}
                 samples={data.samples}
                 canRequest={data?.handle ? canRequest : undefined}
+                providers={data.topicProviders}
                 coverage={data.coverage}
                 memoryKey={draftKey(userKey, editor.original?.id, editor.fork)}
                 busy={busy}
@@ -3266,7 +3309,40 @@ export default function Home({
               {pendingSelection && !incoming && !loading && (
                 <aside role="status">
                   <Info />
-                  {pendingSelection.unavailable ? (
+                  {pendingSelection.search ? (
+                    <span>
+                      {pendingSelection.search.added > 0 && (
+                        <>
+                          {pendingSelection.search.added} new{" "}
+                          {pendingSelection.search.added === 1
+                            ? "post"
+                            : "posts"}{" "}
+                          added.{" "}
+                        </>
+                      )}
+                      {!!pendingSelection.search.failed.length && (
+                        <>
+                          Couldn’t reach{" "}
+                          {pendingSelection.search.failed.join(", ")}.{" "}
+                        </>
+                      )}
+                      {pendingSelection.libraryOnly?.length ? (
+                        <>
+                          Direct search isn’t connected for{" "}
+                          {pendingSelection.libraryOnly.slice(0, 3).join(", ")}
+                          {pendingSelection.libraryOnly.length > 3
+                            ? " and " +
+                              (pendingSelection.libraryOnly.length - 3) +
+                              " more"
+                            : ""}
+                          . Showing available matches.
+                        </>
+                      ) : !pendingSelection.search.added &&
+                        !pendingSelection.search.failed.length ? (
+                        "No new matches right now."
+                      ) : null}
+                    </span>
+                  ) : pendingSelection.unavailable ? (
                     "Some sources couldn’t be checked. Your choices are saved."
                   ) : (
                     <>
@@ -3356,7 +3432,15 @@ export default function Home({
                           <Brand s={x.source} />
                           <b dir="auto">{x.community || x.author}</b>
                           {x.community && <small dir="auto">{x.author}</small>}
-                          <time dateTime={x.date}>
+                          <time
+                            dateTime={x.date}
+                            title={
+                              x.dateBasis === "discovered"
+                                ? "Original publication date unavailable"
+                                : undefined
+                            }
+                          >
+                            {x.dateBasis === "discovered" && "Found "}
                             {data.day &&
                             Date.parse(x.date) <
                               (data.day - 30) * 86_400_000 ? (
