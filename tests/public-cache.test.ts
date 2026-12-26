@@ -11,11 +11,11 @@ import type { State } from "../app/home";
 
 test("activity checks have cooldowns, including return events", () => {
   const due = refreshGate(0);
-  assert.equal(due(299999, true), false);
-  assert.equal(due(300000, true), true);
-  assert.equal(due(300001, true), false);
-  assert.equal(due(899999, false), false);
-  assert.equal(due(900000, false), true);
+  assert.equal(due(14999, true), false);
+  assert.equal(due(15000, true), true);
+  assert.equal(due(15001, true), false);
+  assert.equal(due(74999, false), false);
+  assert.equal(due(75000, false), true);
 });
 test("reader constraints opt out, presentation alone does not", () => {
   const initial = { interests: [], muted: [] };

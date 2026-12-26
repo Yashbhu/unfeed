@@ -7,6 +7,7 @@ async function setup() {
   await db.query(readFileSync("scripts/schema.sql", "utf8"));
   await db.query(readFileSync("scripts/graph-revision.sql", "utf8"));
   await db.query(readFileSync("scripts/shared-refresh.sql", "utf8"));
+  await db.query(readFileSync("scripts/youtube-feed.sql", "utf8"));
   if (process.argv.includes("--samples")) {
     const samples = JSON.parse(readFileSync("tests/samples.json", "utf8"));
     for (const s of sources) console.log(s, await ingest(s, samples[s], null));

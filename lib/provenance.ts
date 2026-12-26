@@ -5,4 +5,9 @@ export const verifiedReceipt = `r.source=p.source and r.status='completed' and r
    and r.job ~ '^topstories:[a-f0-9]{64}$'
    and p.id ~ '^Hacker News:[0-9]+$'
    and p.data->>'url'='https://news.ycombinator.com/item?id='||split_part(p.id,':',2)
+ ) or (
+   r.provider='youtube-atom' and p.source='YouTube' and r.reserved=0 and r.charged=0
+   and r.job ~ '^atom:[a-f0-9]{64}$' and r.query ~ '^UC[A-Za-z0-9_-]{22}$'
+   and p.id ~ '^YouTube:[A-Za-z0-9_-]{11}$' and p.data->>'creator'=r.query
+   and p.data->>'url'='https://www.youtube.com/watch?v='||split_part(p.id,':',2)
  ))`;

@@ -88,6 +88,7 @@ import {
   MessageCircle,
   Plus,
   RefreshCw,
+  LockKeyhole,
   SlidersHorizontal,
   Sparkles,
   Ellipsis,
@@ -274,15 +275,20 @@ export default function Home({
     restoreAnchor.current?.();
     restoreAnchor.current = undefined;
   }, [data]);
+  const refreshLabel = data?.handle
+    ? "Refresh feed"
+    : "Sign in to refresh feed";
   const refresh = (
     <button
       className="refreshNow"
-      aria-label="Refresh feed"
-      title="Refresh feed"
+      aria-label={refreshLabel}
+      title={refreshLabel}
       disabled={loading}
-      onClick={() => read(page, id, null, sort, true)}
+      onClick={() =>
+        data?.handle ? read(page, id, null, sort, true) : navigate("Login")
+      }
     >
-      <RefreshCw />
+      {data?.handle ? <RefreshCw /> : <LockKeyhole />}
     </button>
   );
 
@@ -658,7 +664,12 @@ export default function Home({
     };
   }, []);
   useEffect(() => {
-    if (editor || loading || !(id || page === "Home" || page === "Liked"))
+    if (
+      !data?.handle ||
+      editor ||
+      loading ||
+      !(id || page === "Home" || page === "Liked")
+    )
       return;
     const due = refreshGate(Date.now());
     const controller = new AbortController();
@@ -680,16 +691,13 @@ export default function Home({
         )
       )
         return;
-      if (!data) {
-        read();
-        return;
-      }
       const current = seq.current;
       polling = true;
       api(
         {
           op: "read",
           ifVersion: version,
+          refresh: "active",
           id: id || undefined,
           home: page === "Home" || page === "Liked",
           likedOnly: page === "Liked",
@@ -3092,7 +3100,10 @@ export default function Home({
                             .at(-1)
                             ?.slice(0, 16)
                             .replace("T", " ")}{" "}
-                          UTC. Refresh checks the shared library.
+                          UTC.{" "}
+                          {data.handle
+                            ? "Refresh checks the shared library."
+                            : "Sign in to refresh this feed."}
                         </small>
                       </div>
                     )}

@@ -1,3 +1,4 @@
+import { isAccountViewer } from "./person";
 import { refreshLibrary } from "./refresh-library";
 import { verifiedReceipt } from "./provenance";
 import { computeRanking, defaultHome, emptyHistory } from "./feed-ranking";
@@ -68,7 +69,7 @@ const request = z.discriminatedUnion("op", [
   }),
   z.object({
     op: z.literal("read"),
-    refresh: z.boolean().optional(),
+    refresh: z.union([z.boolean(), z.literal("active")]).optional(),
     ifVersion: z
       .string()
       .regex(/^[a-f0-9]{64}$/)
@@ -143,12 +144,21 @@ function capabilities(): Promise<Capabilities> {
     }));
 }
 
+export class RefreshLoginRequired extends Error {
+  constructor() {
+    super("Sign in to refresh your feed.");
+  }
+}
+
 export async function service(
   person: string,
   input: unknown,
   warmHome?: Defer,
 ) {
   const b = request.parse(input);
+  // Reject before the upstream failure fallback, including conditional requests.
+  if (b.op === "read" && b.refresh && !isAccountViewer(person))
+    throw new RefreshLoginRequired();
   if (b.op === "compare") {
     const now = Date.now();
     const run = async (draft?: Mix) => {
@@ -370,7 +380,7 @@ export async function service(
     (b.home ? !b.id : !!b.id)
   ) {
     try {
-      await refreshLibrary(person, b.id, b.channel);
+      await refreshLibrary(person, b.id, b.channel, b.refresh === true);
     } catch {
       console.warn("Source check unavailable. Serving the shared library.");
       return {

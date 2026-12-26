@@ -1,4 +1,4 @@
-import { reuseHours, unclaimed, worklist, type Limits } from "./sync-plan";
+import { reuseMinutes, unclaimed, worklist, type Limits } from "./sync-plan";
 import { db } from "./db";
 import { endpoint, sources, defaultSources, type Source } from "./content";
 import { platforms } from "./platforms";
@@ -121,7 +121,7 @@ export async function reserve(
         cost(s, limit),
         slot,
         daily,
-        reuseHours(s),
+        reuseMinutes(s),
         /^(?:cycle|scheduled)[0-9]+/.exec(slot)?.[0] ?? null,
       ],
     );

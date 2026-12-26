@@ -1,19 +1,30 @@
+import { directVideos } from "../lib/youtube-feed";
 import { db } from "../lib/db";
 import { directStories } from "../lib/hn";
 import { indexCatalog } from "../lib/catalog";
 import { indexMissing } from "../lib/embed-posts";
 
 async function main() {
-  const outcome = await directStories().catch(() => {
-    process.exitCode = 1;
-    console.warn("Hacker News check failed. Continuing with pending posts.");
-    return undefined;
-  });
-  if (outcome) console.log("Hacker News", outcome);
-
+  const [stories, videos] = await Promise.allSettled([
+    directStories(),
+    directVideos(),
+  ]);
+  let inserted = 0;
+  for (const [name, check] of [
+    ["Hacker News", stories],
+    ["YouTube", videos],
+  ] as const) {
+    if (check.status === "fulfilled") {
+      inserted += check.value.inserted;
+      console.log(name, check.value);
+    } else {
+      process.exitCode = 1;
+      console.warn(name, "check failed. Continuing with pending posts.");
+    }
+  }
   // Repair previously interrupted embeddings without repurchasing any rows.
   const embedded = await indexMissing();
-  if (outcome?.inserted || embedded) await indexCatalog();
+  if (inserted || embedded) await indexCatalog();
   console.log("Embedded", embedded);
 }
 main()

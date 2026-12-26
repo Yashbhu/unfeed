@@ -2,7 +2,7 @@ import { sessionCookie } from "../../lib/session-cookie";
 import { NextRequest, NextResponse } from "next/server";
 import { randomBytes } from "node:crypto";
 import { compactResponse } from "../../lib/post-transfer";
-import { service } from "../../lib/service";
+import { RefreshLoginRequired, service } from "../../lib/service";
 import { account, identity, AccountError } from "../../lib/account";
 import { validToken } from "../../lib/person";
 import {
@@ -77,6 +77,11 @@ export async function POST(req: NextRequest) {
       );
     return res;
   } catch (e) {
+    if (e instanceof RefreshLoginRequired)
+      return NextResponse.json(
+        { error: e.message },
+        { status: 401, headers: { "Cache-Control": "private, no-store" } },
+      );
     if (e instanceof AccountError)
       return NextResponse.json({ error: e.message }, { status: 400 });
     if (e instanceof Error && e.message === "CoverUnavailable")

@@ -18,11 +18,11 @@ begin
     ticket uuid := gen_random_uuid();
   begin
     -- Never hold a connection or a lock during HTTP. Failed checks also cool down.
-    if not pg_try_advisory_xact_lock(152304) then return null; end if;
+    if not pg_try_advisory_xact_lock(152305) then return null; end if;
     if exists (select from runs where provider='hn-firebase'
-               and created>now()-interval '5 minutes') then return null; end if;
+               and created>now()-interval '1 minute') then return null; end if;
     insert into runs(id,slot,source,query,reserved,status,provider)
-      values(ticket,'hn:live:'||floor(extract(epoch from now())/300),
+      values(ticket,'hn:live:'||floor(extract(epoch from now())/60),
              'Hacker News','topstories',0,'pending','hn-firebase')
       on conflict(slot) do nothing;
     if not found then return null; end if;

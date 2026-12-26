@@ -1,4 +1,4 @@
-import { personId } from "./person";
+import { isAccountViewer, personId } from "./person";
 import { db } from "./db";
 const limits = { read: 100, preview: 40, write: 40, profile: 12 } as const;
 type Kind = keyof typeof limits;
@@ -29,10 +29,13 @@ export async function pageViewer(
   return rows[0]?.viewer;
 }
 export async function allowRequest(person: string, kind: Kind) {
+  // Only the write: bucket is eligible for scheduled source demand.
+  const bucket =
+    kind === "write" && !isAccountViewer(person) ? "guest-write" : kind;
   const { rowCount } = await db.query(
     `insert into write_window values($1,now(),1)
  ${conflict} returning hits`,
-    [kind + ":" + person, limits[kind]],
+    [bucket + ":" + person, limits[kind]],
   );
   await expireIfDue();
   return !!rowCount;

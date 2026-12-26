@@ -1,14 +1,16 @@
 import { db } from "./db";
 import { directStories } from "./hn";
+import { directVideos } from "./youtube-feed";
 import { sources, type Source } from "./platforms";
 import { feedVisible } from "./visibility";
 
-// Only the explicit refresh action gets this extra query. Resolve the recipe
+// Active checks use only free adapters. Resolve the recipe
 // and permissions server-side, before the normal reader snapshot and ETag.
 export async function refreshLibrary(
   person: string,
   feed?: string,
   channel?: Source,
+  manual = false,
 ) {
   const { rows } = await db.query<{ source: Source }>(
     `
@@ -24,16 +26,22 @@ export async function refreshLibrary(
         and exists(select from posts where run is not null)
     ), interest as (
       insert into write_window(person,started,hits)
-        select 'refresh:'||$2||':'||source,now(),1 from eligible
-        where $2::text is not null and source<>'Hacker News'
+        select 'member-refresh:'||$2||':'||source,now(),1 from eligible
+        where $4::boolean and $2::text is not null and source<>'Hacker News'
           and preferences->>'paused' is distinct from 'true'
-          and not exists(select from write_window where person='refresh:'||$2||':'||source
+          and not exists(select from write_window where person='member-refresh:'||$2||':'||source
             and started>=now()-interval '15 minutes')
         order by source
         on conflict(person) do update set started=now()
         where write_window.started<now()-interval '15 minutes'
     ) select source from eligible`,
-    [person, feed ?? null, channel ? [channel] : sources],
+    [person, feed ?? null, channel ? [channel] : sources, manual],
   );
-  if (rows.some((r) => r.source === "Hacker News")) await directStories();
+  const checks: Promise<unknown>[] = [];
+  if (rows.some((r) => r.source === "Hacker News"))
+    checks.push(directStories());
+  if (rows.some((r) => r.source === "YouTube")) checks.push(directVideos());
+  const outcomes = await Promise.allSettled(checks);
+  if (outcomes.some((o) => o.status === "rejected"))
+    throw Error("Free source unavailable");
 }

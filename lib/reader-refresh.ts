@@ -3,7 +3,7 @@
 export function refreshGate(started: number) {
   let last = started;
   return (now: number, returning: boolean) => {
-    const interval = (returning ? 5 : 10) * 60_000;
+    const interval = returning ? 15_000 : 60_000;
     if (now - last < interval) return false;
     last = now;
     return true;

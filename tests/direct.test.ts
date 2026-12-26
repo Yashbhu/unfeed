@@ -95,6 +95,10 @@ test(
       assert.equal(again.inserted, 1);
       assert.equal(urls.filter((u) => u.endsWith("/120.json")).length, 0);
       const user = randomUUID();
+      await db.query(
+        "insert into accounts(id,handle,salt,verifier) values ($1,'direct_reader','s','v')",
+        [user],
+      );
       await db.query("insert into profiles values ($1,$2)", [
         user,
         { interests: ["spacecraft"], muted: [] },

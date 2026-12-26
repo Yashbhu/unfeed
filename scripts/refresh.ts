@@ -37,7 +37,9 @@ async function run() {
     ),
   }));
   if (args.length === 1 && args[0] === "--plan") {
-    console.log("Offline maximum reservations · one scheduled batch per hour");
+    console.log(
+      "Offline maximum reservations · one eligible batch per five-minute slot",
+    );
     for (const [i, p] of plans.entries())
       console.log(
         i + 1,
@@ -58,7 +60,7 @@ async function run() {
   if (!topics) throw Error("Set UNFEED_TOPICS before running");
   const list = approvedTopics(topics);
   if (args.includes("--scheduled") || args.includes("--check")) {
-    const cycle = "scheduled" + Math.floor(Date.now() / 3600000);
+    const cycle = "scheduled" + Math.floor(Date.now() / 300000);
     const remaining = await availableMicros();
     if (!remaining && args.includes("--scheduled")) return;
     const { jobs, batch, used } = await scheduledBatch(

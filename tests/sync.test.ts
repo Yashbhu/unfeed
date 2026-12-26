@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -7,7 +8,7 @@ import { base } from "../lib/model";
 import {
   approvedTopics,
   sourceLimits,
-  reuseHours,
+  reuseMinutes,
   worklist,
   scheduledBatch,
   demandProjection,
@@ -42,18 +43,17 @@ test("normalize approved topics and reject invalid limits", () => {
   const original = process.env.UNFEED_REUSE_HOURS;
   try {
     delete process.env.UNFEED_REUSE_HOURS;
-    assert.equal(reuseHours(), 24);
     assert.deepEqual(
       ["YouTube", "X", "Instagram", "Reddit", "Telegram", "Weibo"].map((s) =>
-        reuseHours(s as (typeof sources)[number]),
+        reuseMinutes(s as (typeof sources)[number]),
       ),
-      [1, 2, 4, 6, 12, 24],
+      [5, 10, 20, 360, 720, 1440],
     );
     process.env.UNFEED_REUSE_HOURS = "12";
-    assert.equal(reuseHours("Reddit"), 12);
-    assert.equal(reuseHours("Weibo"), 24);
+    assert.equal(reuseMinutes("Reddit"), 720);
+    assert.equal(reuseMinutes("Weibo"), 1440);
     process.env.UNFEED_REUSE_HOURS = "5";
-    assert.throws(reuseHours);
+    assert.throws(() => reuseMinutes("X"));
   } finally {
     if (original === undefined) delete process.env.UNFEED_REUSE_HOURS;
     else process.env.UNFEED_REUSE_HOURS = original;
@@ -103,9 +103,18 @@ test(
         "demand is distinct per reader and platform, excludes removed, paused and unrequested topics",
         async () => {
           assert.equal((await list()).batch.length, 0);
+          const [a, b, c, d] = Array.from({ length: 4 }, () => randomUUID());
+          for (const id of [a, b, c, d])
+            await db.query(
+              "insert into accounts(id,handle,salt,verifier) values ($1,$2,'s','v')",
+              [id, id],
+            );
           await db.query(
-            "insert into profiles values('a',$1),('b',$1),('c',$2)",
+            "insert into profiles values($1,$4),($2,$4),($3,$5),('guest',$4)",
             [
+              a,
+              b,
+              c,
               {
                 interests: ["Space   flight", "SPACE FLIGHT", "private text"],
                 muted: [],
@@ -115,16 +124,25 @@ test(
             ],
           );
           await db.query(
-            "insert into algorithms(id,owner,config,public) values('space','a',$1,true)",
-            [{ ...base, topics: [topic], name: "Space", sources: ["X"] }],
+            "insert into algorithms(id,owner,config,public) values('space',$1,$2,true)",
+            [a, { ...base, topics: [topic], name: "Space", sources: ["X"] }],
           );
-          await db.query("insert into follows values ('d','space')");
-          await db.query(`insert into write_window values
-            ('write:a',now(),20),('write:b',now(),1),('write:c',now(),1),
-            ('write:d',now()-interval '25 hours',1),('read:d',now(),50)`);
+          await db.query(
+            "insert into follows values ($1,'space'),('guest','space')",
+            [d],
+          );
+          // Pre-login guest counters and old public refresh markers cannot qualify a job.
+          await db.query(
+            `insert into write_window values
+            ('write:guest',now(),1),('refresh:space:X',now(),1),
+            ('write:'||$1,now(),20),('write:'||$2,now(),1),('write:'||$3,now(),1),
+            ('write:'||$4,now()-interval '25 hours',1),('read:'||$4,now(),50)`,
+            [a, b, c, d],
+          );
           assert.equal((await list()).batch[0].demand, 2);
           await db.query(
-            "update write_window set started=now() where person='write:d'",
+            "update write_window set started=now() where person=$1",
+            ["write:" + d],
           );
           const { jobs, batch } = await list();
           assert.equal(jobs.length, 3);
@@ -135,13 +153,11 @@ test(
           await db.query("create view feed_sync_demand as " + demandProjection);
           process.env.UNFEED_DEMAND_VIEW = "1";
           assert.deepEqual((await list()).batch, batch);
-          await db.query(
-            "delete from follows where person='d';delete from profiles where person='b'",
-          );
+          await db.query("delete from follows where person=$1", [d]);
+          await db.query("delete from profiles where person=$1", [b]);
           assert.equal((await list()).batch[0].demand, 1);
-          await db.query(
-            "insert into removed(target) values('space');delete from profiles where person='a'",
-          );
+          await db.query("insert into removed(target) values('space')");
+          await db.query("delete from profiles where person=$1", [a]);
           assert.equal((await list()).batch.length, 0);
           delete process.env.UNFEED_DEMAND_VIEW;
         },

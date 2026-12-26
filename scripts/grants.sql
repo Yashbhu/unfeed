@@ -24,6 +24,7 @@ with choices as (
 ), per_reader as (
   select distinct c.person, sha256(convert_to(lower(btrim(regexp_replace(normalize(term, NFKC),'[[:space:]]+', ' ', 'g'))),'UTF8')) as topic_key, platform
     from choices c
+    join accounts reader on reader.id::text=c.person
     join write_window w on w.person='write:'||c.person and w.started>now()-interval '1 day'
     left join profiles p on p.person=c.person
     cross join lateral jsonb_array_elements_text(c.topics) term
@@ -35,7 +36,7 @@ with choices as (
     from algorithms a left join accounts u on u.id::text=a.owner
     cross join lateral jsonb_array_elements_text(a.config->'topics') term
     cross join lateral jsonb_array_elements_text(a.config->'sources') platform
-    join write_window w on w.person='refresh:'||a.id||':'||platform
+    join write_window w on w.person='member-refresh:'||a.id||':'||platform
     where a.public and term<>'' and platform<>'' and w.started>now()-interval '2 hours'
       and not exists(select from removed where target=a.id or target='@'||u.handle)
 )
@@ -59,3 +60,4 @@ grant select,insert,update on runs,posts to unfeed_worker;
 grant select on removed to unfeed_worker;
 grant select,insert,update,delete on post_semantics to unfeed_worker;
 grant execute on function public.unfeed_claim_hn(), public.unfeed_finish_hn(uuid,text,jsonb) to unfeed_web, unfeed_worker;
+grant execute on function public.unfeed_claim_videos(), public.unfeed_finish_video(uuid,text,jsonb) to unfeed_web, unfeed_worker;
