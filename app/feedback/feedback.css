@@ -420,10 +420,16 @@
   margin: auto;
   justify-items: start;
 }
-.fbInbox .fbLogin button {
+.fbInbox .fbLogin button,
+.fbInbox .fbLogin button:hover:enabled {
   padding: 0;
   background: none;
   border: 0;
+  border-radius: 100px;
+  -webkit-tap-highlight-color: transparent;
+}
+.fbInbox .fbLogin button:enabled:active {
+  opacity: 0.75;
 }
 .fbInbox .fbLogin img {
   width: 180px;

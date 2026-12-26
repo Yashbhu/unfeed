@@ -867,10 +867,10 @@ body:has(dialog:is(.issue, .atlas)[open]) {
   color: inherit;
   gap: 8px;
 }
-.shell.entryFlow .entryStage .providerChoices button:hover {
-  box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 16%, transparent);
+.shell.entryFlow .entryStage .login .providerChoices button:focus-visible {
+  box-shadow: none;
 }
-.shell.entryFlow .entryStage .providerChoices button.otherSignIn {
+.shell.entryFlow .entryStage .login .providerChoices button.otherSignIn {
   border: 1px solid var(--surface-rule);
   padding-inline: 18px;
 }

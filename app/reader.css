@@ -340,15 +340,23 @@
 .space a {
   text-decoration: underline;
 }
+/* Only the password submit button spans the form. Keep other touch
+   targets and keyboard focus aligned with their visible controls. */
 .login button,
 .login a {
-  width: 100%;
   display: flex;
   justify-content: center;
-  margin: 14px 0;
+  -webkit-tap-highlight-color: transparent;
 }
-.login button {
-  height: 46px;
+.login a {
+  justify-self: center;
+}
+.login button.primary {
+  width: 100%;
+}
+.login button:enabled:active,
+.login a:active {
+  opacity: 0.75;
 }
 .problem {
   color: #a32117;
