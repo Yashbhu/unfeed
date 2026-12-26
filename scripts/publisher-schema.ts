@@ -101,6 +101,13 @@ begin
     execute format('grant execute on function %I.%s to unfeed_web',ns,signature); end if;
    if exists(select from pg_roles where rolname='unfeed_worker') then
     execute format('grant execute on function %I.%s to unfeed_worker',ns,signature); end if;
+   -- Some hosted workers have a separate restricted login instead of
+   -- inheriting unfeed_worker. Never grant based on its name alone.
+   if exists(select from pg_roles where rolname='unfeed_sync'
+     and has_function_privilege(rolname,'public.unfeed_claim_videos()','execute')
+     and has_table_privilege(rolname,'public.posts','insert')
+     and not has_table_privilege(rolname,'public.accounts','select')) then
+    execute format('grant execute on function %I.%s to unfeed_sync',ns,signature); end if;
   end if;
  end loop;
 end $install$;`;

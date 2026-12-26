@@ -213,6 +213,9 @@ export function feedItems(
     .slice(0, 2);
 }
 
+// Only bounded diagnostics go to the worker log. Never log a body,
+// the request headers, a database error message or a full upstream URL.
+class PublisherFailure extends Error {}
 async function download(
   source: PublicSource,
   endpoint: string,
@@ -255,7 +258,9 @@ async function download(
     Number(r.headers.get("content-length")) > maxBytes
   ) {
     await r.body?.cancel();
-    throw Error("Feed unavailable");
+    throw new PublisherFailure(
+      !r.ok ? "HTTP " + r.status : "Unexpected content type or size",
+    );
   }
   const reader = r.body.getReader(),
     chunks: Uint8Array[] = [];
@@ -265,17 +270,23 @@ async function download(
     if (part.done) break;
     if ((size += part.value.length) > maxBytes) {
       await reader.cancel();
-      throw Error("Feed too large");
+      throw new PublisherFailure("Response too large");
     }
     chunks.push(part.value);
   }
   const bytes = Buffer.concat(chunks);
-  return {
-    items: feedItems(
+  let items: Post[];
+  try {
+    items = feedItems(
       source,
       new TextDecoder("utf-8", { fatal: true }).decode(bytes),
       now.getTime(),
-    ),
+    );
+  } catch {
+    throw new PublisherFailure("Invalid document or item identities");
+  }
+  return {
+    items,
     receipt: "feed:" + createHash("sha256").update(bytes).digest("hex"),
   };
 }
@@ -314,6 +325,20 @@ async function check(
     );
     return { source, requested: 1, inserted: await finish(receipt, items) };
   } catch (error) {
+    if (background) {
+      const reason =
+        error instanceof PublisherFailure
+          ? error.message
+          : error instanceof Error && error.name === "TimeoutError"
+            ? "Timeout"
+            : error instanceof Error &&
+                "code" in error &&
+                typeof error.code === "string" &&
+                /^[A-Z0-9]{5}$/.test(error.code)
+              ? "SQL " + error.code
+              : "Network or validation failure";
+      console.warn("Public feed check", source, reason);
+    }
     await finish(null, []).catch(() => {});
     throw error;
   }
