@@ -85,9 +85,7 @@ export async function account(token: string, input: unknown) {
         [id, handle, salt, verifier],
       );
       if (!r.rowCount) throw new AccountError("Handle unavailable.");
-      if (adopt) {
-        await adoptLibrary(c, id, prior);
-      }
+      await initializeProfile(c, id, adopt ? prior : undefined);
     }
     await c.query(
       "insert into sessions values($1,$2,now()+interval '30 days')",
@@ -102,6 +100,25 @@ export async function account(token: string, input: unknown) {
   } finally {
     c.release();
   }
+}
+
+// Run once, in the account creation transaction. A later sign-in must
+// never relist an account or change an existing privacy choice.
+async function initializeProfile(
+  c: import("pg").PoolClient,
+  id: string,
+  guest?: string,
+) {
+  if (guest) await adoptLibrary(c, id, guest);
+  // Guest feed interests stay separate from explicitly shared publicTopics.
+  await c.query(
+    `insert into profiles(person, preferences)
+     values ($1, '{"interests":[],"muted":[],"listed":true}'::jsonb)
+     on conflict(person) do update
+     set preferences = '{"listed":true}'::jsonb || profiles.preferences
+     where not (profiles.preferences ? 'listed')`,
+    [id],
+  );
 }
 
 async function adoptLibrary(
@@ -162,7 +179,7 @@ export async function providerSession(
         subject,
         id,
       ]);
-      if (adopt) await adoptLibrary(c, id, prior);
+      await initializeProfile(c, id, adopt ? prior : undefined);
     }
     await c.query(
       "insert into sessions values($1,$2,now()+interval '30 days')",

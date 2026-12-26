@@ -56,7 +56,7 @@ To verify locally, open the app on localhost. Confirm the Mindcase test-mode log
 
 - [ ] Verify public DNS and HTTPS. Review backups, restore rehearsal, staging load tests, edge abuse limits, source display, retention, deletion, moderation and privacy obligations.
 - [ ] Confirm the first genuine completion in the Mindcase dashboard. Localhost events do not count.
-- [ ] Add account recovery, independent providers and expanded topic coverage later. The three original sources have live verification. Instagram and TikTok have only offline verification. Reader paging is bounded to 60 ranked posts in 20-post increments. No unlimited cursors. Discovery is opt-in and limited to a directory and published feeds. Custom feed covers are supported. Arbitrary URL imports, social write APIs, a marketplace and messaging are out of scope.
+- [ ] Add account recovery, independent providers and expanded topic coverage later. The three original sources have live verification. Instagram and TikTok have only offline verification. Reader paging is bounded to 60 ranked posts in 20-post increments. No unlimited cursors. New profiles start public in People. Readers can unlist in Profile. Sharing mutual follows remains opt-in. Custom feed covers are supported. Arbitrary URL imports, social write APIs, a marketplace and messaging are out of scope.
 
 ## Earlier reader MVP update
 

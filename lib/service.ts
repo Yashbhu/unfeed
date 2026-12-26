@@ -373,7 +373,11 @@ export async function service(
   if (b.op === "prefs") {
     await validateLanguage(b.prefs.language);
     await query(
-      "insert into profiles values($1,$2) on conflict(person) do update set preferences=excluded.preferences",
+      // Older clients replace feed preferences without sending visibility.
+      `insert into profiles(person,preferences) values($1,$2)
+       on conflict(person) do update set preferences=
+       jsonb_strip_nulls(jsonb_build_object('listed',profiles.preferences->'listed'))
+       || excluded.preferences`,
       [person, b.prefs],
     );
     return {

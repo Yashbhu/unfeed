@@ -103,8 +103,8 @@ export function Login({
     >
       <h1>{signup ? "Join Unfeed" : "Welcome back"}</h1>
       <p>
-        {signup
-          ? "Keep your feeds and saved posts across devices. Your handle appears on feeds you publish."
+        {signup || google || clerk
+          ? "New profiles are public in People. You can unlist yours in Profile. Saved posts stay private."
           : "Your feeds, saved posts and preferences go with you."}
       </p>
       {(google || clerk) && (
@@ -538,13 +538,12 @@ export function People({ data, act, go }: Actions) {
   return (
     <div className="space">
       <h1>People</h1>
-      <p>Find curators by the interests they chose to share.</p>
-      {!people.length && (
-        <p>
-          No other profiles listed yet.{" "}
-          <a href="/?view=Profile">Manage your visibility ↗</a>
-        </p>
-      )}
+      <p>
+        {people.length
+          ? "Find curators by the interests they chose to share."
+          : "No other profiles listed yet."}{" "}
+        {data.handle && <a href="/?view=Profile">Manage your visibility ↗</a>}
+      </p>
       {people.map((p) => (
         <section key={p.handle} className="person">
           <div className="curatorIdentity">

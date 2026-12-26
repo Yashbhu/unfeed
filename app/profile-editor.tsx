@@ -207,7 +207,7 @@ export function ProfileEditor({
             )}
             <span className="audience">
               {listed ? <Globe2 /> : <LockKeyhole />}
-              {listed ? "Listed" : "Only you"}
+              {listed ? "Public" : "Unlisted"}
             </span>
           </div>
           <div
@@ -300,10 +300,11 @@ export function ProfileEditor({
               onChange={(e) => update({ listed: e.target.checked })}
             />
             <span>
-              List me in People
+              Public profile
               <small>
-                Show your name, picture, bio and shared interests in People and
-                Friends. Guests can see listed profiles.
+                Anyone in People, including guests, can see your handle, display
+                name, picture, bio and shared interests. Unlisting keeps your
+                published feeds public.
               </small>
             </span>
           </label>

@@ -59,6 +59,22 @@ test(
       };
       assert.ok(await owns(token));
       assert.ok(!(await owns(guest)));
+      const directoryEntry = async (handle: string) => {
+        const page = await service(await identity(guest), { op: "read" });
+        assert.ok("people" in page);
+        return page.people.find(
+          (entry: { handle: string }) => entry.handle === handle,
+        );
+      };
+      const visible = await directoryEntry(credentials.handle);
+      assert.ok(visible);
+      assert.deepEqual(visible.topics, []);
+      assert.equal(visible.card, null);
+      assert.equal(visible.interests, undefined);
+      await service(person, { op: "prefs", prefs });
+      assert.ok(await directoryEntry(credentials.handle));
+      await service(person, { op: "settings", patch: { listed: false } });
+      assert.equal(await directoryEntry(credentials.handle), undefined);
       // Exhaust the editing allowance. Logout still requires the correct
       // origin and viewer and must rotate the cookie and revoke the old token.
       await db.query("insert into write_window values ($1,now(),40)", [
@@ -117,9 +133,35 @@ test(
         home: true,
       });
       assert.ok("items" in restored);
-      assert.deepEqual(restored.prefs, prefs);
+      assert.deepEqual(restored.prefs, { ...prefs, listed: false });
+      assert.equal(await directoryEntry(credentials.handle), undefined);
       assert.ok(restored.history.liked.includes(post.id));
       assert.ok(restored.items.some((item: any) => item.evidence?.length));
+
+      const fresh = await account(guest, {
+        op: "register",
+        ...credentials,
+        handle: "new_reader",
+      });
+      assert.ok(await directoryEntry("new_reader"));
+      await service(await identity(fresh), {
+        op: "settings",
+        patch: { interests: ["Personal"] },
+      });
+      assert.deepEqual((await directoryEntry("new_reader")).topics, []);
+
+      // Do not turn an explicit opt-out on a transferred library back on.
+      await service(await identity(guest), {
+        op: "settings",
+        patch: { listed: false },
+      });
+      await account(guest, {
+        ...credentials,
+        op: "register",
+        handle: "unlisted_reader",
+        adopt: true,
+      });
+      assert.equal(await directoryEntry("unlisted_reader"), undefined);
     } finally {
       await db.end();
     }

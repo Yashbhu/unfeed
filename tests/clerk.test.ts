@@ -43,6 +43,10 @@ test("Google is available only with a configured web client at its own host", ()
           }),
         );
         assert.equal(html.includes("Sign in with Google"), enabled);
+        assert.equal(
+          html.includes("New profiles are public"),
+          enabled || register,
+        );
         assert.match(html, /Continue as a guest/);
         assert.match(html, /type="password"/);
         assert.doesNotMatch(html, /test-only|Clerk|googleusercontent/);
@@ -217,6 +221,20 @@ for (const provider of ["google", "clerk"] as const)
         const id = await identity(session);
         const data = await service(id, { op: "read" });
         assert.ok("prefs" in data && data.prefs.interests.includes("Indie"));
+        assert.equal(data.prefs.listed, true);
+        assert.ok("handle" in data && data.handle?.startsWith("reader_"));
+        const listed = async () => {
+          const page = await service(await identity(other), { op: "read" });
+          assert.ok("people" in page);
+          return page.people.find(
+            (entry: { handle: string }) => entry.handle === data.handle,
+          );
+        };
+        const row = await listed();
+        assert.ok(row);
+        assert.deepEqual(row.topics, []);
+        assert.equal(row.card, null);
+        await service(id, { op: "settings", patch: { listed: false } });
         await account(session, { op: "logout" });
         assert.notEqual(await identity(session), id);
         auth = await begin(c, guest, false);
@@ -235,6 +253,7 @@ for (const provider of ["google", "clerk"] as const)
         const again = await complete(c, other, callback());
         assert.equal(again.created, false);
         assert.equal(await identity(again.next), id);
+        assert.equal(await listed(), undefined);
         const previousOwner = process.env.UNFEED_FEEDBACK_OWNER;
         try {
           process.env.UNFEED_FEEDBACK_OWNER = "owner@example.test";

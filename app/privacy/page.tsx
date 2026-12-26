@@ -58,12 +58,17 @@ export default function Privacy() {
         </p>
         <h2>Your profile</h2>
         <p>
-          Your sign-in handle stays the same when you change your display name.
-          Your browser sends only the square crop of a picture you save. Unfeed
-          re-encodes it and stores the current photo. Listing your profile makes
-          your picture, display name, bio and shared interests visible in People
-          and Friends, including to guests in People. Turn listing off to hide
-          these details. Your handle and published feeds remain public.
+          New profiles are public by default. Anyone browsing People, including
+          guests, can see your handle. Your display name, picture, bio and
+          shared interests appear in People and Friends if you add them. Your
+          feed preferences and saved posts stay private.
+        </p>
+        <p>
+          To unlist your profile, open <a href="/?view=Profile">Profile</a>,
+          turn off Public profile and save. Your handle and published feeds
+          remain public. Changing your display name keeps your handle the same.
+          Your browser sends only the square crop of a photo you save. Unfeed
+          re-encodes it and stores the current photo.
         </p>
         <h2>Product feedback</h2>
         <p>
