@@ -37,7 +37,7 @@ async function run() {
     ),
   }));
   if (args.length === 1 && args[0] === "--plan") {
-    console.log("Offline maximum reservations · one batch per six-hour slot");
+    console.log("Offline maximum reservations · one scheduled batch per hour");
     for (const [i, p] of plans.entries())
       console.log(
         i + 1,
@@ -57,9 +57,8 @@ async function run() {
     throw Error("Invalid refresh arguments");
   if (!topics) throw Error("Set UNFEED_TOPICS before running");
   const list = approvedTopics(topics);
-  const slot = Math.floor(Date.now() / 21600000);
   if (args.includes("--scheduled") || args.includes("--check")) {
-    const cycle = "cycle" + slot;
+    const cycle = "scheduled" + Math.floor(Date.now() / 3600000);
     const remaining = await availableMicros();
     if (!remaining && args.includes("--scheduled")) return;
     const { jobs, batch, used } = await scheduledBatch(
@@ -122,6 +121,7 @@ async function run() {
   if (!key) throw Error("Set MINDCASE_API_KEY before running");
   // Count prior slots only. A retry within this slot addresses the same
   // sources even when some of the jobs have already finished.
+  const slot = Math.floor(Date.now() / 21600000);
   const prefix = probe ? "probe" : "cycle";
   const round =
     plans.length === 1

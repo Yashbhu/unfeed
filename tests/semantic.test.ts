@@ -197,7 +197,7 @@ test(
       }
       assert.equal(
         (await db.query("select count(*) n from post_semantics")).rows[0].n,
-        "78",
+        (await db.query("select count(*) n from posts")).rows[0].n,
       );
     } finally {
       await db.query("delete from profiles where person=$1", [idA]);

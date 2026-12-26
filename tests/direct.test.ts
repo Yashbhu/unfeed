@@ -45,7 +45,9 @@ test(
       urls.push(url.pathname);
       assert.equal(url.origin, "https://hacker-news.firebaseio.com");
       if (url.pathname === "/v0/topstories.json")
-        return Response.json([120, 120, 121, 122, 123, 124, 125, 126, 127, 128]);
+        return Response.json([
+          120, 120, 121, 122, 123, 124, 125, 126, 127, 128,
+        ]);
       const n = Number(url.pathname.match(/item\/(\d+).json/)?.[1]);
       return Response.json(n === 123 ? { ...item(n), type: "job" } : item(n));
     };
@@ -56,8 +58,10 @@ test(
         directStories(),
         directStories(),
       ]);
-      assert.equal(calls.filter((c) => c.state === "completed").length, 1);
-      assert.equal(urls.length, 6);
+      assert.ok(
+        calls.every((c) => c.state === "completed" && c.inserted === 2),
+      );
+      assert.equal(urls.length, 3);
       assert.ok(!urls.includes("/v0/item/121.json"));
       assert.equal(
         (
@@ -71,24 +75,24 @@ test(
         op: "read",
         directory: true,
       })) as State;
-      assert.equal(contents.entries?.length, 4);
+      assert.equal(contents.entries?.length, 2);
       assert.ok(
         contents.entries?.every((r) =>
           r.url.startsWith("https://news.ycombinator.com/item?id="),
         ),
       );
       const [covered] = await worklist(
-        [{ topic: "spacecraft", source: "Hacker News", rows: 4 }],
+        [{ topic: "spacecraft", source: "Hacker News", rows: 2 }],
         false,
         "slotA",
       );
       assert.equal(covered.state, "covered");
       await db.query(
-        "update runs set slot='old-hn' where provider='hn-firebase'",
+        "update runs set slot='old-hn',created=now()-interval '6 minutes' where provider='hn-firebase'",
       );
       urls.length = 0;
       const again = await directStories();
-      assert.equal(again.inserted, 3);
+      assert.equal(again.inserted, 1);
       assert.equal(urls.filter((u) => u.endsWith("/120.json")).length, 0);
       const user = randomUUID();
       await db.query("insert into profiles values ($1,$2)", [
@@ -103,7 +107,7 @@ test(
         "due",
         1,
       );
-      assert.equal(plan.batch[0].rows, 3);
+      assert.equal(plan.batch[0].rows, 7);
     } finally {
       global.fetch = real;
       await db.end();

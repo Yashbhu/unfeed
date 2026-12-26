@@ -1,3 +1,4 @@
+import { refreshLibrary } from "./refresh-library";
 import { verifiedReceipt } from "./provenance";
 import { computeRanking, defaultHome, emptyHistory } from "./feed-ranking";
 import { neutralReader, publicRanks, rankingWindow } from "./public-ranks";
@@ -67,6 +68,7 @@ const request = z.discriminatedUnion("op", [
   }),
   z.object({
     op: z.literal("read"),
+    refresh: z.boolean().optional(),
     ifVersion: z
       .string()
       .regex(/^[a-f0-9]{64}$/)
@@ -355,6 +357,26 @@ export async function service(
     } catch {
       console.warn("Could not refresh after reaction");
       return {};
+    }
+  }
+  if (
+    b.refresh &&
+    !b.preview &&
+    !b.directory &&
+    !b.showcase &&
+    !b.featured &&
+    !b.saved &&
+    !b.likedOnly &&
+    (b.home ? !b.id : !!b.id)
+  ) {
+    try {
+      await refreshLibrary(person, b.id, b.channel);
+    } catch {
+      console.warn("Source check unavailable. Serving the shared library.");
+      return {
+        ...(await readFeed(person, b, undefined, Date.now(), warmHome)),
+        refreshUnavailable: true,
+      };
     }
   }
   return readFeed(person, b, undefined, Date.now(), warmHome);

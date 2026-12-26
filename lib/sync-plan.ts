@@ -1,7 +1,7 @@
 import { verifiedReceipt } from "./provenance";
 import { z } from "zod";
 import { db } from "./db";
-import { sources, type Source } from "./platforms";
+import { sources, platforms, type Source } from "./platforms";
 
 // Only operator-approved labels can become search terms. No reader input is
 // interpolated into SQL, written to a new queue, or forwarded to the provider.
@@ -17,13 +17,25 @@ export function approvedTopics(raw: string) {
   if (!list.size) throw Error("No approved topics");
   return [...list.values()];
 }
-export function reuseHours() {
-  return z.coerce
-    .number()
-    .int()
-    .min(6)
-    .max(168)
-    .parse(process.env.UNFEED_REUSE_HOURS ?? 24);
+// Compare connectors at the same three-row target. A partially covered
+// request must not shorten the cooldown when reserving the remaining rows.
+function referenceCost(source: Source) {
+  const { price, fee } = platforms[source];
+  return fee + 3 * price;
+}
+export function reuseHours(source?: Source) {
+  const micros = source ? referenceCost(source) : Infinity;
+  const tiers = [
+    [2000, 1],
+    [5000, 2],
+    [10000, 4],
+    [16000, 6],
+    [30000, 12],
+  ] as const;
+  const hours = tiers.find(([ceiling]) => micros <= ceiling)?.[1] ?? 24;
+  const floor = process.env.UNFEED_REUSE_HOURS?.trim();
+  if (!floor) return hours;
+  return Math.max(hours, z.coerce.number().int().min(6).max(168).parse(floor));
 }
 export type Limits = Partial<Record<Source, number>>;
 export function sourceLimits(raw = process.env.UNFEED_SOURCE_LIMITS): Limits {
@@ -43,7 +55,8 @@ export function sourceLimits(raw = process.env.UNFEED_SOURCE_LIMITS): Limits {
 // unfollowing or deleting a feed removes its contribution on the next run.
 // The restricted worker sees aggregate counts and digests, never reader IDs.
 // The existing short-lived write counter includes signed and guest app visits,
-// saves and follows. Read/poll/preview counters cannot renew demand.
+// saves and follows. Explicit refresh counts once per public feed and source.
+// Background reads, polls and previews never renew demand.
 const normalize = (expr: string) =>
   `lower(btrim(regexp_replace(normalize(${expr}, NFKC),'[[:space:]]+', ' ', 'g')))`;
 export const demandProjection = `
@@ -67,6 +80,14 @@ with choices as (
     cross join lateral jsonb_array_elements_text(coalesce(c.platforms,'${JSON.stringify(sources)}'::jsonb)) platform
     where term<>'' and platform<>'' and p.preferences->>'paused' is distinct from 'true'
       and coalesce((p.preferences->'platforms') ? platform,true)
+  union
+  select distinct w.person, sha256(convert_to(lower(btrim(regexp_replace(normalize(term, NFKC),'[[:space:]]+', ' ', 'g'))),'UTF8')), platform
+    from algorithms a left join accounts u on u.id::text=a.owner
+    cross join lateral jsonb_array_elements_text(a.config->'topics') term
+    cross join lateral jsonb_array_elements_text(a.config->'sources') platform
+    join write_window w on w.person='refresh:'||a.id||':'||platform
+    where a.public and term<>'' and platform<>'' and w.started>now()-interval '2 hours'
+      and not exists(select from removed where target=a.id or target='@'||u.handle)
 )
 select topic_key,platform,count(*)::int as demand from per_reader group by 1,2`;
 
@@ -90,7 +111,7 @@ export async function worklist(
   const { rows } = await db.query<Work>(
     `
     with interest as materialized (${demand}), requests as (
-      select q.*, ${normalize("q.topic")} as term from jsonb_to_recordset($1::jsonb) q(topic text,source text,rows int)
+      select q.*, ${normalize("q.topic")} as term from jsonb_to_recordset($1::jsonb) q(topic text,source text,rows int,cooldown int,price int)
     ), ledger as materialized (
       select source, ${normalize("query")} as term, status, created from runs
       where provider='mindcase'
@@ -99,45 +120,52 @@ export async function worklist(
         coalesce((select sum(demand)::int from interest where topic_key=sha256(convert_to(q.term,'UTF8')) and platform=q.source),0) as demand,
         (select count(*)::int from (
           select 1 from posts p join runs r on r.id=p.run
-          where p.source=q.source and p.fetched>now()-$2::int*interval '1 hour'
+          where p.source=q.source and p.fetched>now()-q.cooldown*interval '1 hour'
           and ${verifiedReceipt}
           and not exists(select from removed where target=p.id)
           and p.document @@ phraseto_tsquery('simple',q.term) limit q.rows
         ) hits) as recent,
         (select case when bool_or(l.status in ('pending','queued','running')) then 'pending'
-          when max(l.created)>now()-$2::int*interval '1 hour' then 'warm' end from ledger l where l.source=q.source
-          and case when q.source='Instagram' then replace(l.term,' ','')=replace(q.term,' ','') else l.term=q.term end) as cached
+          when max(l.created)>now()-q.cooldown*interval '1 hour' then 'warm' end from ledger l where l.source=q.source
+          and ($5 or case when q.source='Instagram' then replace(l.term,' ','')=replace(q.term,' ','') else l.term=q.term end)) as cached
       from requests q
     )
     select topic,source,rows,demand,recent,
-      case when $3 and demand=0 then 'inactive'
+      case when $2 and demand=0 then 'inactive'
            when cached is not null then cached
            when recent>=rows then 'covered'
-           when exists(select from runs where slot=$4||source_name.source) then 'slot'
+           when exists(select from runs where slot=$3||source_name.source) then 'slot'
            else 'ready' end state
     from jobs source_name order by
           (select max(created) from ledger l where l.source=source_name.source and l.term=source_name.term) asc nulls first,
-          demand desc, recent asc,topic,
-          array_position($5::text[],source)`,
+          demand desc, recent asc, price,topic,
+          array_position($4::text[],source)`,
     [
-      JSON.stringify(pairs),
-      reuseHours(),
+      JSON.stringify(
+        pairs.map((p) => ({
+          ...p,
+          cooldown: reuseHours(p.source),
+          price: referenceCost(p.source),
+        })),
+      ),
       scheduled,
       slot,
       [...new Set(pairs.map((p) => p.source))],
+      scheduled || /^scheduled[0-9]+$/.test(slot),
     ],
   );
   return rows;
 }
 
-// Rechecked under the budget lock. Even if two workers planned the same
+// Scheduled imports cool down the whole connector, even for different topics.
+// Manual requests keep the per-query check. Rechecked under the budget lock. Even if two workers planned the same
 // search on opposite sides of a slot boundary, only one may reserve it.
 export const unclaimed = `not exists (
   select from runs prior where prior.provider='mindcase' and prior.source=$2
     and (prior.status in ('pending','queued','running') or prior.created>now()-$7::int*interval '1 hour')
-    and case when $2='Instagram'
+    and (coalesce($8::text like 'scheduled%',false) or case when $2='Instagram'
       then replace(${normalize("prior.query")},' ','')=replace(${normalize("$3::text")},' ','')
-      else ${normalize("prior.query")}=${normalize("$3::text")} end
+      else ${normalize("prior.query")}=${normalize("$3::text")} end)
 )`;
 
 // One scheduled batch per slot. A second invocation after a partially

@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
 import { z } from "zod";
 import { normalize, type Post } from "./content";
 import { db } from "./db";
@@ -65,19 +65,31 @@ async function get(path: string, stop: AbortSignal): Promise<unknown> {
   return JSON.parse(Buffer.concat(chunks).toString());
 }
 
-// One reservation per six-hour DB clock slot, even across machines and retries.
-// A failed worker never blocks a future slot or spends a Mindcase reservation.
-export async function directStories() {
-  const run = randomUUID();
-  const claim = await db.query(
-    `insert into runs(id,slot,source,query,reserved,status,provider)
-    values($1,'hn:top:'||floor(extract(epoch from now())/21600),$2,'topstories',0,'pending','hn-firebase')
-    on conflict(slot) do nothing returning id`,
-    [run, source],
+// A local burst awaits the same result. Across instances the database issues
+// one ticket to either a reader or the scheduled backup, never both.
+let pending: ReturnType<typeof importStories> | undefined;
+export function directStories() {
+  return (pending ??= importStories().finally(() => {
+    pending = undefined;
+  }));
+}
+
+async function importStories() {
+  const {
+    rows: [{ ticket }],
+  } = await db.query<{ ticket: string | null }>(
+    "select unfeed_claim_hn() ticket",
   );
-  if (!claim.rowCount) return { state: "reused", requested: 0, inserted: 0 };
+  if (!ticket) return { state: "reused", requested: 0, inserted: 0 };
+  const finish = async (proof: string | null, posts: Post[]) => {
+    const result = await db.query<{ added: number }>(
+      "select unfeed_finish_hn($1,$2,$3) added",
+      [ticket, proof, JSON.stringify(posts)],
+    );
+    return result.rows[0].added;
+  };
   try {
-    const stop = AbortSignal.timeout(25000);
+    const stop = AbortSignal.timeout(3000);
     const ids = [
       ...new Set(
         z
@@ -86,45 +98,34 @@ export async function directStories() {
           .max(500)
           .parse(await get("topstories", stop)),
       ),
-    ].slice(0, 60);
-    const receipt =
+    ].slice(0, 20);
+    const proof =
       "topstories:" +
       createHash("sha256").update(JSON.stringify(ids)).digest("hex");
     const candidates = await db.query<{ n: string }>(
       `select q.n from unnest($1::bigint[]) with ordinality q(n,pos)
-      where not exists(select from posts where id='Hacker News:'||q.n and run is not null)
-        and not exists(select from removed where target='Hacker News:'||q.n)
-      order by pos limit 5`,
+       where not exists(select from posts where id='Hacker News:'||q.n)
+         and not exists(select from removed where target='Hacker News:'||q.n)
+       order by pos limit 2`,
       [ids],
     );
-    const posts: Post[] = [];
-    for (const { n } of candidates.rows) {
-      const p = story(Number(n), await get("item/" + n, stop));
-      if (p) posts.push(p);
-    }
-    const result = await db.query(
-      `with receipt as (
-      update runs set job=$1,status='completed',charged=0
-      where id=$2 and provider='hn-firebase' and source=$3 and status='pending' returning id
-    )
-    insert into posts(id,source,published,data,run)
-    select item->>'id',$3,(item->>'date')::timestamptz,item,receipt.id
-    from jsonb_array_elements($4::jsonb) item cross join receipt
-    where not exists(select from removed where target=item->>'id')
-    on conflict(id) do update set data=excluded.data,run=excluded.run,published=excluded.published,fetched=now()
-    where posts.run is null`,
-      [receipt, run, source, JSON.stringify(posts)],
+    const items = await Promise.allSettled(
+      candidates.rows.map(async ({ n }) =>
+        story(Number(n), await get("item/" + n, stop)),
+      ),
     );
+    const posts = items.flatMap((i) =>
+      i.status === "fulfilled" && i.value ? [i.value] : [],
+    );
+    if (!posts.length && items.some((i) => i.status === "rejected"))
+      throw Error("Story detail unavailable");
     return {
       state: "completed",
-      requested: candidates.rows.length,
-      inserted: result.rowCount ?? 0,
+      requested: items.length,
+      inserted: await finish(proof, posts),
     };
   } catch (e) {
-    await db.query(
-      "update runs set status='failed' where id=$1 and status='pending'",
-      [run],
-    );
+    await finish(null, []).catch(() => {});
     throw e;
   }
 }

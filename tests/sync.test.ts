@@ -13,7 +13,7 @@ import {
   demandProjection,
 } from "../lib/sync-plan";
 import { availableMicros, refresh, reserve, cost } from "../lib/worker";
-import { endpoint } from "../lib/content";
+import { endpoint, sources } from "../lib/content";
 import contracts from "./contracts.json";
 import samples from "./samples.json";
 
@@ -43,6 +43,15 @@ test("normalize approved topics and reject invalid limits", () => {
   try {
     delete process.env.UNFEED_REUSE_HOURS;
     assert.equal(reuseHours(), 24);
+    assert.deepEqual(
+      ["YouTube", "X", "Instagram", "Reddit", "Telegram", "Weibo"].map((s) =>
+        reuseHours(s as (typeof sources)[number]),
+      ),
+      [1, 2, 4, 6, 12, 24],
+    );
+    process.env.UNFEED_REUSE_HOURS = "12";
+    assert.equal(reuseHours("Reddit"), 12);
+    assert.equal(reuseHours("Weibo"), 24);
     process.env.UNFEED_REUSE_HOURS = "5";
     assert.throws(reuseHours);
   } finally {

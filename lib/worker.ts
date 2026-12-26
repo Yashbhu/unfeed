@@ -121,8 +121,8 @@ export async function reserve(
         cost(s, limit),
         slot,
         daily,
-        reuseHours(),
-        /^cycle[0-9]+/.exec(slot)?.[0] ?? null,
+        reuseHours(s),
+        /^(?:cycle|scheduled)[0-9]+/.exec(slot)?.[0] ?? null,
       ],
     );
     await c.query("commit");

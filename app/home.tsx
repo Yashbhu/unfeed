@@ -37,7 +37,7 @@ const Friends = dynamic(() => import("./friends").then((m) => m.Friends));
 const Advanced = dynamic(() => import("./advanced").then((m) => m.Advanced), {
   ssr: false,
 });
-import { GraphLoader as VectorMap } from "./graph-loader";
+import { GraphPanel, type MapTarget } from "./graph-loader";
 import type { VectorLink } from "../lib/vectors";
 import { useLayoutEffect } from "react";
 import { Continue, anchorPost } from "./flow";
@@ -204,18 +204,10 @@ export default function Home({
     personalize(data.prefs);
   }
   const [rankPanel, openAdvanced] = useState<{ topic?: string }>();
-  const [mapTarget, openMap] = useState<string | { branch: string }>();
-  const mapFocus = typeof mapTarget === "object" ? "" : mapTarget;
-  const jump = useRef<string | undefined>(undefined);
-  useLayoutEffect(() => {
-    if (mapFocus !== undefined || !jump.current) return;
-    const node = document.querySelector<HTMLElement>(
-      '[data-post="' + CSS.escape(jump.current) + '"]',
-    );
-    jump.current = undefined;
-    node?.scrollIntoView({ block: "start", behavior: "instant" });
-    node?.querySelector("a")?.focus({ preventScroll: true });
-  }, [mapFocus]);
+  const graphPanel = useRef<((target: MapTarget) => void) | null>(null);
+  function openMap(target: MapTarget) {
+    graphPanel.current?.(target);
+  }
   const [undo, remember] = useState<string>();
   const report = (id: string) => {
     const reason = window.prompt("What should we review? (3–300 characters)");
@@ -380,6 +372,7 @@ export default function Home({
       feedRequest(
         {
           op: "read",
+          refresh: manualRefresh || undefined,
           ifVersion:
             manualRefresh &&
             !incoming &&
@@ -412,9 +405,12 @@ export default function Home({
         if (n === seq.current) {
           loadingNow(false);
           wait(false);
+          const noMatches = d.refreshUnavailable
+            ? "Source check failed. Showing the saved library."
+            : "No new matches in the library";
           if (d.unchanged) {
             fail("");
-            say("No new matches in the library");
+            say(noMatches);
             return;
           }
           if (
@@ -430,7 +426,11 @@ export default function Home({
             const added = d.items.filter(
               (r: Ranked) => !ids.has(r.post.id),
             ).length;
-            say(added ? added + " new posts" : "No new matches in the library");
+            say(
+              added
+                ? added + (added === 1 ? " new post" : " new posts")
+                : noMatches,
+            );
           }
           if (retainOrder && data && !config) {
             // The rendered order now differs from the server snapshot.
@@ -2029,9 +2029,10 @@ export default function Home({
             }
           />
         )}
-        {data && mapFocus !== undefined ? (
-          <VectorMap
-            key={scope}
+        {data ? (
+          <GraphPanel
+            ref={graphPanel}
+            scope={scope}
             samples={!!data.samples}
             advanced={
               page === "Home" && !editor
@@ -2042,10 +2043,6 @@ export default function Home({
               !editor && (page === "Home" || !!active || liked)
                 ? {
                     nodes: activeNodes,
-                    initial:
-                      typeof mapTarget === "object"
-                        ? mapTarget.branch
-                        : undefined,
                     paused: !!data.prefs.paused,
                     ranked: sort === "personal",
                     tune: () => {
@@ -2067,7 +2064,6 @@ export default function Home({
                   : "For you")
             }
             links={data.links ?? []}
-            focus={mapFocus}
             saved={data.history.saved}
             busy={busy}
             error={error}
@@ -2088,13 +2084,10 @@ export default function Home({
                       scope,
                     })
             }
-            close={() => openMap(undefined)}
             read={(i) => {
               if (savedTerm) searchFor("");
               if (selectedSource) pinSource(undefined);
-              jump.current = data.items[i].post.id;
               more((v) => Math.max(v, i + 1));
-              openMap(undefined);
             }}
           />
         ) : null}

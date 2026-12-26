@@ -1,4 +1,12 @@
-import { useEffect, useState, type ComponentProps } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useImperativeHandle,
+  useState,
+  type ComponentProps,
+  type Ref,
+} from "react";
 
 type Component = typeof import("./vector-map").VectorMap;
 let loaded: Component | undefined;
@@ -20,7 +28,7 @@ export function prepareGraph() {
 
 // Cache executable code only. On remount, render from the active reader's props
 // immediately without a fallback delay, hidden graph, or second data request.
-export function GraphLoader(props: ComponentProps<Component>) {
+function GraphLoader(props: ComponentProps<Component>) {
   const [MapView, setMapView] = useState(() => loaded);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -51,5 +59,48 @@ export function GraphLoader(props: ComponentProps<Component>) {
     <div className="readerNotice" role="status">
       Opening graph…
     </div>
+  );
+}
+
+// Opening or closing the dialog must not reconcile the feed, media and sidebars.
+// Keep the mounted host tiny and pass fresh post data through ordinary props.
+export type MapTarget = string | { branch: string } | undefined;
+type PanelProps = Omit<ComponentProps<Component>, "focus" | "close"> & {
+  ref: Ref<(target: MapTarget) => void>;
+  scope: string;
+};
+
+export function GraphPanel({ ref, scope, ...props }: PanelProps) {
+  const [target, setTarget] = useState<MapTarget>();
+  useImperativeHandle(ref, () => setTarget, []);
+  const jump = useRef<string | undefined>(undefined);
+  useLayoutEffect(() => {
+    if (target !== undefined || !jump.current) return;
+    const node = document.querySelector<HTMLElement>(
+      '[data-post="' + CSS.escape(jump.current) + '"]',
+    );
+    jump.current = undefined;
+    node?.scrollIntoView({ block: "start", behavior: "instant" });
+    node?.querySelector("a")?.focus({ preventScroll: true });
+  }, [target]);
+  if (target === undefined) return null;
+  const close = () => setTarget(undefined);
+  return (
+    <GraphLoader
+      key={scope}
+      {...props}
+      focus={typeof target === "string" ? target : ""}
+      personal={
+        props.personal && typeof target === "object"
+          ? { ...props.personal, initial: target.branch }
+          : props.personal
+      }
+      close={close}
+      read={(i) => {
+        jump.current = props.items[i].post.id;
+        props.read(i);
+        close();
+      }}
+    />
   );
 }

@@ -4,11 +4,17 @@ import { indexCatalog } from "../lib/catalog";
 import { indexMissing } from "../lib/embed-posts";
 
 async function main() {
-  const outcome = await directStories();
-  console.log("Hacker News", outcome);
-  if (outcome.inserted) await indexCatalog();
+  const outcome = await directStories().catch(() => {
+    process.exitCode = 1;
+    console.warn("Hacker News check failed. Continuing with pending posts.");
+    return undefined;
+  });
+  if (outcome) console.log("Hacker News", outcome);
+
   // Repair previously interrupted embeddings without repurchasing any rows.
-  console.log("Embedded", await indexMissing());
+  const embedded = await indexMissing();
+  if (outcome?.inserted || embedded) await indexCatalog();
+  console.log("Embedded", embedded);
 }
 main()
   .catch((e) => {

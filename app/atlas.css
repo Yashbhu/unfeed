@@ -72,8 +72,7 @@
   flex-direction: column;
 }
 .shell .atlas::backdrop {
-  background: #130e27a6;
-  backdrop-filter: blur(8px);
+  background: #100d21df;
 }
 .shell .atlas :is(button, a) {
   display: inline-flex;

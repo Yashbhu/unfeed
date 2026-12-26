@@ -7,7 +7,7 @@ while true; do
   else
     echo 'Sync paused. Missing worker credentials, approved topics or positive budget.'
   fi
-  sleep 21600 &
+  sleep 3600 &
   sleeper=$!
   trap 'kill "$sleeper" 2>/dev/null || true; exit 0' INT TERM
   wait "$sleeper"

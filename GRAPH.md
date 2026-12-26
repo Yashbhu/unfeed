@@ -12,7 +12,7 @@ The planet shortcut opens the 3D feed overview. **2D Network** loads the flat Cy
 - The server uses the existing private snapshot to calculate XYZ positions in 32 bounded passes for up to 60 posts. The response includes three integers per post. IDs and ranking order stay intact. This needs no new query or round trip. Filtering reuses the same coordinates. Older snapshots and saved pages beyond 60 posts use a deterministic local spiral.
 - The browser handles perspective, hit targets and collision spacing for the actual viewport. One animation frame per input burst paints links and cached source icons together on a canvas. Named HTML buttons stay available to keyboard and screen reader users. The planets remain scalable graphics. With no camera input or selection change, the graph has no continuous animation loop.
 - The lazy-loaded 2D view uses a Cytoscape preset derived from the same coordinates. Creator and topic positions start near their members. The view no longer runs a second spring simulation. Only measured links carry a similarity score. On-screen distance is approximate.
-- Ranking, database schema and ingestion stay unchanged. The map never calls a provider. Bookmarks use the existing reader action. Resume stores a bounded post history scoped to the reader, feed and tab. Pausing personalization disables trail storage.
+- The map uses the existing ranking and never calls a provider. The optional database revision speeds up repeat reads. Bookmarks use the existing reader action. Resume stores a bounded post history scoped to the reader, feed and tab. Pausing personalization disables trail storage.
 
 ## Verification
 
@@ -35,9 +35,13 @@ The 95th percentile frame interval fell from 50 ms to 17 ms in these runs. These
 
 ## Opening the graph and scaling the library
 
-The reader requests the small 3D JavaScript module during browser idle time on graph-enabled pages. Data Saver and slow connections wait for intent. The loader keeps code only. Opening, filtering, rotating, following an edge and reopening use the current feed snapshot locally. A separate 2D component loads only when selected. The star field is one painted layer. Darkening a node, moving the camera and switching filters require no PostgreSQL or provider requests.
+The reader requests the small 3D JavaScript module during browser idle time on graph-enabled pages. Data Saver and slow connections wait for intent. The loader keeps code only. A small host owns the open dialog, focused post and return position, so opening and closing a graph does not render the feed again. A single shaded layer covers the reader without applying a live blur to every post underneath. Opening, filtering, rotating, following an edge and reopening use the current feed snapshot locally. A separate 2D component loads only when selected. The star field is one painted layer. Darkening a node, moving the camera and switching filters require no PostgreSQL or provider requests.
 
 The server still enforces visibility, retrieves candidates and ranks. A normal ranked snapshot contains up to 60 posts. The 20-post reading window and the 60-post graph page are separate limits. A longer saved collection still transfers its saved rows, and the map pages them locally. No claim of constant cost for search, dense retrieval, arbitrary saved collections or a cold cache.
+
+### Checking startup latency
+
+Use a clean browser context on Home and keep analytics and off-site media blocked. Measure the time from a graph click to the first frame after a post has a projected transform inside the open dialog. Check the number of post nodes, any script downloads and any API requests during that interval. Check both a click immediately after the reader becomes interactive and a click after idle preloading. Close and repeat twice. This measures readiness to interact, separately from gesture frame rate. For network latency, measure the full body of a read, then send its version for an unchanged check in the same viewer session.
 
 ### Local scale check
 
