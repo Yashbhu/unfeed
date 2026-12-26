@@ -1,3 +1,7 @@
+import { NextRequest } from "next/server";
+import { POST } from "../app/api/route";
+import { sessionCookie } from "../lib/session-cookie";
+import { viewerTag } from "../lib/request-policy";
 import { account, identity } from "../lib/account";
 import { db } from "../lib/db";
 import { service } from "../lib/service";
@@ -55,7 +59,48 @@ test(
       };
       assert.ok(await owns(token));
       assert.ok(!(await owns(guest)));
-      await account(token, { op: "logout" });
+      // Exhaust the editing allowance. Logout still requires the correct
+      // origin and viewer and must rotate the cookie and revoke the old token.
+      await db.query("insert into write_window values ($1,now(),40)", [
+        "write:" + person,
+      ]);
+      const send = (
+        op: string,
+        tag = viewerTag(person),
+        origin = "http://localhost",
+      ) => {
+        const body = JSON.stringify({ op });
+        return POST(
+          new NextRequest("http://localhost/api", {
+            method: "POST",
+            body,
+            headers: {
+              host: "localhost",
+              origin,
+              "content-type": "application/json",
+              "content-length": String(body.length),
+              cookie: sessionCookie + "=" + token,
+              "x-unfeed-viewer": tag,
+            },
+          }),
+        );
+      };
+      assert.equal((await send("settings")).status, 429);
+      assert.equal((await send("logout", "stale")).status, 412);
+      assert.equal(
+        (await send("logout", undefined, "https://example.org")).status,
+        403,
+      );
+      assert.equal(await identity(token), person);
+      const revoked = await send("logout");
+      assert.equal(revoked.status, 200);
+      const cookie = revoked.headers.get("set-cookie") || "";
+      assert.match(cookie, /HttpOnly/i);
+      const rotated = cookie.split(";")[0].split("=")[1];
+      assert.match(rotated, /^[a-f0-9]{64}$/);
+      assert.notEqual(rotated, token);
+      assert.ok(!(await owns(rotated)));
+      assert.ok(!(await owns(token)));
       assert.notEqual(await identity(token), person);
       await assert.rejects(() =>
         account(guest, {

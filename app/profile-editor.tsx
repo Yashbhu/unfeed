@@ -1,20 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import {
-  Camera,
-  Check,
-  LockKeyhole,
-  Globe2,
-  LogOut,
-  Undo2,
-} from "lucide-react";
+import { Camera, Check, LockKeyhole, Globe2, Undo2 } from "lucide-react";
 import type { State } from "./home";
 import { blankCard, tints, type Card } from "../lib/profile";
 import { Art } from "./decals";
 import type { StickerName } from "../lib/stickers";
 import { Portrait, initials } from "./portrait";
 import { Crop } from "./crop";
-import { api } from "./client-api";
-import { announceSession, sessionChanged, viewerHeaders } from "./session";
+import { SignOut } from "./sign-out";
+import { sessionChanged, viewerHeaders } from "./session";
 
 function initial(data: State) {
   const { name, bio, tint, sticker, photo } = data.card || blankCard;
@@ -134,17 +127,6 @@ export function ProfileEditor({
       fail("Couldn’t save. Check your connection and retry.");
     } finally {
       wait(false);
-    }
-  }
-  async function logout() {
-    wait(true);
-    try {
-      await api({ op: "logout" });
-      announceSession();
-      location.replace("/");
-    } catch {
-      wait(false);
-      fail("Couldn’t sign out. Check your connection and retry.");
     }
   }
   return (
@@ -358,10 +340,7 @@ export function ProfileEditor({
                 <Check /> Saved
               </span>
             )}
-            <button type="button" onClick={logout}>
-              <LogOut />
-              Sign out
-            </button>
+            <SignOut />
           </div>
         </fieldset>
       </form>

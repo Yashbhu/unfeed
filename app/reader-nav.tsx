@@ -1,3 +1,4 @@
+import { SignOut } from "./sign-out";
 import { PeekingPlanet } from "./planets";
 import { Portrait } from "./portrait";
 import type { Card } from "../lib/profile";
@@ -110,11 +111,6 @@ export function ReaderNav({
   const back = () => (canBack ? history.back() : go("Home"));
   const visit = (name: string) => () => go(name);
   const rows = [
-    [
-      handle ? "Profile · @" + handle : "Guest profile",
-      UserRound,
-      visit("Profile"),
-    ],
     ["Feed preferences", SlidersHorizontal, preferences],
     ["Advanced ranking", ChartNoAxesColumn, advanced ?? preferences],
     ["Studio", Palette, visit("Studio")],
@@ -197,7 +193,7 @@ export function ReaderNav({
       )}
       <button
         className="openMenu"
-        disabled={!ready}
+        disabled={!ready || !interactive}
         title="Menu"
         aria-label="Menu"
         aria-haspopup="dialog"
@@ -223,6 +219,16 @@ export function ReaderNav({
               <X />
             </button>
           </div>
+          <button
+            onClick={() => {
+              dialog.current?.close();
+              go("Profile");
+            }}
+          >
+            <UserRound />
+            {handle ? "Profile · @" + handle : "Guest profile"}
+          </button>
+          {handle && <SignOut />}
           {rows.map(([label, Icon, action]) => (
             <button
               key={label}

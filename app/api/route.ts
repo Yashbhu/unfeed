@@ -4,7 +4,7 @@ import { randomBytes } from "node:crypto";
 import { compactResponse } from "../../lib/post-transfer";
 import { RefreshLoginRequired, service } from "../../lib/service";
 import { account, identity, AccountError } from "../../lib/account";
-import { validToken } from "../../lib/person";
+import { isAccountViewer, validToken } from "../../lib/person";
 import {
   allowRequest,
   limited,
@@ -50,7 +50,10 @@ export async function POST(req: NextRequest) {
         { error: "Your session changed." },
         { status: 412 },
       );
-    if (!reading && !(await allowRequest(person, "write"))) return limited();
+    // An active session must always be revocable, even after a burst of edits.
+    const signingOut = body?.op === "logout" && isAccountViewer(person);
+    if (!reading && !signingOut && !(await allowRequest(person, "write")))
+      return limited();
     const auth = ["register", "login", "logout"].includes(body?.op);
     if (auth) token = await account(token, body);
     const result = auth ? { ok: true } : await service(person, body);

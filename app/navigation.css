@@ -98,6 +98,22 @@
     sans-serif;
   height: 46px;
 }
+.front .frontNav button.signOut,
+.shell.entryFlow .entryNav button.signOut {
+  min-height: 44px;
+}
+.shell .bar .appMenu > div > button.signOut {
+  margin-bottom: 6px;
+}
+.shell .bar .appMenu > div > button.signOut + button {
+  position: relative;
+}
+.shell .bar .appMenu > div > button.signOut + button::before {
+  content: "";
+  position: absolute;
+  inset: -4px 12px auto;
+  border-top: 1px solid var(--line);
+}
 .shell .bar .appMenu button:hover,
 .shell .market .matchedPosts :is(summary, a):hover {
   background: color-mix(in srgb, var(--ink) 7%, transparent);

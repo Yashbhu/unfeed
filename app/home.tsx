@@ -12,6 +12,7 @@ import {
   keepPlace,
 } from "../lib/reading-window";
 import type { Card, MyCard } from "../lib/profile";
+import { SignOut } from "./sign-out";
 import { useViewerGuard } from "./session";
 import { graphTrigger, ReaderNav } from "./reader-nav";
 import { FeedRun } from "../lib/feed-run";
@@ -1734,8 +1735,15 @@ export default function Home({
             unfeed.
           </a>
           <button onClick={() => navigate("Explore")}>
-            Discover feeds <ArrowRight />
+            {data?.handle ? (
+              "Discover"
+            ) : (
+              <>
+                Discover feeds <ArrowRight />
+              </>
+            )}
           </button>
+          {data?.handle && <SignOut icon={false} />}
         </div>
       ) : (
         <header>
