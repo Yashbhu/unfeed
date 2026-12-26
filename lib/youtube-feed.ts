@@ -1,3 +1,4 @@
+import { unseen } from "./unseen";
 import { createHash } from "node:crypto";
 import { SaxesParser } from "saxes";
 import { db } from "./db";
@@ -101,38 +102,9 @@ async function fetchChannel({ ticket, channel }: Ticket) {
     return added;
   };
   try {
-    if (!validChannel.test(channel)) throw Error("Invalid channel");
-    const r = await fetch(
-      "https://www.youtube.com/feeds/videos.xml?channel_id=" + channel,
-      {
-        signal: AbortSignal.timeout(2700),
-        redirect: "error",
-        cache: "no-store",
-        headers: { Accept: "application/atom+xml,application/xml,text/xml" },
-      },
-    );
-    if (!r.ok || !r.body || !r.headers.get("content-type")?.includes("xml"))
-      throw Error("Channel unavailable");
-    const reader = r.body.getReader();
-    let size = 0;
-    const chunks: Uint8Array[] = [];
-    for (;;) {
-      const part = await reader.read();
-      if (part.done) break;
-      if ((size += part.value.length) > 512 * 1024) {
-        await reader.cancel();
-        throw Error("Channel response too large");
-      }
-      chunks.push(part.value);
-    }
-    const bytes = Buffer.concat(chunks);
-    const items = videoEntries(
-      new TextDecoder("utf-8", { fatal: true }).decode(bytes),
-      channel,
-    );
-    const proof = "atom:" + createHash("sha256").update(bytes).digest("hex");
-    // Import only the newest upload. Don't fill the reader with back catalog.
-    return await finish(proof, items[0]);
+    const { proof, items } = await channelFeed(channel);
+    const [next] = await unseen(items, 1);
+    return await finish(proof, next);
   } catch (error) {
     await finish(null).catch(() => {});
     throw error;
@@ -160,4 +132,38 @@ async function check() {
     failed: rows.length - completed.length,
     inserted: completed.reduce((a, b) => a + b, 0),
   };
+}
+
+export async function channelFeed(channel: string) {
+  if (!validChannel.test(channel)) throw Error("Invalid channel");
+  const r = await fetch(
+    "https://www.youtube.com/feeds/videos.xml?channel_id=" + channel,
+    {
+      signal: AbortSignal.timeout(2700),
+      redirect: "error",
+      cache: "no-store",
+      headers: { Accept: "application/atom+xml,application/xml,text/xml" },
+    },
+  );
+  if (!r.ok || !r.body || !r.headers.get("content-type")?.includes("xml"))
+    throw Error("Channel unavailable");
+  const reader = r.body.getReader();
+  let size = 0;
+  const chunks: Uint8Array[] = [];
+  for (;;) {
+    const part = await reader.read();
+    if (part.done) break;
+    if ((size += part.value.length) > 512 * 1024) {
+      await reader.cancel();
+      throw Error("Channel response too large");
+    }
+    chunks.push(part.value);
+  }
+  const bytes = Buffer.concat(chunks);
+  const items = videoEntries(
+    new TextDecoder("utf-8", { fatal: true }).decode(bytes),
+    channel,
+  );
+  const proof = "atom:" + createHash("sha256").update(bytes).digest("hex");
+  return { items, proof };
 }

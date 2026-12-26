@@ -1,3 +1,4 @@
+import { unseen } from "./unseen";
 import { createHash } from "node:crypto";
 import { SaxesParser } from "saxes";
 import { z } from "zod";
@@ -187,11 +188,7 @@ function articles(source: RssSource, xml: string) {
   return posts;
 }
 
-export function feedItems(
-  source: PublicSource,
-  text: string,
-  now = Date.now(),
-) {
+function candidates(source: PublicSource, text: string, now = Date.now()) {
   if (Buffer.byteLength(text) > maxBytes) throw Error("Response too large");
   const posts =
     source === "GitHub" ? repositories(text) : articles(source, text);
@@ -210,7 +207,14 @@ export function feedItems(
       return true;
     })
     .sort((a, b) => b.date.localeCompare(a.date))
-    .slice(0, 2);
+    .slice(0, 48);
+}
+export function feedItems(
+  source: PublicSource,
+  text: string,
+  now = Date.now(),
+) {
+  return candidates(source, text, now).slice(0, 2);
 }
 
 // Only bounded diagnostics go to the worker log. Never log a body,
@@ -277,7 +281,7 @@ async function download(
   const bytes = Buffer.concat(chunks);
   let items: Post[];
   try {
-    items = feedItems(
+    items = candidates(
       source,
       new TextDecoder("utf-8", { fatal: true }).decode(bytes),
       now.getTime(),
@@ -323,7 +327,11 @@ async function check(
       started,
       background,
     );
-    return { source, requested: 1, inserted: await finish(receipt, items) };
+    return {
+      source,
+      requested: 1,
+      inserted: await finish(receipt, await unseen(items, 2)),
+    };
   } catch (error) {
     if (background) {
       const reason =

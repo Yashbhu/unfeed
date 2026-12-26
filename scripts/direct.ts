@@ -1,3 +1,4 @@
+import { importChannels } from "./channel-library";
 import { directPublishers } from "../lib/publishers";
 import { directVideos } from "../lib/youtube-feed";
 import { db } from "../lib/db";
@@ -39,6 +40,23 @@ async function main() {
       process.exitCode = 1;
       console.warn(name, "check failed. Continuing with pending posts.");
     }
+  }
+  try {
+    const channels = await importChannels();
+    inserted += channels.inserted;
+    console.log("YouTube library", channels);
+    if (channels.requested && channels.failed === channels.requested)
+      process.exitCode = 1;
+  } catch (err) {
+    process.exitCode = 1;
+    console.warn(
+      "Channel library unavailable",
+      err instanceof Error &&
+        "code" in err &&
+        /^[A-Z0-9]{5}$/.test(String(err.code))
+        ? err.code
+        : "check failed",
+    );
   }
   // Repair previously interrupted embeddings without repurchasing any rows.
   const embedded = await indexMissing();
