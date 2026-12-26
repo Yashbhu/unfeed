@@ -131,10 +131,11 @@ test(
   async () => {
     const prev = global.fetch;
     const batch = ["Instagram", "Substack", "Medium"] as const;
+    const recent = new Date(Date.now() - 86400000).toISOString();
     const rows = {
-      Instagram: samples.Instagram[0],
-      Substack: article,
-      Medium: essay,
+      Instagram: { ...samples.Instagram[0], posted: recent },
+      Substack: { ...article, publishedDate: recent.slice(0, 10) },
+      Medium: { ...essay, postedDate: recent },
     };
     const sent: string[] = [];
     let requests = 0;

@@ -22,6 +22,7 @@ function forget(key: string) {
 
 export function neutralReader(p: Pref) {
   return (
+    (p.homeHours === undefined || p.homeHours === defaultHome.windowHours) &&
     !p.interests.length &&
     !p.muted.length &&
     !p.platforms &&
@@ -44,7 +45,7 @@ export function publicRanks(
     process.env.UNFEED_RANK_CACHE === "off" ||
     !corpus ||
     (recipe && !recipe.public) ||
-    config.windowHours
+    (recipe && config.windowHours)
   )
     return;
   const bucket = Math.floor(now / rankingWindow);

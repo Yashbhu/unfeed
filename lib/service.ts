@@ -341,7 +341,7 @@ export async function service(
         : undefined;
     // Save and rerank in a single browser request, using the same read path
     // as reload. Nothing is written to the shared algorithm.
-    if (b.reader && b.patch.language) {
+    if (b.reader && (b.patch.language || b.patch.homeHours !== undefined)) {
       const reader = await readFeed(person, {
         op: "read",
         home: !b.reader.id,
@@ -467,6 +467,16 @@ async function readFeed(
        from library
      )
      select samples, library.revision, corpus.coverage,
+       -- Aging past the default window changes membership without a write.
+       -- Reuse the per-source index and invalidate the shared result and
+       -- private refresh token at precisely the same boundary.
+       case when $10::timestamptz is not null then (
+         select min(edge.published) from unnest($6::text[]) s(name)
+         cross join lateral (
+           select published from posts where source=s.name and published >= $10::timestamptz
+           order by published limit 1
+         ) edge
+       ) end as week_edge,
        case when $5::boolean and not samples and corpus.coverage::jsonb::text is distinct from $7 then (
          select json_agg(to_jsonb(d)-'published' order by d.published desc,d.id)
          from (select recent.* from unnest($6::text[]) as sources(platform)
@@ -498,10 +508,13 @@ async function readFeed(
         !b.saved &&
         !b.showcase,
       !!b.directory && !b.showcase,
-      b.directory && !b.showcase ? sources : [],
+      (b.directory || b.home) && !b.showcase ? sources : [],
       prior?.version ?? null,
       cached?.revision ?? null,
       cached?.json ?? null,
+      (b.home || b.directory) && !b.showcase && !b.preview
+        ? new Date(now - defaultHome.windowHours * 36e5)
+        : null,
     ],
   );
   if (snapshot.revision && snapshot.revision !== cached?.revision) {
@@ -528,6 +541,9 @@ async function readFeed(
   const history = emptyHistory();
   const corpus =
     !samples && snapshot.coverage ? JSON.stringify(snapshot.coverage) : "";
+  const homeCorpus = corpus
+    ? corpus + "|" + (snapshot.week_edge?.getTime() ?? "")
+    : "";
   const featured = b.featured
     ? (algos.find((a) => a.public && a.collection) ??
       algos.find((a) => a.public))
@@ -564,6 +580,9 @@ async function readFeed(
     (b.home || (b.featured && !featured)
       ? {
           ...defaultHome,
+          windowHours: b.likedOnly
+            ? 0
+            : (prefs.homeHours ?? (samples ? 0 : defaultHome.windowHours)),
           sources: prefs.platforms ?? base.sources,
           topics: prefs.paused ? [] : prefs.interests.slice(0, 8),
           weights: (tuning ?? defaults).weights,
@@ -575,9 +594,11 @@ async function readFeed(
     c.sources = c.sources.filter((s) => prefs.platforms!.includes(s));
   if (c && b.channel) c.sources = c.sources.filter((s) => s === b.channel);
   // A private change token, never a shared cache of ranked results. Evaluate
-  // visibility before matching. Time-limited feeds always recheck expiry.
+  // visibility before matching. Explicit windows outside the shared Home path recheck expiry.
   const syncVersion =
-    c && snapshot.feedback && !c.windowHours
+    c &&
+    snapshot.feedback &&
+    (!c.windowHours || (b.home && c.windowHours === defaultHome.windowHours))
       ? createHash("sha256")
           .update(
             JSON.stringify([
@@ -594,6 +615,7 @@ async function readFeed(
               people,
               snapshot.coverage,
               snapshot.feedback,
+              c.windowHours ? snapshot.week_edge : null,
               Math.floor(now / rankingWindow),
             ]),
           )
@@ -641,7 +663,7 @@ async function readFeed(
       if (warmHome && !handle && neutralReader(prefs)) {
         warmHome(async () => {
           try {
-            await publicRanks(corpus, now, undefined, true, vectors);
+            await publicRanks(homeCorpus, now, undefined, true, vectors);
           } catch {
             // Best effort only. A reader can retry through normal retrieval.
           }
@@ -653,7 +675,7 @@ async function readFeed(
       for (const a of algos)
         if (a.public) a.matchingSources = evidence(a.config);
     }
-    return { ...empty, entries };
+    return { ...empty, entries, asOf: now };
   }
   if (!c && !b.saved) return empty;
   // A preview represents the public recipe, independent of the viewer.
@@ -735,7 +757,7 @@ async function readFeed(
       !reactions.rows.length &&
       (b.home ? !b.id : active?.public))
       ? publicRanks(
-          corpus,
+          b.home && !b.showcase ? homeCorpus : corpus,
           now,
           b.showcase || !b.home ? active : undefined,
           false,

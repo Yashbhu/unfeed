@@ -45,7 +45,8 @@ async function check() {
   const u = await identity(token);
   await service(u, {
     op: "settings",
-    patch: { interests: ["free software contributions"] },
+    // Exercise the retained graph, including neighbors outside the Home window.
+    patch: { homeHours: 0, interests: ["free software contributions"] },
   });
   const feed = await read(u);
   assert(feed.semantic && feed.items.length);

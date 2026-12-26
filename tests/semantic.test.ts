@@ -82,11 +82,13 @@ test(
             merged.set(id, match);
       }
       assert.deepEqual(await topicHits(cases), merged);
+      await b({ op: "settings", patch: { homeHours: 0 } });
       const initial = await b(read);
       assert.ok(initial.semantic && initial.links.some((l: any) => l.semantic));
       await a({
         op: "settings",
-        patch: { interests: ["free software contributions"] },
+        // Exercise the retained graph, including neighbors outside the Home window.
+        patch: { homeHours: 0, interests: ["free software contributions"] },
       });
       const result = await a(read);
       assert.ok(result.items.some((r: any) => r.semantic && !r.hits.length));

@@ -2,7 +2,7 @@ import { firstWindow, windowCap } from "./reading-window";
 import type { Feedback } from "./graph";
 import { layoutRows } from "./graph-layout";
 import { languageFilter } from "./language";
-import { base, type Config, type Pref } from "./model";
+import { defaultHomeHours, base, type Config, type Pref } from "./model";
 import { rank, type History } from "./rank";
 import { retrieve } from "./retrieve";
 import { defaults, type Tuning } from "./tuning";
@@ -11,6 +11,7 @@ import { postGraph } from "./vectors";
 export const defaultHome: Config = {
   ...base,
   name: "For you",
+  windowHours: defaultHomeHours,
   weights: defaults.weights,
   diversity: defaults.diversity,
 };

@@ -12,6 +12,7 @@ import {
   mixRule,
   mixSchema,
   orbitTopics,
+  recentExamples,
   starterTopics,
   type Mix,
 } from "../lib/tour";
@@ -43,6 +44,7 @@ export function Landing({
   navigate,
   localLink,
   day = 0,
+  asOf,
   theme,
   join,
   platforms,
@@ -59,6 +61,7 @@ export function Landing({
   navigate: (page: string, id?: string) => void;
   localLink: React.MouseEventHandler;
   day?: number;
+  asOf?: number;
   theme: Theme;
   join: () => void;
   platforms: Source[];
@@ -77,9 +80,13 @@ export function Landing({
     () => feeds.filter((a) => a.public && a.matchingSources?.length !== 0),
     [feeds],
   );
+  const examples = useMemo(
+    () => recentExamples(entries, asOf),
+    [entries, asOf],
+  );
   const suggestions = useMemo(
-    () => orbitTopics(pool, entries, day),
-    [pool, entries, day],
+    () => orbitTopics(pool, examples, day),
+    [pool, examples, day],
   );
   const [mix, setMix] = useState(initialMix);
   const [topic, typeTopic] = useState<string>();
@@ -112,8 +119,8 @@ export function Landing({
     return true;
   }
   const starters = useMemo(
-    () => (samples ? [] : starterTopics(suggestions, entries)),
-    [samples, suggestions, entries],
+    () => (samples ? [] : starterTopics(suggestions, examples)),
+    [samples, suggestions, examples],
   );
   const [startAt, rotate] = useState(0);
   const input = topic ?? mix.topics.join(", ");
@@ -203,7 +210,7 @@ export function Landing({
               </span>
             </h1>
             <p>
-              Mix Reddit, YouTube and X in one feed. Pick your topics and decide
+              Pick a topic to preview posts from across the web. Then choose
               what comes first.
             </p>
             <form
@@ -343,7 +350,7 @@ export function Landing({
       <TopicGlobe
         mix={mix}
         update={update}
-        pool={suggestions}
+        pool={starters}
         submit={(value) => build(mixRule(value, platforms))}
       />
       <FeedMap
@@ -403,7 +410,9 @@ export function Landing({
           <div>
             <b>Personalize</b>
             <a href="#questions">FAQs</a>
-            <a href="/feedback" target="_blank" rel="noopener">Send feedback</a>
+            <a href="/feedback" target="_blank" rel="noopener">
+              Send feedback
+            </a>
             <a href="/privacy">Privacy</a>
             <button onClick={studio}>Studio</button>
             {!signed && (

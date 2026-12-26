@@ -73,8 +73,12 @@ test(
       assert.equal(response.status, 200);
       return response.json();
     }
+    const importedAt = Date.now();
     const post = (i: number) => ({
       ...samples.X[i],
+      postedDate: new Date(
+        importedAt - (i === 2 ? 1 : 10) * 86400000,
+      ).toISOString(),
       tweetText: [
         "Rockets on the launch pad",
         "Rockets carry the lunar telescope",
@@ -266,6 +270,11 @@ test(
           );
           const home = (await service(user, { op: "read", home: true })) as any;
           assert.equal(home.samples, false);
+          assert.equal(
+            home.items.length,
+            1,
+            "Archive hits reduce spend but stay outside the Home window",
+          );
           assert.ok(
             home.items.some((r: any) => r.post.id === "X:" + post(2).tweetId),
           );

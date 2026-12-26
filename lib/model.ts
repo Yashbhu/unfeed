@@ -113,7 +113,16 @@ export const original: Theme = {
   mascot: true,
   layout: "classic",
 };
+export const defaultHomeHours = 168;
+export const postAge = z.union([
+  z.literal(0),
+  z.literal(24),
+  z.literal(168),
+  z.literal(720),
+]);
+export type PostAge = z.infer<typeof postAge>;
 export const preferences = z.object({
+  homeHours: postAge.optional(),
   tuning: tuningSchema.optional(),
   language: z
     .string()
@@ -145,9 +154,7 @@ export const schema = z.object({
   topics: terms.max(8),
   required: terms.default([]),
   format: z.enum(formats).optional(),
-  windowHours: z
-    .union([z.literal(0), z.literal(24), z.literal(168), z.literal(720)])
-    .default(0),
+  windowHours: postAge.default(0),
   exclude: terms,
   sources: z
     .array(z.enum(sources))

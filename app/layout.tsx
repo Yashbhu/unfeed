@@ -26,6 +26,7 @@ import "./profile.css";
 import "./onboarding.css";
 import "./room.css";
 import "./atlas.css";
+import "./tune.css";
 import { origin } from "../lib/indexing";
 import { homeTitle, about } from "../lib/public-pages";
 // Paint the browser canvas before the first page or session check resolves.

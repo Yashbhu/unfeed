@@ -25,7 +25,8 @@ import { branches, branchId } from "../lib/personal";
 import { LanguagePicker, languageName } from "./language-picker";
 import { FeedArt } from "./feed-art";
 import { Market, type PreviewSeed } from "./market";
-import { Terms } from "./terms";
+import { AgePicker, TuneTopics, ages } from "./feed-tuning";
+import { defaultHomeHours } from "../lib/model";
 import { Brand } from "./source-picker";
 import dynamic from "next/dynamic";
 const StickerShop = dynamic(() =>
@@ -78,7 +79,7 @@ import { api, feedRequest } from "./client-api";
 import { refreshGate } from "../lib/reader-refresh";
 import { readerStyle, original, type Theme } from "../lib/model";
 import { House, Palette, LayoutGrid, List } from "lucide-react";
-import { orbitTopics } from "../lib/tour";
+import { orbitTopics, recentExamples, starterTopics } from "../lib/tour";
 import { Landing } from "./landing";
 import { Computer } from "./net-art";
 import { Edition } from "./edition";
@@ -126,6 +127,7 @@ import { pageTitle, feedSummary } from "../lib/public-pages";
 import type { Ranked, History } from "../lib/rank";
 export type State = {
   syncVersion?: string;
+  asOf?: number;
   hasMore?: boolean;
   windowFull?: boolean;
   viewerTag?: string;
@@ -526,7 +528,11 @@ export default function Home({
               views.clear();
             views.set(cacheKey, d);
           }
-          set(config && data?.entries ? { ...d, entries: data.entries } : d);
+          set(
+            config && data?.entries
+              ? { ...d, entries: data.entries, asOf: data.asOf }
+              : d,
+          );
           fail("");
         }
       })
@@ -861,14 +867,15 @@ export default function Home({
     setPendingGain(patch.influence);
     const before = seq.current;
     views.clear();
-    const reader = patch.language
-      ? {
-          id: id || undefined,
-          likedOnly: page === "Liked",
-          channel: currentChannel.current,
-          order: sort,
-        }
-      : undefined;
+    const reader =
+      patch.language || patch.homeHours !== undefined
+        ? {
+            id: id || undefined,
+            likedOnly: page === "Liked",
+            channel: currentChannel.current,
+            order: sort,
+          }
+        : undefined;
     setPendingLanguage(patch.language);
     const save = api({ op: "settings", patch, reader });
     pendingSettings.current = save;
@@ -1245,6 +1252,29 @@ export default function Home({
     ) ?? [];
 
   const liked = page === "Liked";
+  const draftHours = preview?.windowHours ?? editor?.initial.windowHours;
+  const editorIdeas = useMemo(() => {
+    if (!editor || !data) return [];
+    const examples = data.entries?.length
+      ? recentExamples(data.entries, data.asOf, draftHours)
+      : data.items.map(({ post }) => ({
+          ...post,
+          excerpt: [post.title, post.body].join(" ").slice(0, 600),
+        }));
+    return starterTopics(
+      orbitTopics(data.algos, examples, data.day).slice(0, 96),
+      examples,
+    );
+  }, [!!editor, data, draftHours]);
+  const age = data?.prefs.homeHours ?? (data?.samples ? 0 : defaultHomeHours);
+  const ageControl = (
+    <AgePicker
+      compact
+      value={age}
+      disabled={busy || loading}
+      choose={(homeHours) => settings({ homeHours })}
+    />
+  );
   const personalTitle = (
     <div className="personalTitle">
       <h1>{liked ? "Liked topics" : "For you"}</h1>
@@ -1374,6 +1404,7 @@ export default function Home({
           }
         : {
             ...base,
+            windowHours: data?.samples ? 0 : defaultHomeHours,
             sources: enabled.length ? enabled : base.sources,
             name: "My mix",
           });
@@ -1592,6 +1623,7 @@ export default function Home({
           localLink={localLink}
           userKey={userKey}
           day={data.day}
+          asOf={data.asOf}
           build={(rule) => start(undefined, false, rule)}
           theme={theme}
           join={() => navigate("Join")}
@@ -1614,6 +1646,7 @@ export default function Home({
               .slice(0, 8);
             start(undefined, false, {
               ...base,
+              windowHours: data?.samples ? 0 : defaultHomeHours,
               sources: imported.length ? imported : base.sources,
               name: topics.join(", ").slice(0, 55) || "My mix",
               topics,
@@ -1967,9 +2000,9 @@ export default function Home({
                 {page === "Home" && (
                   <button
                     className="device"
-                    title="Choose sources"
-                    aria-label="Choose sources"
-                    onClick={() => preferences(true)}
+                    title="Tune feed"
+                    aria-label="Open feed settings"
+                    onClick={() => preferences()}
                   >
                     <Deck
                       counts={[
@@ -1985,7 +2018,7 @@ export default function Home({
                     ? "Liked topics"
                     : active
                       ? "Tune this feed"
-                      : "Your mix"}
+                      : "Make it yours"}
                 </h2>
                 {data.handle && page === "Home" && (
                   <span className="ownerLine">@{data.handle}</span>
@@ -1996,6 +2029,13 @@ export default function Home({
                   <p>{active.config.description}</p>
                 ) : !imported.length ? (
                   <p>No posts imported yet.</p>
+                ) : page === "Home" ? (
+                  <p className="tuneTip">
+                    Choose topics and sources.
+                    {!data.prefs.paused &&
+                      sort === "personal" &&
+                      " Like a post to see more like it."}
+                  </p>
                 ) : null}
                 <div className="topicStack">
                   {(active?.config.topics ?? data.prefs.interests)
@@ -2027,23 +2067,19 @@ export default function Home({
                     active ? start(active, !active.mine) : preferences()
                   }
                 >
-                  {active
-                    ? active.mine
-                      ? "Edit feed"
-                      : "Remix feed"
-                    : data.prefs.interests.length
-                      ? "Edit interests"
-                      : "Pick interests"}
+                  {active ? (
+                    active.mine ? (
+                      "Edit feed"
+                    ) : (
+                      "Remix feed"
+                    )
+                  ) : (
+                    <>
+                      <SlidersHorizontal /> Tune feed
+                    </>
+                  )}
                   <ArrowRight />
                 </button>
-                {page === "Home" && (
-                  <button
-                    className="mixSources"
-                    onClick={() => preferences(true)}
-                  >
-                    <SlidersHorizontal /> Edit sources <ArrowRight />
-                  </button>
-                )}
                 {page === "Home" && (
                   <div className="orderDeck">
                     <h3>Feed order</h3>
@@ -2058,6 +2094,15 @@ export default function Home({
                         </button>
                       ))}
                     </div>
+                    <p className="sortTip">
+                      {sort === "latest"
+                        ? "Newest posts first."
+                        : sort === "relevance"
+                          ? "Closest topic matches first."
+                          : data.prefs.paused
+                            ? "Balanced by freshness and quality."
+                            : "Balances your interests with fresh posts."}
+                    </p>
                   </div>
                 )}
                 {!designing && (
@@ -2238,14 +2283,14 @@ export default function Home({
         {prefs && (
           <dialog
             className="editPrefs"
-            aria-label="Personal preferences"
+            aria-label="Tune feed"
             ref={(el) => {
               if (el && !el.open) el.showModal();
             }}
             onCancel={() => personalize(undefined)}
           >
             <div className="row">
-              <h2>Your mix</h2>
+              <h2>Tune feed</h2>
               <Deck
                 counts={[
                   (prefs.platforms ?? sources).filter((s) =>
@@ -2264,7 +2309,7 @@ export default function Home({
                 aria-pressed={!sourceMode}
                 onClick={() => setSourceMode(false)}
               >
-                Interests & mutes
+                Topics
               </button>
               <button
                 aria-pressed={sourceMode}
@@ -2280,6 +2325,7 @@ export default function Home({
             >
               {sourceMode ? (
                 <SourcePicker
+                  compact
                   showIssue={false}
                   canRequest={data?.handle ? canRequest : undefined}
                   value={
@@ -2290,23 +2336,9 @@ export default function Home({
                   change={(platforms) => personalize({ ...prefs, platforms })}
                 />
               ) : (
-                <>
-                  <p>Only you can see these settings.</p>
-                  <Terms
-                    name="Interests"
-                    values={prefs.interests}
-                    change={(interests) => personalize({ ...prefs, interests })}
-                  />
-                  <Terms
-                    name="Mute words or authors"
-                    values={prefs.muted}
-                    change={(muted) => personalize({ ...prefs, muted })}
-                  />
-                  <small>
-                    Separate with commas. Up to 8 interests and 12 mutes, 50
-                    characters each.
-                  </small>
-                </>
+                data && (
+                  <TuneTopics data={data} prefs={prefs} change={personalize} />
+                )
               )}
             </div>
             {(preferenceIssue || error) && (
@@ -2331,11 +2363,11 @@ export default function Home({
                     muted: prefs.muted,
                     platforms: prefs.platforms,
                   },
-                  "Preferences saved",
+                  "Feed updated",
                 )
               }
             >
-              Save preferences
+              {busy ? "Updating…" : "Apply to feed"}
             </button>
           </dialog>
         )}
@@ -2426,6 +2458,7 @@ export default function Home({
               term
                 ? start(undefined, false, {
                     ...base,
+                    windowHours: data?.samples ? 0 : defaultHomeHours,
                     name: term,
                     topics: [term],
                     sources: s
@@ -2554,11 +2587,7 @@ export default function Home({
           <div className={editor ? "split" : ""}>
             {editor && (
               <Editor
-                suggested={orbitTopics(
-                  data.algos,
-                  data.entries ?? [],
-                  data.day,
-                )}
+                suggested={editorIdeas}
                 requested={editor.requested}
                 previewed={preview}
                 items={data.items}
@@ -2709,6 +2738,7 @@ export default function Home({
                 <>
                   <div className="row">
                     {personalTitle}
+                    {ageControl}
                     {!data.samples && !!data.items.length && (
                       <Edition
                         key={viewKey + filter + data.day + !!data.prefs.paused}
@@ -2736,12 +2766,12 @@ export default function Home({
                     {refresh}
                     <button
                       className="mobileTune"
-                      title="Your mix"
-                      aria-label="Your mix"
+                      title="Tune feed"
+                      aria-label="Tune feed"
                       onClick={() => preferences()}
                     >
                       <SlidersHorizontal />
-                      <span>Your mix</span>
+                      <span>Tune feed</span>
                     </button>
                   </div>
                 </>
@@ -2967,6 +2997,7 @@ export default function Home({
                       </select>
                     </div>
                   </div>
+                  {page === "Home" && !editor && ageControl}
                   <LanguagePicker
                     available={data.languages ?? []}
                     value={pendingLanguage ?? data.prefs.language ?? "all"}
@@ -3019,9 +3050,7 @@ export default function Home({
                           {active.config.required.join(", ") || "None"} ·
                           Excluded ·{" "}
                           {active.config.exclude.join(", ") || "None"} ·{" "}
-                          {active.config.windowHours
-                            ? active.config.windowHours + " hours"
-                            : "Any time"}
+                          {ages[active.config.windowHours]}
                         </p>
                         {active.mine ? (
                           <>
@@ -3790,20 +3819,34 @@ export default function Home({
                     )}
                     <p>
                       {editor
-                        ? "No matching posts in the library. Try broader topics or more sources."
-                        : currentChannel.current
-                          ? "No matches on " +
-                            currentChannel.current +
-                            ". Choose All to see other platforms."
-                          : liked
-                            ? data.prefs.paused
-                              ? "Turn personalization back on in your profile to see liked topics."
-                              : "Like a post in any feed to find matching topics here. Check your platform settings if matches are missing."
-                            : page === "Saved"
-                              ? "Bookmark a post to read it here."
-                              : "No matching posts in the library. Try broader topics or more sources."}
+                        ? "No matches. Try a longer date range or fewer filters."
+                        : page === "Home" && age
+                          ? "No matches in the last " +
+                            (age === 24 ? "24 hours" : age / 24 + " days") +
+                            (currentChannel.current
+                              ? " on " + currentChannel.current
+                              : "") +
+                            "."
+                          : currentChannel.current
+                            ? "No matches on " +
+                              currentChannel.current +
+                              ". Choose All to see other platforms."
+                            : liked
+                              ? data.prefs.paused
+                                ? "Turn personalization back on in your profile to see liked topics."
+                                : "Like a post in any feed to find matching topics here. Check your platform settings if matches are missing."
+                              : page === "Saved"
+                                ? "Bookmark a post to read it here."
+                                : "No matching posts in the library. Try broader topics or more sources."}
                     </p>
-                    {!editor && currentChannel.current ? (
+                    {!editor && page === "Home" && age ? (
+                      <button
+                        disabled={busy || loading}
+                        onClick={() => settings({ homeHours: 0 })}
+                      >
+                        Show older posts <ArrowRight />
+                      </button>
+                    ) : !editor && currentChannel.current ? (
                       <button onClick={() => chooseChannel("All")}>
                         Show all sources <ArrowRight />
                       </button>
@@ -3819,7 +3862,7 @@ export default function Home({
                           {" "}
                           {page === "Saved" || liked
                             ? "Find posts"
-                            : "Edit interests"}{" "}
+                            : "Tune feed"}{" "}
                           <ArrowRight />
                         </button>
                       )

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { base, type Algo, type Config } from "./model";
+import { defaultHomeHours, base, type Algo, type Config } from "./model";
 import type { Source } from "./platforms";
 import type { Entry } from "./discovery";
 const knob = z.number().int().min(0).max(100);
@@ -17,12 +17,26 @@ export const initialMix: Mix = {
   topics: [],
 };
 
+// Use the same server clock on first render and hydration. Discovery keeps
+// the complete directory. Only topic prompts follow the target date range.
+export function recentExamples(
+  entries: Entry[],
+  asOf?: number,
+  hours = defaultHomeHours,
+) {
+  if (!hours || asOf === undefined) return entries;
+  return entries.filter(
+    (p) => p.date && Date.parse(p.date) >= asOf - hours * 36e5,
+  );
+}
+
 export function mixRule(mix: Mix, platforms: Source[]): Config {
   const weights: Config["weights"] = [...base.weights];
   weights[1] = mix.freshness;
   weights[3] = mix.quality;
   return {
     ...base,
+    windowHours: defaultHomeHours,
     topics: mix.topics,
     weights,
     diversity: mix.variety,

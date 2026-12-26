@@ -11,6 +11,7 @@ import { availableSources, type Coverage } from "../lib/platforms";
 import { storeView } from "./memory";
 import { FeedIdentity } from "./feed-identity";
 import { Brand, SourcePicker } from "./source-picker";
+import { AgePicker } from "./feed-tuning";
 import { Terms } from "./terms";
 export { Brand, Terms };
 const presets: { label: string; weights: Config["weights"] }[] = [
@@ -318,16 +319,43 @@ export function Editor({
             )}
           </div>
         )}
+        <AgePicker
+          value={c.windowHours}
+          choose={(windowHours) => update({ windowHours })}
+        />
         <fieldset>
-          <legend>Sources</legend>
+          <legend>What comes first?</legend>
+          <div className="formOptions">
+            {presets.map(({ label, weights }) => (
+              <button
+                key={label}
+                aria-pressed={weights.every((w, i) => w === c.weights[i])}
+                onClick={() => update({ weights })}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <small className="rankHelp" aria-live="polite">
+            {rankHelp}
+          </small>
+        </fieldset>
+        <details className="sourceFold">
+          <summary>
+            Sources{" "}
+            <span>
+              {c.sources.length} selected <ChevronDown aria-hidden />
+            </span>
+          </summary>
           <SourcePicker
+            compact
             canRequest={canRequest}
             value={c.sources}
             imported={live}
             change={(sources) => update({ sources })}
             showIssue={false}
           />
-        </fieldset>
+        </details>
         <label>
           Post format
           <select
@@ -344,23 +372,6 @@ export function Editor({
             ))}
           </select>
         </label>
-        <fieldset>
-          <legend>Ranking</legend>
-          <div className="formOptions">
-            {presets.map(({ label, weights }) => (
-              <button
-                key={label}
-                aria-pressed={weights.every((w, i) => w === c.weights[i])}
-                onClick={() => update({ weights })}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <small className="rankHelp" aria-live="polite">
-            {rankHelp}
-          </small>
-        </fieldset>
         <details open={advanced} onToggle={(e) => expand(e.currentTarget.open)}>
           <summary>
             {c.exclude.length
@@ -398,22 +409,6 @@ export function Editor({
               values={c.required}
               change={(required) => update({ required })}
             />
-            <label>
-              Published{" "}
-              <select
-                value={c.windowHours}
-                onChange={(e) =>
-                  update({
-                    windowHours: +e.target.value as Config["windowHours"],
-                  })
-                }
-              >
-                <option value="0">Any time</option>
-                <option value="24">Last 24 hours</option>
-                <option value="168">This week</option>
-                <option value="720">Last 30 days</option>
-              </select>
-            </label>
             {[...signals, "Diversity"].map((s, i) => (
               <label className="range" key={s}>
                 {s}
@@ -498,6 +493,14 @@ export function Editor({
           </div>
           {previewError ? (
             <button onClick={() => onPreview(c, true)}>Retry</button>
+          ) : valid && current && !items.length && c.windowHours ? (
+            <button
+              type="button"
+              className="reviseRules"
+              onClick={() => update({ windowHours: 0 })}
+            >
+              Show older posts
+            </button>
           ) : valid &&
             current &&
             !items.length &&
@@ -505,7 +508,6 @@ export function Editor({
               c.exclude.length ||
               c.required.length ||
               c.format ||
-              c.windowHours ||
               c.strict) ? (
             <button
               type="button"

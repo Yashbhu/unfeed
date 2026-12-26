@@ -96,7 +96,13 @@ test(
         status: "completed",
         row_count: 1,
         usd_charged: cost("X", 1) / 1e6,
-        data: [{ ...samples.X[0], tweetText: "Moon rover lands safely" }],
+        data: [
+          {
+            ...samples.X[0],
+            postedDate: new Date(Date.now() - 60000).toISOString(),
+            tweetText: "Moon rover lands safely",
+          },
+        ],
       });
     };
     try {

@@ -105,7 +105,8 @@ export async function savedVectors(posts: Post[]) {
   return retained(posts.slice(0, 60).map((x) => x.id));
 }
 // Share eligibility checks and limits with the lexical fallback.
-const candidateSql = `with eligible as not materialized (select * from posts where source=any($1) and (run is null)=$2 and not exists(select from removed where target=id)),
+const candidateSql = `with eligible as not materialized (select * from posts where source=any($1) and (run is null)=$2
+ and published >= $5::timestamptz and not exists(select from removed where target=id)),
  pool as (
  (select id from eligible where $3<>'' order by embedding operator(unfeed_vectors.<->) feed_embedding(to_tsvector('english',$3)),id limit 48)
  union
@@ -120,11 +121,11 @@ const candidateSql = `with eligible as not materialized (select * from posts whe
 const hybridSql = `${candidateSql},
   hits as (
     select k.ord,h.post,h.distance
-    from unnest($6::text[]) with ordinality k(v,ord)
+    from unnest($7::text[]) with ordinality k(v,ord)
     cross join lateral (
       select s.post,s.embedding operator(public.<=>) k.v::public.vector as distance
       from post_semantics s join eligible p on p.id=s.post
-      where s.model=$5
+      where s.model=$6
       order by s.embedding operator(public.<=>) k.v::public.vector limit 48
     ) h
   ), best as (
@@ -134,17 +135,17 @@ const hybridSql = `${candidateSql},
     select neighbor.post from post_semantics seed
     cross join lateral (
       select s.post,s.embedding operator(public.<=>) seed.embedding as distance
-      from post_semantics s where s.model=$5 and s.post<>seed.post
+      from post_semantics s where s.model=$6 and s.post<>seed.post
       order by s.embedding operator(public.<=>) seed.embedding limit 12
     ) neighbor
-    where seed.post=any($7::text[]) and seed.model=$5 and neighbor.distance<=$8
+    where seed.post=any($8::text[]) and seed.model=$6 and neighbor.distance<=$9
   ), wanted as (
     select id,bool_or(original) as baseline,bool_or(candidate) as candidate
     from (
       select id,true original,true candidate from pool
       union all select post,false,true from best
       union all select p.id,false,true from neighbors n join eligible p on p.id=n.post
-      union all select unnest($9::text[]),false,false
+      union all select unnest($10::text[]),false,false
     ) ids group by id
   )
   select w.id, case when w.candidate then p.data end data,w.baseline,b.idx,b.similarity,
@@ -153,8 +154,8 @@ const hybridSql = `${candidateSql},
       then s.embedding::text end value
   from wanted w join posts p on p.id=w.id
   left join best b on b.post=w.id
-  left join post_semantics s on s.post=w.id and s.model=$5
-  left join unnest($10::text[],$11::text[]) k(post,version) on k.post=w.id
+  left join post_semantics s on s.post=w.id and s.model=$6
+  left join unnest($11::text[],$12::text[]) k(post,version) on k.post=w.id
   where p.run is not null and not exists(select from removed where target=w.id)`;
 
 export async function retrieve(
@@ -186,6 +187,7 @@ export async function retrieve(
           ),
         ]
       : history.authors,
+    c.windowHours ? new Date(now - c.windowHours * 36e5) : "-infinity",
   ];
   const plain = async () => {
     const { rows } = await db.query<{ data: Post }>(

@@ -22,7 +22,7 @@ import {
   setupValues,
   topicChoices,
 } from "../lib/onboarding";
-import { orbitTopics, starterTopics } from "../lib/tour";
+import { orbitTopics, recentExamples, starterTopics } from "../lib/tour";
 import { suggestions } from "../lib/suggestions";
 import { loadView, storeView } from "./memory";
 import { Computer } from "./net-art";
@@ -95,15 +95,18 @@ export function Setup({ data, userKey, look, skip, generate }: Props) {
     );
   }, [key, ready, show, extra, muted, selected, platforms, offset]);
 
+  const entries = useMemo(
+    () => recentExamples(data.entries ?? [], data.asOf, data.prefs.homeHours),
+    [data],
+  );
   const ideas = useMemo(() => {
-    const entries = data.entries ?? [];
     const muted = new Set(data.prefs.muted.map((t) => t.toLowerCase()));
     const terms = [
       ...orbitTopics(data.algos, entries, data.day),
       ...suggestions(data),
     ].filter((t) => !muted.has(t.toLowerCase()) && t.length <= 26);
     return starterTopics(terms, entries);
-  }, [data]);
+  }, [data, entries]);
   const options = topicChoices(ideas, selected, offset);
   const { interests, topicIssue, mutes, muteIssue } = setupValues(
     selected,
@@ -121,7 +124,7 @@ export function Setup({ data, userKey, look, skip, generate }: Props) {
   const example =
     data.samples || topicIssue || muteIssue || data.prefs.paused
       ? undefined
-      : libraryExample(data.entries ?? [], interests, platforms, mutes);
+      : libraryExample(entries, interests, platforms, mutes);
   const canSave = valid && !topicIssue && !muteIssue;
   function clearDraft() {
     saved.current = true;
@@ -185,7 +188,7 @@ export function Setup({ data, userKey, look, skip, generate }: Props) {
             ? "Choose where your posts come from."
             : data.prefs.paused
               ? "Personalization is paused. Your topics will apply when you resume."
-              : "Pick up to 8 topics to shape your feed."}
+              : "Pick a topic to start. Change it anytime with Tune feed."}
         </p>
         <fieldset disabled={busy}>
           <div hidden={show}>
