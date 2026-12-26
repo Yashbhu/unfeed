@@ -5,6 +5,12 @@ import {
   reflect,
   pendingReaction,
 } from "../lib/reader-session";
+import {
+  firstWindow,
+  readingWindow,
+  pageStep,
+  keepPlace,
+} from "../lib/reading-window";
 import type { Card, MyCard } from "../lib/profile";
 import { useViewerGuard } from "./session";
 import { graphTrigger, ReaderNav } from "./reader-nav";
@@ -119,6 +125,8 @@ import { pageTitle, feedSummary } from "../lib/public-pages";
 import type { Ranked, History } from "../lib/rank";
 export type State = {
   syncVersion?: string;
+  hasMore?: boolean;
+  windowFull?: boolean;
   viewerTag?: string;
   card?: MyCard | null;
   friendRequests?: number;
@@ -226,13 +234,15 @@ export default function Home({
     if (filter === s) return;
     currentChannel.current = sources.find((value) => value === s);
     filterBy(s);
-    more(20);
+    depth.current = firstWindow;
+    more(pageStep);
     read(page, id, null, sort, false, false, true);
   }
   function chooseOrder(order: string) {
     if (order === sort) return;
     sortBy(order);
-    more(20);
+    depth.current = firstWindow;
+    more(pageStep);
     read(page, id, null, order, false, false, true);
   }
   const [expanded, expandPost] = useState<string[]>([]);
@@ -329,7 +339,10 @@ export default function Home({
     )
       pending.run.result(data.samples, data.items.length);
   }, [loading, data, editor, error, loadedRoute, route, page]);
-  const [limit, more] = useState(20);
+  const [limit, more] = useState(pageStep);
+  const depth = useRef(firstWindow);
+  const [extending, extend] = useState(false);
+  const [pageError, setPageError] = useState(false);
   const linkedIds = useMemo(() => {
     const ids = new Set<string>();
     for (const edge of data?.links ?? []) {
@@ -348,10 +361,14 @@ export default function Home({
     retainOrder = false,
     allowReuse = false,
     committed?: State,
+    grow = false,
   ) {
     const n = ++seq.current;
     pendingRead.current?.abort();
     const cacheKey = screenKey(p, i, order, currentChannel.current);
+    const take = grow ? readingWindow(depth.current + 1) : depth.current;
+    extend(grow);
+    setPageError(false);
     const outstanding = pendingSettings.current ?? mutation.current;
     const reuse =
       allowReuse &&
@@ -359,7 +376,7 @@ export default function Home({
       !config &&
       !manualRefresh &&
       views.get(cacheKey);
-    if (reuse) {
+    if (reuse && (!reuse.hasMore || reuse.items.length >= take)) {
       loadingNow(false);
       wait(false);
       countNew(0);
@@ -371,14 +388,15 @@ export default function Home({
     const channel = currentChannel.current;
     const controller = new AbortController();
     pendingRead.current = controller;
-    loadingNow(true);
+    loadingNow(!grow);
     wait(!!config);
-    countNew(0);
+    if (!grow) countNew(0);
     const fetchFeed = () =>
       feedRequest(
         {
           op: "read",
           refresh: manualRefresh || undefined,
+          take: config ? undefined : take,
           ifVersion:
             manualRefresh &&
             !incoming &&
@@ -411,6 +429,7 @@ export default function Home({
         if (n === seq.current) {
           loadingNow(false);
           wait(false);
+          extend(false);
           const noMatches = d.refreshUnavailable
             ? "Source check failed. Showing the saved library."
             : "No new matches in the library";
@@ -438,15 +457,16 @@ export default function Home({
                 : noMatches,
             );
           }
-          if (retainOrder && data && !config) {
-            // The rendered order now differs from the server snapshot.
+          if ((grow || retainOrder) && data && !config) {
+            const { kept, added } = keepPlace<Ranked>(data.items, d.items);
+            d.items = [...kept, ...added];
+            // Server membership has been checked. Preserve the reading order.
             d.syncVersion = undefined;
-            const previous = new Map(data.items.map((r, i) => [r.post.id, i]));
-            d.items.sort(
-              (a: Ranked, b: Ranked) =>
-                (previous.get(a.post.id) ?? Infinity) -
-                (previous.get(b.post.id) ?? Infinity),
-            );
+          }
+          if (grow) {
+            depth.current = take;
+            more((v) => v + pageStep);
+            countNew(0);
           }
           markLoaded(config ? route : JSON.stringify([p, i]));
           if (data?.prefs.styleRevision !== d.prefs.styleRevision) {
@@ -483,7 +503,9 @@ export default function Home({
         if (n === seq.current) {
           loadingNow(false);
           wait(false);
-          fail(e.message);
+          extend(false);
+          if (grow) setPageError(true);
+          else fail(e.message);
         }
       });
   }
@@ -647,7 +669,9 @@ export default function Home({
       const order = restoreReader(page, id);
       if (
         !restoreEditor() &&
-        (order !== "personal" || currentChannel.current)
+        (order !== "personal" ||
+          currentChannel.current ||
+          depth.current > firstWindow)
       ) {
         markLoaded("");
         read(page, id, null, order);
@@ -668,6 +692,7 @@ export default function Home({
       !data?.handle ||
       editor ||
       loading ||
+      extending ||
       !(id || page === "Home" || page === "Liked")
     )
       return;
@@ -697,6 +722,7 @@ export default function Home({
         {
           op: "read",
           ifVersion: version,
+          take: depth.current,
           refresh: "active",
           id: id || undefined,
           home: page === "Home" || page === "Liked",
@@ -712,8 +738,8 @@ export default function Home({
           version = next.syncVersion;
           views.clear();
           const ids = new Set(data.items.map((r) => r.post.id));
-          const byId = new Map(next.items.map((row) => [row.post.id, row]));
-          const fresh = next.items.filter((r) => !ids.has(r.post.id)).length;
+          const { kept, added } = keepPlace(data.items, next.items);
+          const fresh = added.length;
           countNew(fresh);
           if (
             next.handle === data.handle &&
@@ -724,13 +750,20 @@ export default function Home({
                 ? { ...prev, friendRequests: next.friendRequests }
                 : prev,
             );
-          if (id && !next.algos.some((a) => a.id === id)) set(next);
-          else if (data.items.some((r) => !byId.has(r.post.id)))
+          if (
+            !kept.length ||
+            next.handle !== data.handle ||
+            (id && !next.algos.some((a) => a.id === id))
+          ) {
+            countNew(0);
+            set(next);
+          } else if (kept.length !== data.items.length) {
+            restoreAnchor.current = anchorPost();
             set({
               ...next,
               // The visible subset must never validate as a complete result.
               syncVersion: undefined,
-              items: data.items.flatMap((r) => byId.get(r.post.id) ?? []),
+              items: kept,
               links: next.links?.filter(
                 (e) => ids.has(e.from) && ids.has(e.to),
               ),
@@ -741,6 +774,7 @@ export default function Home({
                 ]),
               ),
             });
+          }
         })
         .catch(() => {
           if (!disposed && current === seq.current)
@@ -759,7 +793,7 @@ export default function Home({
       disposed = true;
       controller.abort();
     };
-  }, [page, id, editor, data, sort, loading]);
+  }, [page, id, editor, data, sort, loading, extending]);
   useEffect(() => {
     if (notice) {
       const t = setTimeout(() => say(""), 3000);
@@ -804,7 +838,8 @@ export default function Home({
         route === currentRoute.current
       ) {
         countNew(0);
-        more(20);
+        depth.current = firstWindow;
+        more(pageStep);
         set(filtered);
         return;
       }
@@ -868,6 +903,7 @@ export default function Home({
               channel: currentChannel.current,
               order: sort,
               likedOnly: page === "Liked",
+              take: depth.current,
             },
           },
           data?.items,
@@ -980,6 +1016,7 @@ export default function Home({
     openSections(v.opened);
     displayGrid(layoutOverride(v, data?.prefs));
     sortBy(v.sort);
+    depth.current = readingWindow(v.limit);
     more(v.limit);
     expandPost(v.expanded);
     currentChannel.current = ["Home", "Feed", "Liked"].includes(p)
@@ -3077,30 +3114,39 @@ export default function Home({
                     {!data.samples && page !== "Saved" && (
                       <div className="stats">
                         <small className="coverage">
-                          {(
-                            preview ||
-                            active?.config || {
-                              ...base,
-                              sources: data.prefs.platforms ?? imported,
-                            }
-                          ).sources
-                            .filter((s) => imported.includes(s))
-                            .map(
+                          {(preview?.sources ?? channels)
+                            .filter(
                               (s) =>
-                                s +
-                                " " +
-                                data.items.filter((r) => r.post.source === s)
-                                  .length,
+                                imported.includes(s) &&
+                                (preview || filter === "All" || filter === s),
                             )
-                            .join(" · ") || "0"}{" "}
-                          matches · Last library import{" "}
-                          {data.coverage
-                            .map((c) => c.fetched)
-                            .sort()
-                            .at(-1)
-                            ?.slice(0, 16)
-                            .replace("T", " ")}{" "}
-                          UTC.{" "}
+                            .map((s) => {
+                              const fetched = data.coverage.find(
+                                (c) => c.source === s,
+                              )?.fetched;
+                              return (
+                                <span className="sourceImport" key={s}>
+                                  <b>{s}</b> ·{" "}
+                                  {
+                                    data.items.filter(
+                                      (r) => r.post.source === s,
+                                    ).length
+                                  }{" "}
+                                  loaded
+                                  {fetched && (
+                                    <>
+                                      {" "}
+                                      · Imported{" "}
+                                      <time dateTime={fetched}>
+                                        {fetched.slice(0, 16).replace("T", " ")}{" "}
+                                        UTC
+                                      </time>
+                                    </>
+                                  )}
+                                </span>
+                              );
+                            })}
+                          Archive marks posts published over 30 days ago.{" "}
                           {data.handle
                             ? "Refresh checks the shared library."
                             : "Sign in to refresh this feed."}
@@ -3119,19 +3165,24 @@ export default function Home({
                 </details>
               )}
               {!!incoming && (
-                <button
-                  className="freshPill"
-                  onClick={(e) => {
-                    e.currentTarget.closest(".stream")?.scrollTo(0, 0);
-                    window.scrollTo(0, 0);
-                    read();
-                  }}
-                >
-                  ↑ {incoming} new matches
-                </button>
+                <div className="updateSlot">
+                  <button
+                    className="freshPill"
+                    onClick={(e) => {
+                      e.currentTarget.closest(".stream")?.scrollTo(0, 0);
+                      window.scrollTo(0, 0);
+                      read();
+                    }}
+                  >
+                    ↑ {incoming} {incoming === 1 ? "new match" : "new matches"}
+                  </button>
+                </div>
               )}
               <div className="entries" aria-busy={waiting || loading}>
                 {(() => {
+                  const firstDiscovery = shownItems.find(
+                    (row) => row.discovery,
+                  );
                   const render = (r: Ranked) => {
                     const x = r.post;
                     const whyKey = "why:" + x.id;
@@ -3175,11 +3226,26 @@ export default function Home({
                     const thumbnail = !data.samples ? postImage(x) : undefined;
                     return (
                       <section className="post" data-post={x.id} key={x.id}>
+                        {r === firstDiscovery && (
+                          <div className="discoveryBreak">
+                            <strong>Beyond your topics</strong>
+                            <button onClick={() => chooseOrder("relevance")}>
+                              On topic only
+                            </button>
+                          </div>
+                        )}
                         <div className="by">
                           <Brand s={x.source} />
                           <b dir="auto">{x.community || x.author}</b>
                           {x.community && <small dir="auto">{x.author}</small>}
-                          <time>{postDate.format(new Date(x.date))}</time>
+                          <time dateTime={x.date}>
+                            {data.day &&
+                            Date.parse(x.date) <
+                              (data.day - 30) * 86_400_000 ? (
+                              <span className="archiveLabel">Archive</span>
+                            ) : null}
+                            {postDate.format(new Date(x.date))}
+                          </time>
                           <a
                             className="sourceDoor"
                             aria-label={"Open on " + x.source}
@@ -3349,9 +3415,11 @@ export default function Home({
                               ]
                                 .filter((t, i, a) => a.indexOf(t) === i)
                                 .join(" · ") ||
-                                (r.semantic || r.taste
-                                  ? "Ranked match"
-                                  : "Recent or related discovery")}
+                                (r.discovery
+                                  ? "Beyond your topics · From your selected sources"
+                                  : r.semantic || r.taste
+                                    ? "Ranked match"
+                                    : "Recent or related discovery")}
                               {r.semantic && sort !== "latest" && r.parts[0] > 0
                                 ? " · Related to “" + r.semantic.topic + "”"
                                 : ""}
@@ -3502,7 +3570,20 @@ export default function Home({
                       </section>
                     );
                   };
-                  return shownItems.slice(0, limit).map(render);
+                  const visible = shownItems.slice(0, limit);
+                  // Column balancing across the whole list relocates old posts
+                  // when a page arrives. Only balance within each batch.
+                  if (!masonry) return visible.map(render);
+                  return Array.from(
+                    { length: Math.ceil(visible.length / pageStep) },
+                    (_, i) => (
+                      <div key={i} className="readerBatch">
+                        {visible
+                          .slice(i * pageStep, (i + 1) * pageStep)
+                          .map(render)}
+                      </div>
+                    ),
+                  );
                 })()}
               </div>
               {savedTerm && !!data.items.length && !shownItems.length && (
@@ -3523,7 +3604,27 @@ export default function Home({
                   key={viewKey}
                   limit={limit}
                   total={shownItems.length}
-                  next={() => more(limit + 20)}
+                  pending={extending}
+                  disabled={busy || loading || waiting}
+                  retry={pageError}
+                  hasMore={!editor && page !== "Saved" && data.hasMore}
+                  capped={!editor && data.windowFull}
+                  next={() => {
+                    if (loading || extending || busy || waiting) return;
+                    if (limit < shownItems.length) more((v) => v + pageStep);
+                    else if (data.hasMore && !editor)
+                      read(
+                        page,
+                        id,
+                        null,
+                        sort,
+                        false,
+                        true,
+                        false,
+                        undefined,
+                        true,
+                      );
+                  }}
                   explore={() => navigate("Explore")}
                 />
               )}

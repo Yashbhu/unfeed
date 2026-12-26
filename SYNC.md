@@ -7,10 +7,12 @@ One PostgreSQL database holds public posts, embeddings and the import ledger. Ev
 | Action | Result |
 | --- | --- |
 | Open a feed or save an interest | Rank stored posts using the reader's settings and feedback. Missing coverage can mean an empty feed. |
-| Scroll | Reveal more of the current ranked set, 20 at a time, up to 60. |
+| Scroll | Show 20 posts at a time. Extend the ranked list in steps of 60 up to 240, or stop when matches run out. Scrolling alone requires no provider call. |
 | Refresh | Sign in to check eligible free sources, then read the shared library. Reuse the displayed result if the private change token still matches. |
 | Leave the reader open | Signed-in reading activity checks after 60 seconds, or after 15 seconds since the last check when returning to the tab. Idle and hidden tabs do no background polling. New matches are offered without moving the reading position. |
-| Pause imports | Previously imported posts remain available. See the last library import under Details. |
+| Pause imports | Previously imported posts remain available. Details shows the most recent import per selected source. Archive marks publication dates over 30 days before the current UTC day. |
+
+On Ranked Home, interest matches come first. The labeled Beyond your topics section offers additional posts from allowed sources. On topic only removes this section. Custom feeds, Liked topics, latest sorting and preview keep their own filters. Graph layout and edges are computed per 60-post block. When the list expands, the server rechecks access and the client preserves the order of retained posts.
 
 Guests can browse and preview stored posts. The server rejects a refresh from a guest or expired session before checking sources or recording demand. For members, tapping Refresh or continuing to read Home or a visible public feed checks its eligible free sources. Only an explicit tap contributes an additional paid demand signal. A single reader can add verified public posts to everyone's library. Another reader sees them on their next check if they match their settings and rank high enough. There is no transfer of a reader's personal rankings, likes or private topics. The free adapters send only a fixed top-story request, numeric story IDs and previously verified public YouTube channel IDs. A cold check allows three seconds of upstream time. Failures leave the previous library readable. Sample-only databases stay offline.
 

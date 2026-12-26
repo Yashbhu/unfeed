@@ -29,6 +29,7 @@ export function rank(
   dense?: Features,
   matchesLanguage?: (post: Post) => boolean,
   tuning?: Tuning,
+  options: { discovery?: boolean; take?: number } = {},
 ) {
   if (mode !== "personal")
     c = {
@@ -70,19 +71,22 @@ export function rank(
       return [];
     const hits = matches(text, c.topics),
       neighbors = matches(text, related);
-    const semantic = c.strict ? undefined : dense?.topics.get(post.id);
+    let semantic = c.strict ? undefined : dense?.topics.get(post.id);
     const matchesMeaning =
       semantic &&
       semantic.cosine >=
         ((tuning?.similarity ?? 50) -
           (tokens(semantic.topic).length === 1 ? 0 : 5)) /
           100;
-    if (
-      c.topics.length &&
+    const discovery =
+      !!c.topics.length &&
       !hits.length &&
-      (c.strict || (!neighbors.length && !matchesMeaning))
-    )
-      return [];
+      (c.strict || (!neighbors.length && !matchesMeaning));
+    if (discovery) {
+      if (!options.discovery || c.strict || mode !== "personal") return [];
+      // Do not attribute weak semantic similarity to a matched interest.
+      semantic = undefined;
+    }
     if (c.windowHours && now - Date.parse(post.date) > c.windowHours * 36e5)
       return [];
     if (matches(text, c.required).length !== c.required.length) return [];
@@ -175,6 +179,7 @@ export function rank(
     return [
       {
         post,
+        ...(discovery ? { discovery: true } : {}),
         adjustments: {
           rule: 0,
           source: tuning?.sourceBias[post.source] ?? 0,
@@ -219,6 +224,7 @@ export function rank(
         learned: paths ? learned.map((e) => e.topic) : legacy,
         evidence,
         cohort:
+          (discovery ? "discover:" : "") +
           post.source +
           ":" +
           (hours < 24
@@ -275,6 +281,7 @@ export function rank(
     })
     .sort(
       (a, b) =>
+        Number(!!a.discovery) - Number(!!b.discovery) ||
         (mode === "latest" ? b.post.date.localeCompare(a.post.date) : 0) ||
         b.score - a.score ||
         b.post.date.localeCompare(a.post.date) ||
@@ -287,7 +294,8 @@ export function rank(
     (typeof items)[number],
     { count: number; recent: number[]; duplicate: boolean }
   >();
-  while (items.length && chosen.length < 60) {
+  const take = options.take ?? 60;
+  while (items.length && chosen.length < take) {
     // Balance the early, visible positions as well as the full page.
     // Only count platforms still competing for this position. A substantial
     // relevance advantage can outweigh the penalty, even on a first page.
@@ -327,6 +335,7 @@ export function rank(
       // Sorted by unpenalized score, with only non-negative costs.
       // A tie cannot displace an earlier winner. Deferred pairs are checked
       // against the growing prefix the next time this item competes.
+      if (index >= 0 && items[index].discovery !== a.discovery) break;
       if (mode !== "latest" && a.score <= best) break;
       if (!eligible(a)) continue;
       let state = compared.get(a);

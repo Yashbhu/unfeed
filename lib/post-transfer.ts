@@ -1,3 +1,4 @@
+import { windowCap } from "./reading-window";
 import { createHash } from "node:crypto";
 import type { Post } from "./content";
 
@@ -10,8 +11,11 @@ export function postPayload<T extends { items: { post: Post }[] }>(
 ) {
   if (
     !Array.isArray(keys) ||
-    keys.length > 60 ||
-    view.items.length > 60 ||
+    keys.length > windowCap ||
+    keys.some(
+      (key) => typeof key !== "string" || !/^[a-zA-Z0-9_-]{22}$/.test(key),
+    ) ||
+    view.items.length > windowCap ||
     !view.items.length
   )
     return view;

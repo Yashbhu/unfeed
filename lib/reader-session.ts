@@ -1,3 +1,4 @@
+import { windowCap } from "./reading-window";
 import type { Post } from "./content";
 // Never persist private feed payloads. Each mounted reader owns one small cache.
 export function viewKey(
@@ -76,7 +77,7 @@ export function heldPosts(
   rows: ReadonlyArray<{ post: Post; postKey?: string }> = [],
 ) {
   const known = new Map<string, Post>();
-  for (const row of rows.slice(0, 60))
+  for (const row of rows.slice(0, windowCap))
     if (row.postKey) known.set(row.postKey, row.post);
   return {
     postKeys: [...known.keys()],

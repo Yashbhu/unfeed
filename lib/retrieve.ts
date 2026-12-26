@@ -7,6 +7,7 @@ import type { Config } from "./model";
 import type { Feedback } from "./graph";
 import { encode, modelId, modelDir } from "./encoder";
 import type { History } from "./rank";
+import { windowCap } from "./reading-window";
 import { expand } from "./topics";
 
 export type Match = { topic: string; cosine: number };
@@ -109,6 +110,7 @@ const candidateSql = `with eligible as not materialized (select * from posts whe
  union
  (select id from eligible where document @@ to_tsquery('simple',nullif($3,'')) order by ts_rank(document,to_tsquery('simple',nullif($3,''))) desc,published desc,id limit 160)
  union (select id from eligible where data->>'creator'=any($4) order by published desc,id limit 40)
+ union (select id from eligible order by published desc,id limit ${windowCap + 1})
  union select x.id from unnest($1::text[]) s cross join lateral (select id from eligible where source=s order by published desc,id limit 40) x)`;
 
 // Combine IDs before fetching JSON. Each candidate travels once even if

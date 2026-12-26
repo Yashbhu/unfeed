@@ -29,9 +29,13 @@ import { likedTopics, topicKeys } from "./rank";
 import { sources, type Post } from "./content";
 import { z } from "zod";
 const key = z.string().min(1).max(120);
+const depth = z
+  .union([z.literal(60), z.literal(120), z.literal(180), z.literal(240)])
+  .optional();
 const readerView = z
   .object({
     id: key.optional(),
+    take: depth,
     channel: z.enum(sources).optional(),
     likedOnly: z.boolean().optional(),
     order: z.enum(["latest", "relevance", "personal"]).optional(),
@@ -69,6 +73,7 @@ const request = z.discriminatedUnion("op", [
   }),
   z.object({
     op: z.literal("read"),
+    take: depth,
     refresh: z.union([z.boolean(), z.literal("active")]).optional(),
     ifVersion: z
       .string()
@@ -564,6 +569,7 @@ async function readFeed(
               scope,
               c,
               b.order ?? "personal",
+              b.take ?? 60,
               b.channel ?? "",
               prefs,
               viewer,
@@ -697,7 +703,8 @@ async function readFeed(
   // Even a cache hit follows fresh visibility, follows and history checks.
   const shared =
     b.showcase ||
-    (!draft &&
+    ((!b.take || b.take === 60) &&
+      !draft &&
       !b.preview &&
       !b.channel &&
       !b.likedOnly &&
@@ -736,6 +743,9 @@ async function readFeed(
             tuning,
             preview: !!b.preview,
             scoresOnly,
+            take: !b.preview && !b.showcase ? b.take : undefined,
+            discovery:
+              !!b.home && !b.likedOnly && !b.preview && !b.id && !prefs.paused,
           },
           vectors,
         )

@@ -772,7 +772,7 @@ body:has(.post:hover) .sidepeek {
 .shell.tiled .stream {
   max-width: none;
 }
-.tiled .entries {
+.tiled .readerBatch {
   columns: 3 288px;
   column-gap: 28px;
 }
@@ -1279,7 +1279,7 @@ body:has(.post:hover) .sidepeek {
   .studioView .space label {
     margin: 0;
   }
-  .shell.tiled .entries {
+  .shell.tiled .readerBatch {
     columns: 2 245px;
     column-gap: 16px;
   }
@@ -2559,10 +2559,17 @@ body:has(.post:hover) .sidepeek {
   text-underline-offset: 4px;
   padding: 4px;
 }
-.shell button.freshPill {
+.shell .sourceImport { display: block; line-height: 1.6; }
+.shell .archiveLabel { font-size: 0.9em; font-weight: 650; margin-right: 0.45em; }
+@media(max-width: 480px) { .shell .archiveLabel { display:block; margin:0; text-align:right; } }
+.shell .updateSlot {
+  height: 0;
   position: sticky;
   top: 76px;
   z-index: 2;
+  display: flow-root;
+}
+.shell button.freshPill {
   background: #191919;
   color: #fff9b4;
   border-radius: 24px;
@@ -2570,7 +2577,7 @@ body:has(.post:hover) .sidepeek {
   margin: 8px auto;
   box-shadow: 0 4px 15px #0002;
 }
-.shell[data-canvas="true"] button.freshPill {
+.shell[data-canvas="true"] .updateSlot {
   top: 8px;
 }
 .shell .readingIn {
@@ -2928,4 +2935,25 @@ body:has(.post:hover) .sidepeek {
 
 .peekEyes[data-tracking] circle {
   transition: transform 75ms ease-out;
+}
+
+.shell .stream .discoveryBreak {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:8px;
+  padding: 0 0 16px;
+  margin-bottom:18px;
+  border-bottom: 1px dashed var(--surface-rule);
+}
+.shell .stream .discoveryBreak strong {font-size: 1.1rem;letter-spacing:-.035em}
+.shell .stream .discoveryBreak button {
+  padding:4px 0;
+  background:transparent;
+  color:inherit;
+  border:0;
+  font-size:.85rem;
+  text-decoration:underline;
+  text-underline-offset:3px;
 }
