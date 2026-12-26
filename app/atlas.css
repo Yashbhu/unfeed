@@ -33,16 +33,6 @@
     display: none;
   }
 }
-@media (max-width: 870px) and (min-width: 741px) {
-  .shell[data-skin] > header .bar > button.navGraph {
-    display: none;
-  }
-}
-@media (max-width: 369px) {
-  .shell[data-skin] > header .bar:has(.readerBack) > button.navGraph {
-    display: none;
-  }
-}
 .shell dialog.atlas {
   --rule: color-mix(in srgb, var(--ink) 14%, transparent);
   --sky: #12101d;

@@ -12,7 +12,6 @@ import {
   keepPlace,
 } from "../lib/reading-window";
 import type { Card, MyCard } from "../lib/profile";
-import { SignOut } from "./sign-out";
 import { useViewerGuard } from "./session";
 import { graphTrigger, ReaderNav } from "./reader-nav";
 import { FeedRun } from "../lib/feed-run";
@@ -1788,7 +1787,6 @@ export default function Home({
               </>
             )}
           </button>
-          {data?.handle && <SignOut icon={false} />}
         </div>
       ) : (
         <header>
@@ -1830,7 +1828,7 @@ export default function Home({
                 openMap("");
               }}
             />
-            {(!explore || editor) && <Mascot look={character} />}
+            <Mascot look={character} />
           </div>
         </header>
       )}

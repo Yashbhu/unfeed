@@ -28,15 +28,7 @@
   right: -4px;
   top: -2px;
 }
-@media (max-width: 425px) {
-  .shell .bar:has(.signin) .riderLane {
-    display: none;
-  }
-}
 @media (max-width: 365px) {
-  .shell .bar .riderLane {
-    display: none;
-  }
   .shell .bar {
     gap: 3px;
     padding-inline: 8px;

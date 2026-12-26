@@ -34,6 +34,7 @@ test("Landing keeps a direct reader link and leaves Studio in the footer", () =>
     );
     const top = html.split("<nav")[1].split("</nav>")[0];
     assert.doesNotMatch(top, /Friends|Studio/);
+    assert.doesNotMatch(html, /Sign out|class="signOut"/);
     assert.match(top, signed ? /My feed/ : /Browse feed/);
     assert.match(html.split("<footer")[1], /Studio/);
   }
@@ -66,6 +67,57 @@ test("Only members have the Friends shortcut and its accessible request count", 
       /class="navStudio"[^>]*aria-label="Studio"[^>]*aria-current="page"/,
     );
     assert.doesNotMatch(html, />Studio<\/span>|>Friends<\/span>/);
+  }
+});
+test("The reader keeps its action row across routes and puts sign-out only inside the account menu", () => {
+  for (const page of [
+    "Home",
+    "Explore",
+    "Saved",
+    "My feeds",
+    "Studio",
+    "Profile",
+    "Feed",
+    "People",
+    "Liked",
+  ]) {
+    for (const handle of [null, "reader"]) {
+      for (const editing of [false, true]) {
+        const html = renderToStaticMarkup(
+          createElement(ReaderNav, {
+            page,
+            editing,
+            handle,
+            ready: true,
+            canBack: true,
+            friends: null,
+            go: noop,
+            create: noop,
+            preferences: noop,
+            graph: noop,
+          }),
+        );
+        const [bar, menu] = html.split("<dialog");
+        const controls = [
+          ...bar.split("</nav>")[1].matchAll(/<button class="([^"]+)"/g),
+        ].map((m) => m[1]);
+        assert.deepEqual(
+          controls,
+          [
+            "primary make",
+            "navGraph",
+            "navStudio",
+            ...(handle ? [] : ["signin"]),
+            "openMenu",
+          ],
+          page,
+        );
+        assert.doesNotMatch(bar, /Sign out/);
+        assert.equal(menu.includes("Sign out"), !!handle);
+        if (handle)
+          assert.ok(menu.indexOf("Sign out") > menu.indexOf("Send feedback"));
+      }
+    }
   }
 });
 test("Studio offers a single reset and only shows Apply with pending edits", () => {

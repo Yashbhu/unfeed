@@ -3,7 +3,7 @@ import { useState } from "react";
 import { api } from "./client-api";
 import { announceSession, sessionChanged } from "./session";
 
-export function SignOut({ icon = true }: { icon?: boolean }) {
+export function SignOut() {
   const [status, setStatus] = useState<"idle" | "pending" | "failed">("idle");
 
   async function logout() {
@@ -31,7 +31,7 @@ export function SignOut({ icon = true }: { icon?: boolean }) {
           : undefined
       }
     >
-      {icon && <LogOut aria-hidden />}
+      <LogOut aria-hidden />
       {status === "pending"
         ? "Signing out…"
         : status === "failed"

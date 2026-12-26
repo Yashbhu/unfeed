@@ -17,6 +17,12 @@ Left align the titles, keep the reading column central. A six-item phone bar gav
 - [x] Reduce SQL round trips, keep guest and private data separated and measure the same live routes before and after.
 
 
+## Stable reader navigation
+
+- [x] Keep Graph in a consistent spot beside Create and give each desktop tab its own column. On phones, Back uses the space occupied by the mascot on primary screens. Borders, fonts, hover and active states keep the same control sizes.
+- [x] Remove direct sign-out from the landing and setup screens. Signed-in readers can sign out at the bottom of the avatar menu or from their profile.
+- [x] Compare control positions in Chrome at 17 widths from 320 through 1660 pixels, with guest and member sessions. Switch between the four Studio skins. Check scrolling, refresh, Back, opening Graph from Discover, and sign-out on the isolated app.
+
 ## Reader behavior
 
 Route changes keep a single mounted reader. The in-memory, per-reader cache holds eight responses for at most 30 seconds. Changing filters, accounts or drafts cannot reuse a response from another feed. Mutations and page visibility transitions invalidate responses. Reload and manual refresh ask the server for a fresh read. Bookmarks and feedback update immediately and revert on failure.

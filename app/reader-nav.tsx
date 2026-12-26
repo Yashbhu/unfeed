@@ -74,10 +74,10 @@ export function ReaderNav({
   graph: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const hasGraph =
+  const preloadGraph =
     !editing && ["Home", "Feed", "Saved", "Liked"].includes(page);
   useEffect(() => {
-    if (!interactive || !ready || !hasGraph) return;
+    if (!interactive || !ready || !preloadGraph) return;
     const net = (
       navigator as Navigator & {
         connection?: { saveData?: boolean; effectiveType?: string };
@@ -93,7 +93,7 @@ export function ReaderNav({
     }
     const timer = setTimeout(warm, 800);
     return () => clearTimeout(timer);
-  }, [interactive, ready, hasGraph]);
+  }, [interactive, ready, preloadGraph]);
   // Signed-in readers are redirected from / to their feed. The wordmark
   // always opens the landing page, including in a new tab.
   const landing = ready && !handle ? "/" : "/?view=Discover";
@@ -163,19 +163,21 @@ export function ReaderNav({
         <Plus aria-hidden />
         <span>Create</span>
       </button>
-      {hasGraph && (
-        <button
-          className="navGraph"
-          {...graphTrigger(ready && interactive)}
-          aria-label="Open graph"
-          title="Explore your graph"
-          aria-haspopup="dialog"
-          onClick={graph}
-        >
-          <PeekingPlanet />
-          <span>Graph</span>
-        </button>
-      )}
+      <button
+        className="navGraph"
+        {...graphTrigger(ready && interactive)}
+        aria-label="Open graph"
+        title={
+          editing || page === "Saved"
+            ? "Explore post connections"
+            : "Explore your graph"
+        }
+        aria-haspopup="dialog"
+        onClick={graph}
+      >
+        <PeekingPlanet />
+        <span>Graph</span>
+      </button>
       <button
         className="navStudio"
         aria-label="Studio"
@@ -228,7 +230,6 @@ export function ReaderNav({
             <UserRound />
             {handle ? "Profile · @" + handle : "Guest profile"}
           </button>
-          {handle && <SignOut />}
           {rows.map(([label, Icon, action]) => (
             <button
               key={label}
@@ -251,6 +252,7 @@ export function ReaderNav({
           >
             <MessageSquarePlus /> Send feedback <ArrowUpRight aria-hidden />
           </a>
+          {handle && <SignOut />}
           <div className="menuFoot">
             <a href={landing} onClick={() => dialog.current?.close()}>
               About Unfeed <ArrowUpRight />

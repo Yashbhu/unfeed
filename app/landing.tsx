@@ -1,5 +1,4 @@
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
-import { SignOut } from "./sign-out";
 import { answers } from "../lib/public-pages";
 import { HowItWorks } from "./how";
 import { FeedMap } from "./feed-map";
@@ -232,9 +231,7 @@ export function Landing({
           <a className="deskBrowse" href="#explore">
             Explore
           </a>
-          {signed ? (
-            <SignOut icon={false} />
-          ) : (
+          {!signed && (
             <a href="/?view=Home" className="openReader">
               Browse feed <ArrowUpRight />
             </a>
