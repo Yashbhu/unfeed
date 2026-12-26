@@ -37,16 +37,7 @@ const Friends = dynamic(() => import("./friends").then((m) => m.Friends));
 const Advanced = dynamic(() => import("./advanced").then((m) => m.Advanced), {
   ssr: false,
 });
-const VectorMap = dynamic(
-  () => import("./vector-map").then((m) => m.VectorMap),
-  {
-    loading: () => (
-      <div className="readerNotice" role="status">
-        Opening graph…
-      </div>
-    ),
-  },
-);
+import { GraphLoader as VectorMap } from "./graph-loader";
 import type { VectorLink } from "../lib/vectors";
 import { useLayoutEffect } from "react";
 import { Continue, anchorPost } from "./flow";
@@ -76,7 +67,7 @@ import {
 import { Layer, Mascot } from "./decals";
 import { dimensions, Dividers } from "./board";
 import { excerpt } from "../lib/excerpt";
-import { api } from "./client-api";
+import { api, feedRequest } from "./client-api";
 import { refreshGate } from "../lib/reader-refresh";
 import { readerStyle, original, type Theme } from "../lib/model";
 import { House, Palette, LayoutGrid, List } from "lucide-react";
@@ -153,6 +144,12 @@ export type State = {
   coverage: { source: string; total: number; fetched: string }[];
   versions: { revision: number; config: Config }[];
 };
+const postDate = new Intl.DateTimeFormat("en", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  timeZone: "UTC",
+});
 const nav = ["Home", "Explore", "My feeds", "Saved", "Studio", "Profile"];
 const split = (v: string) =>
   v
@@ -335,6 +332,14 @@ export default function Home({
       pending.run.result(data.samples, data.items.length);
   }, [loading, data, editor, error, loadedRoute, route, page]);
   const [limit, more] = useState(20);
+  const linkedIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const edge of data?.links ?? []) {
+      ids.add(edge.from);
+      ids.add(edge.to);
+    }
+    return ids;
+  }, [data?.links]);
 
   function read(
     p = page,
@@ -344,6 +349,7 @@ export default function Home({
     manualRefresh = false,
     retainOrder = false,
     allowReuse = false,
+    committed?: State,
   ) {
     const n = ++seq.current;
     pendingRead.current?.abort();
@@ -371,7 +377,7 @@ export default function Home({
     wait(!!config);
     countNew(0);
     const fetchFeed = () =>
-      api(
+      feedRequest(
         {
           op: "read",
           ifVersion:
@@ -391,11 +397,17 @@ export default function Home({
           preview: config ?? undefined,
           channel: config ? undefined : channel,
         },
+        data?.items,
         controller.signal,
       );
     // A route change during Apply must read the committed settings.
     const pending = outstanding;
-    (pending ? pending.then(fetchFeed, fetchFeed) : fetchFeed())
+    (committed
+      ? Promise.resolve(committed)
+      : pending
+        ? pending.then(fetchFeed, fetchFeed)
+        : fetchFeed()
+    )
       .then((d) => {
         if (n === seq.current) {
           loadingNow(false);
@@ -692,6 +704,7 @@ export default function Home({
           version = next.syncVersion;
           views.clear();
           const ids = new Set(data.items.map((r) => r.post.id));
+          const byId = new Map(next.items.map((row) => [row.post.id, row]));
           const fresh = next.items.filter((r) => !ids.has(r.post.id)).length;
           countNew(fresh);
           if (
@@ -704,18 +717,12 @@ export default function Home({
                 : prev,
             );
           if (id && !next.algos.some((a) => a.id === id)) set(next);
-          else if (
-            data.items.some(
-              (r) => !next.items.some((x) => x.post.id === r.post.id),
-            )
-          )
+          else if (data.items.some((r) => !byId.has(r.post.id)))
             set({
               ...next,
               // The visible subset must never validate as a complete result.
               syncVersion: undefined,
-              items: data.items.flatMap((r) =>
-                next.items.filter((x) => x.post.id === r.post.id),
-              ),
+              items: data.items.flatMap((r) => byId.get(r.post.id) ?? []),
               links: next.links?.filter(
                 (e) => ids.has(e.from) && ids.has(e.to),
               ),
@@ -835,7 +842,29 @@ export default function Home({
       data && pendingReaction(body) ? reflect(data.history, body) : undefined;
     if (optimistic)
       set((prev) => (prev ? { ...prev, history: optimistic } : prev));
-    const saving = api(body);
+    const inline =
+      "op" in body &&
+      body.op === "react" &&
+      !editor &&
+      !preview &&
+      !loading &&
+      !pendingSettings.current &&
+      loadedRoute === route &&
+      ["Home", "Feed", "Liked", "Studio"].includes(page);
+    const saving = inline
+      ? feedRequest(
+          {
+            ...body,
+            reader: {
+              id: id || undefined,
+              channel: currentChannel.current,
+              order: sort,
+              likedOnly: page === "Liked",
+            },
+          },
+          data?.items,
+        )
+      : api(body);
     mutation.current = saving;
     try {
       const r = await saving;
@@ -868,6 +897,8 @@ export default function Home({
             sort,
             false,
             "op" in body && body.op === "react",
+            false,
+            inline ? r.reader : undefined,
           );
       }
       say(msg);
@@ -3144,14 +3175,7 @@ export default function Home({
                           <Brand s={x.source} />
                           <b dir="auto">{x.community || x.author}</b>
                           {x.community && <small dir="auto">{x.author}</small>}
-                          <time>
-                            {new Date(x.date).toLocaleDateString("en", {
-                              month: "short",
-                              day: "numeric",
-                              year: "numeric",
-                              timeZone: "UTC",
-                            })}
-                          </time>
+                          <time>{postDate.format(new Date(x.date))}</time>
                           <a
                             className="sourceDoor"
                             aria-label={"Open on " + x.source}
@@ -3223,9 +3247,7 @@ export default function Home({
                               {reaction("saved", "Bookmark", Bookmark)}
                             </>
                           )}
-                          {!!data.links?.some(
-                            (l) => l.from === x.id || l.to === x.id,
-                          ) && (
+                          {linkedIds.has(x.id) && (
                             <button
                               className="wormhole"
                               {...graphTrigger(ready)}

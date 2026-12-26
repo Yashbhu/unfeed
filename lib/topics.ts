@@ -24,7 +24,22 @@ export function expand(terms: string[]) {
   }
   return [...keys].filter((k) => !terms.some((t) => k === t.toLowerCase()));
 }
+// Public text only. Keep the original full hashtag input in the key.
+const labelsByText = new Map<string, { values: string[]; expires: number }>();
 export function topicKeys(p: Post) {
+  const key = JSON.stringify([p.title, p.body, p.community]);
+  const now = Date.now();
+  const hit = labelsByText.get(key);
+  if (hit && hit.expires > now) return hit.values.slice();
+  const values = extractKeys(p);
+  if (key.length <= 5000) {
+    if (labelsByText.size >= 512)
+      labelsByText.delete(labelsByText.keys().next().value!);
+    labelsByText.set(key, { values: values.slice(), expires: now + 120000 });
+  }
+  return values;
+}
+function extractKeys(p: Post) {
   const score = features(p);
   const labels = new Map<string, number>();
   for (const [key, w] of score) {

@@ -27,12 +27,15 @@ export function affinityGraph(
   const add = (from: string, via: string, to: string) =>
     g.add(quad(node(from), node(via), node(to)));
   const tagged = new Map<string, string>();
-  function post(p: Post) {
+  function tags(p: Post) {
+    return [...topicKeys(p), "creator:" + p.creator];
+  }
+  function post(p: Post, keys = tags(p)) {
     const known = tagged.get(p.id);
     if (known) return known;
     const id = "p" + tagged.size;
     tagged.set(p.id, id);
-    for (const key of [...topicKeys(p), "creator:" + p.creator]) {
+    for (const key of keys) {
       g.add(quad(node(id), node("tag"), literal(key)));
     }
     return id;
@@ -70,14 +73,24 @@ export function affinityGraph(
       const vote = feedbackWeight(e.kind, now - e.updated.getTime(), tuning);
       weights.set(key, 0.85 * (weights.get(key) ?? 0) + 0.15 * vote);
     }
+    const learned = new Set<string>();
     for (const [topic, strength] of weights) {
       if (Math.abs(strength) < 0.001) continue;
+      learned.add(topic);
       g.add(quad(node("me"), node("learned"), literal(topic)));
       if (!topic.startsWith("creator:")) topics.push({ topic, strength });
     }
     candidates.forEach((p, i) => {
+      // Only materialize edges that can join this reader's learned topics.
+      // Feedback nodes already have their tags in the request-local store.
+      let target = tagged.get(p.id);
+      if (!target) {
+        const keys = tags(p).filter((t) => learned.has(t));
+        if (!keys.length) return;
+        target = post(p, keys);
+      }
       add("feed", "candidate", "c" + i);
-      add("c" + i, "post", post(p));
+      add("c" + i, "post", target);
     });
     for (const edge of select(
       "SELECT ?candidate ?topic WHERE { u:feed u:candidate ?candidate . ?candidate u:post/u:tag ?topic . u:me u:learned ?topic }",

@@ -2,7 +2,7 @@
 revoke create on schema public from public;
 revoke all on all tables in schema public from unfeed_web, unfeed_worker;
 grant usage on schema public,unfeed_vectors to unfeed_web,unfeed_worker;
-grant select on posts,removed,runs,post_semantics to unfeed_web;
+grant select on posts,removed,runs,post_semantics,unfeed_library_revision to unfeed_web;
 grant select,insert on accounts,clerk_accounts,versions to unfeed_web;
 grant update(id) on accounts to unfeed_web;
 grant select,insert,delete on sessions,clerk_flows to unfeed_web;

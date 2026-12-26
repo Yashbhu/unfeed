@@ -1,3 +1,4 @@
+import type { Post } from "./content";
 // Never persist private feed payloads. Each mounted reader owns one small cache.
 export function viewKey(
   page: string,
@@ -67,4 +68,25 @@ export function reflect<
   if (on && kind === "less")
     next.liked = next.liked.filter((item) => item !== id);
   return next;
+}
+
+// Keep references only for the life of this request. Never restore
+// eligibility, scores or order from a prior response.
+export function heldPosts(
+  rows: ReadonlyArray<{ post: Post; postKey?: string }> = [],
+) {
+  const known = new Map<string, Post>();
+  for (const row of rows.slice(0, 60))
+    if (row.postKey) known.set(row.postKey, row.post);
+  return {
+    postKeys: [...known.keys()],
+    restore(rows?: { post?: Post; postKey?: string }[]) {
+      for (const row of rows ?? []) {
+        if (row.post) continue;
+        const previous = row.postKey && known.get(row.postKey);
+        if (!previous) throw Error("Please refresh to load the latest posts.");
+        row.post = previous;
+      }
+    },
+  };
 }

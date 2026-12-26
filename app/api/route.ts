@@ -1,10 +1,16 @@
 import { sessionCookie } from "../../lib/session-cookie";
 import { NextRequest, NextResponse } from "next/server";
 import { randomBytes } from "node:crypto";
+import { compactResponse } from "../../lib/post-transfer";
 import { service } from "../../lib/service";
 import { account, identity, AccountError } from "../../lib/account";
 import { validToken } from "../../lib/person";
-import { allowRequest, limited } from "../../lib/limits";
+import {
+  allowRequest,
+  limited,
+  pageViewer,
+  expireIfDue,
+} from "../../lib/limits";
 import {
   viewerTag,
   cookieOptions,
@@ -24,33 +30,38 @@ export async function POST(req: NextRequest) {
   const cookie = req.cookies.get(sessionCookie)?.value;
   let token = validToken(cookie) ?? randomBytes(32).toString("hex");
   try {
-    const person = await identity(token);
+    const body = await req.json();
+    const reading = body?.op === "read" || body?.op === "compare";
+    const person = reading
+      ? (
+          await Promise.all([
+            pageViewer(
+              token,
+              body.op === "compare" || body.preview ? "preview" : "read",
+            ),
+            expireIfDue(),
+          ])
+        )[0]
+      : await identity(token);
+    if (!person) return limited();
+
     if (changedViewer(req, person))
       return NextResponse.json(
         { error: "Your session changed." },
         { status: 412 },
       );
-    const body = await req.json();
-    if (
-      !(await allowRequest(
-        person,
-        body?.op === "compare"
-          ? "preview"
-          : body?.op === "read"
-            ? body.preview
-              ? "preview"
-              : "read"
-            : "write",
-      ))
-    )
-      return limited();
+    if (!reading && !(await allowRequest(person, "write"))) return limited();
     const auth = ["register", "login", "logout"].includes(body?.op);
     if (auth) token = await account(token, body);
     const result = auth ? { ok: true } : await service(person, body);
+    const payload =
+      body?.op === "read" || body?.op === "react"
+        ? compactResponse(result, body.postKeys)
+        : result;
     const res = NextResponse.json(
       body?.op === "read"
-        ? { ...result, viewerTag: viewerTag(person) }
-        : result,
+        ? { ...payload, viewerTag: viewerTag(person) }
+        : payload,
       {
         headers: { "Cache-Control": "private,no-store" },
       },

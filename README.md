@@ -6,6 +6,8 @@ Open **How it works** on the homepage to try the topic picker, mixer and public 
 
 Open a public feed or enter comma-separated topics. Review the rules, preview the posts, then save privately or publish. Enter topics as words or short phrases. The editor applies structured rules. Follow to receive changes, or fork for an independent version. Guests rely on one browser cookie. Sign up with a handle and a password of at least 12 characters to use multiple devices. Select the transfer checkbox during signup to keep guest work. Signing into an existing account does not merge guest activity. There is no password recovery. See LAUNCH.md for verification and launch gates.
 
+See [feed performance](PERFORMANCE.md) for the request flow, caching boundaries, benchmark and reproduction steps.
+
 ## Editing and exploring
 
 Choose **Remix** to make an independent feed. Create, edit and remix use one form. Set a name, tap the cover to change it and pick topics, exclusions, sources and ranking. **Advanced settings** contains matching rules, dates and individual weights. Only Studio changes your mascot. The pencil beside a feed you own opens **Name & cover**. You can also upload a JPG, PNG or WebP in the editor. Use a still image up to 5 MiB and 25 megapixels. Public remixes may retain the shared cover.

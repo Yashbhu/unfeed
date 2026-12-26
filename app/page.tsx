@@ -4,6 +4,7 @@ import { sessionCookie } from "../lib/session-cookie";
 import { options } from "../lib/clerk";
 import { googleOptions, forHost } from "../lib/oidc";
 import { cookies, headers } from "next/headers";
+import { compactResponse } from "../lib/post-transfer";
 import { service } from "../lib/service";
 import { after } from "next/server";
 import { discoverOrder } from "../lib/market";
@@ -53,18 +54,21 @@ const snapshot = cache(async (view: string, id: string | undefined) => {
     const person = await currentViewer();
     if (!person) return;
     return {
-      ...(await service(
-        person,
-        {
-          op: "read",
-          id,
-          directory: ["Discover", "Setup", "Explore"].includes(view),
-          saved: view === "Saved",
-          home: ["Home", "Liked", "Studio"].includes(view),
-          likedOnly: view === "Liked",
-        },
-        view === "Discover" ? after : undefined,
-      )),
+      ...compactResponse(
+        await service(
+          person,
+          {
+            op: "read",
+            id,
+            directory: ["Discover", "Setup", "Explore"].includes(view),
+            saved: view === "Saved",
+            home: ["Home", "Liked", "Studio"].includes(view),
+            likedOnly: view === "Liked",
+          },
+          view === "Discover" ? after : undefined,
+        ),
+        [],
+      ),
       viewerTag: viewerTag(person),
     };
   })().catch(() => undefined)) as State | undefined;

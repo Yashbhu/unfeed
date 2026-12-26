@@ -10,8 +10,15 @@ import {
 } from "../lib/worker";
 async function run() {
   const { MINDCASE_API_KEY: key, UNFEED_TOPICS: topics } = process.env;
-  const selected = workerSources(process.env.UNFEED_SOURCES);
   const args = process.argv.slice(2);
+  const scheduled = args.includes("--scheduled") || args.includes("--check");
+  const selected = workerSources(process.env.UNFEED_SOURCES).filter(
+    (source) => !scheduled || source !== "Hacker News",
+  );
+  if (!selected.length) {
+    console.log("Hacker News is covered by the direct worker");
+    return;
+  }
   if (args[0] === "--recover" && args.length === 2 && key)
     return refresh(key, "", "", 0, args[1]);
   const probe = args.includes("--probe");
@@ -73,10 +80,18 @@ async function run() {
       let funds = remaining;
       console.table(
         jobs.map((j) => {
-          const micros = cost(j.source, j.rows);
-          const selected = batch.includes(j) && micros <= funds;
+          const job = batch.find(
+            (v) => v.source === j.source && v.topic === j.topic,
+          );
+          const micros = cost(j.source, job?.rows ?? j.rows);
+          const selected = !!job && micros <= funds;
           if (selected) funds -= micros;
-          return { ...j, selected, micros };
+          return {
+            ...j,
+            selected,
+            rowsRequested: selected ? job!.rows : 0,
+            micros,
+          };
         }),
       );
       console.log(
@@ -101,7 +116,7 @@ async function run() {
       rows,
       undefined,
       batch.map((j) => j.source),
-      limits,
+      Object.fromEntries(batch.map((j) => [j.source, j.rows])),
     );
   }
   if (!key) throw Error("Set MINDCASE_API_KEY before running");

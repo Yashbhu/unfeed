@@ -108,7 +108,7 @@ export async function reserve(
  having coalesce(sum(reserved),0)+$4::int<=250000
  and coalesce(sum(reserved) filter(where created >= (date_trunc('day',now() at time zone 'utc') at time zone 'utc')),0)+$4::int <= $6
  and count(*) filter(where status='overrun')=0
- and count(*) filter(where created>now()-interval '1 minute')<${startsPerMinute}
+ and count(*) filter(where provider='mindcase' and created>now()-interval '1 minute')<${startsPerMinute}
  and ${unclaimed}
  and ($8::text is null or (
    count(*) filter(where left(slot,length($8))=$8)<${startsPerMinute}

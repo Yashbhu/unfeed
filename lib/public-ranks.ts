@@ -37,6 +37,7 @@ export function publicRanks(
   now: number,
   recipe?: Recipe,
   warm = false,
+  hasIndex?: boolean,
 ): Promise<Ranking> | undefined {
   const config = recipe?.config ?? defaultHome;
   if (
@@ -52,6 +53,7 @@ export function publicRanks(
       JSON.stringify([
         corpus,
         modelId,
+        hasIndex,
         process.env.UNFEED_VECTORS !== "off",
         bucket,
         recipe?.id,
@@ -73,7 +75,7 @@ export function publicRanks(
     return warm ? undefined : pending.then((value) => structuredClone(value));
   // Busy instances prioritize actual reads. Never queue speculative work.
   if (inFlight.size >= (warm ? 1 : 8)) return;
-  const job = computeRanking(config, now, false)
+  const job = computeRanking(config, now, false, undefined, hasIndex)
     .then(({ result, degraded }) => {
       if (!degraded) {
         const size = Buffer.byteLength(JSON.stringify(result));

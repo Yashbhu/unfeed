@@ -18,14 +18,26 @@ const stop = new Set(
     " ",
   ),
 );
-// Only public post text is reusable. Copy before per-feed TF-IDF weighting.
-const sparseFeatures = new Map<string, Map<string, number>>();
-export function features(p: Pick<Post, "title" | "body" | "community">) {
-  const title = p.title.slice(0, 400),
-    body = p.body.slice(0, 1500);
-  const key = JSON.stringify([title, body, p.community]);
-  const cached = sparseFeatures.get(key);
-  if (cached) return new Map(cached);
+type Text = Pick<Post, "title" | "body" | "community">;
+// Reuse only public text analysis, keyed by the exact input (including edits).
+// Never store a reader's graph or corpus-dependent IDF weights.
+const bags = new Map<string, { bag: Map<string, number>; expires: number }>();
+export function features(p: Text) {
+  const now = Date.now();
+  const key = JSON.stringify([
+    p.title.slice(0, 400),
+    p.body.slice(0, 1500),
+    p.community,
+  ]);
+  const hit = bags.get(key);
+  if (hit && now < hit.expires) return new Map(hit.bag);
+  const bag = scanPost(p);
+  if (key.length > 5000 || bag.size > 512) return bag;
+  if (bags.size >= 256) bags.delete(bags.keys().next().value!);
+  bags.set(key, { bag, expires: now + 120000 });
+  return new Map(bag);
+}
+function scanPost(p: Text) {
   const bag = new Map<string, number>();
   function add(key: string, value: number) {
     bag.set(key, Math.max(value, bag.get(key) ?? 0));
@@ -54,17 +66,18 @@ export function features(p: Pick<Post, "title" | "body" | "community">) {
       prior = word;
     }
   }
-  scan(title, 1.5);
-  scan(body, 1);
+  scan(p.title.slice(0, 400), 1.5);
+  scan(p.body.slice(0, 1500), 1);
   scan(p.community.replace(/^r\//, ""), 0.75);
-  if (key.length <= 5000 && bag.size <= 512) {
-    if (sparseFeatures.size >= 256)
-      sparseFeatures.delete(sparseFeatures.keys().next().value!);
-    sparseFeatures.set(key, new Map(bag));
-  }
   return bag;
 }
 
+// The encoder produces unit vectors. Keep the original summation order.
+export function cosine(a: number[], b: number[]) {
+  let dot = 0;
+  for (let k = 0; k < a.length; k++) dot += a[k] * b[k];
+  return Math.min(1, dot);
+}
 export function postGraph(
   posts: Post[],
   dense?: Map<string, number[]>,
@@ -74,6 +87,7 @@ export function postGraph(
   const items = posts.slice(0, 60);
   if (items.length < 2) return { graph, links };
   const vectors = items.map(features);
+  const embeddings = items.map((item) => dense?.get(item.id));
   const frequency = new Map<string, number>();
   for (const bag of vectors)
     for (const key of bag.keys())
@@ -86,31 +100,28 @@ export function postGraph(
       bag.set(key, weight);
       sum += weight * weight;
     }
-    for (const [key, w] of bag) bag.set(key, w / Math.sqrt(sum));
+    const norm = Math.sqrt(sum);
+    for (const [key, w] of bag) bag.set(key, w / norm);
   }
   const edges = items.map(() => [] as VectorLink[]);
   for (let i = 0; i < items.length; i++)
     for (let j = 0; j < i; j++) {
+      const u = embeddings[i],
+        v = embeddings[j];
+      const denseScore = u && v ? cosine(u, v) : undefined;
+      // An unrelated dense pair never needs an explanation.
+      if (denseScore !== undefined && denseScore < 0.46) continue;
+      const semantic = denseScore !== undefined;
       const a = vectors[i],
         b = vectors[j];
-      const u = dense?.get(items[i].id),
-        v = dense?.get(items[j].id);
-      const semantic = !!(u && v);
-      const cosine =
-        u && v
-          ? Math.min(
-              1,
-              u.reduce((sum, x, k) => sum + x * v[k], 0),
-            )
-          : undefined;
-      if (cosine !== undefined && cosine < 0.46) continue;
-      const smaller = a.size < b.size ? a : b;
-      const larger = smaller === a ? b : a;
-      const shared = [...smaller.keys()].filter((k) => larger.has(k));
+      const small = a.size < b.size ? a : b,
+        large = small === a ? b : a;
+      const shared: string[] = [];
+      for (const key of small.keys()) if (large.has(key)) shared.push(key);
       if (!semantic && shared.length < 2) continue;
       const product = (t: string) => a.get(t)! * b.get(t)!;
       const similarity =
-        cosine ??
+        denseScore ??
         Math.min(
           1,
           shared.reduce((s, t) => s + product(t), 0),

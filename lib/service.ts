@@ -1,3 +1,4 @@
+import { verifiedReceipt } from "./provenance";
 import { computeRanking, defaultHome, emptyHistory } from "./feed-ranking";
 import { neutralReader, publicRanks, rankingWindow } from "./public-ranks";
 import type { Entry } from "./discovery";
@@ -6,7 +7,7 @@ import { defaults, previewSchema, type Mix } from "./tuning";
 import { listedCard } from "./profile-store";
 import { feedVisible } from "./visibility";
 import { accountSummary, friends, friendAction, matchPage } from "./friends";
-import { denseReady, savedVectors } from "./retrieve";
+import { savedVectors } from "./retrieve";
 import { postGraph } from "./vectors";
 import type { Feedback } from "./graph";
 import { createHash, randomUUID } from "node:crypto";
@@ -26,6 +27,14 @@ import { likedTopics, topicKeys } from "./rank";
 import { sources, type Post } from "./content";
 import { z } from "zod";
 const key = z.string().min(1).max(120);
+const readerView = z
+  .object({
+    id: key.optional(),
+    channel: z.enum(sources).optional(),
+    likedOnly: z.boolean().optional(),
+    order: z.enum(["latest", "relevance", "personal"]).optional(),
+  })
+  .strict();
 const request = z.discriminatedUnion("op", [
   z.object({ op: z.literal("compare"), draft: previewSchema }).strict(),
   z
@@ -85,15 +94,7 @@ const request = z.discriminatedUnion("op", [
   z.object({ op: z.literal("prefs"), prefs: preferences }),
   z.object({
     op: z.literal("settings"),
-    reader: z
-      .object({
-        id: key.optional(),
-        channel: z.enum(sources).optional(),
-        likedOnly: z.boolean().optional(),
-        order: z.enum(["latest", "relevance", "personal"]).optional(),
-      })
-      .strict()
-      .optional(),
+    reader: readerView.optional(),
     patch: preferences
       .omit({ styleRevision: true, pins: true, stickers: true })
       .partial()
@@ -105,6 +106,7 @@ const request = z.discriminatedUnion("op", [
     id: key,
     scope: key.default("home"),
     kind: z.enum(["liked", "saved", "hidden", "less"]),
+    reader: readerView.optional(),
     on: z.boolean(),
   }),
 ]);
@@ -112,18 +114,30 @@ const query = (sql: string, args: unknown[] = []) => db.query(sql, args);
 type Defer = (task: () => Promise<void>) => void;
 let directory:
   { version: string; entries: Entry[]; expires: number } | undefined;
-// Some local installations run without the optional pgvector table.
-let indexProbe: Promise<boolean> | undefined;
-async function indexed() {
-  if (process.env.UNFEED_VECTORS === "off") return false;
-  return (indexProbe ??= denseReady()
-    .then((ok) => {
-      if (!ok) indexProbe = undefined;
-      return ok;
-    })
-    .catch(() => {
-      indexProbe = undefined;
-      return false;
+// Keep the old exact digest until the owner's transactional version is installed.
+// A partial migration must never let an unchanged stamp authorize stale results.
+type Capabilities = { vectors: boolean; versioned: boolean };
+let probe: Promise<Capabilities> | undefined;
+let totals: { revision: string; json: string } | undefined;
+function capabilities(): Promise<Capabilities> {
+  return (probe ??= query(
+    `with available as (
+       select to_regclass('post_semantics') as vectors, to_regclass('unfeed_library_revision') as revisions
+     )
+     select vectors is not null as vectors,
+       revisions is not null and has_table_privilege(revisions, 'select') and
+       not exists (
+         select 1 from unnest(array[to_regclass('posts'), to_regclass('runs'), to_regclass('removed'), vectors]) t(rel)
+         where t.rel is not null and not exists (
+           select 1 from pg_trigger where tgrelid=t.rel and tgname='unfeed_change' and tgenabled in ('A','O')
+         )
+       ) as versioned
+     from available`,
+  )
+    .then(({ rows }) => rows[0] as Capabilities)
+    .catch((error) => {
+      probe = undefined;
+      throw error;
     }));
 }
 
@@ -141,6 +155,8 @@ export async function service(
         { op: "read", home: true, order: "personal" },
         draft,
         now,
+        undefined,
+        true,
       );
       if (!("items" in feed) || !feed.items) throw Error("Unavailable");
       return {
@@ -324,39 +340,22 @@ export async function service(
     return {};
   }
   if (b.op === "react") {
-    if (!b.on) {
-      await query(
-        "delete from reactions where person=$1 and post=$2 and kind=$3 and (scope=$4 or kind='saved')",
-        [person, b.id, b.kind, b.scope],
-      );
+    await setReaction(person, b);
+    if (!b.reader) return {};
+    // A failed refresh must not undo or repeat an already committed vote.
+    // Older clients and the saved library can still use a separate read.
+    try {
+      return {
+        reader: await readFeed(person, {
+          op: "read",
+          home: !b.reader.id,
+          ...b.reader,
+        }),
+      };
+    } catch {
+      console.warn("Could not refresh after reaction");
       return {};
     }
-    const client = await db.connect();
-    try {
-      await client.query("begin");
-      // Serialize opposite votes from concurrent tabs.
-      await client.query(
-        "select pg_advisory_xact_lock(hashtextextended($1,0))",
-        [JSON.stringify([person, b.id, b.scope])],
-      );
-      if (b.kind === "liked" || b.kind === "less")
-        await client.query(
-          "delete from reactions where person=$1 and post=$2 and scope=$3 and kind=$4",
-          [person, b.id, b.scope, b.kind === "liked" ? "less" : "liked"],
-        );
-      await client.query(
-        `insert into reactions(person,post,kind,scope) select $1,id,$3,$4 from posts where id=$2 and not exists(select from removed where target=id) on conflict do nothing`,
-        [person, b.id, b.kind, b.scope],
-      );
-      await client.query("commit");
-    } catch (e) {
-      await client.query("rollback");
-      throw e;
-    } finally {
-      client.release();
-    }
-    await record(person, b.kind, b.scope);
-    return {};
   }
   return readFeed(person, b, undefined, Date.now(), warmHome);
 }
@@ -366,8 +365,18 @@ async function readFeed(
   draft?: Mix,
   now = Date.now(),
   warmHome?: Defer,
+  scoresOnly = false,
 ) {
-  const withVectors = await indexed();
+  const { vectors, versioned } = await capabilities();
+  const includeVectorStamp = vectors && !versioned;
+  const cached = versioned ? totals : undefined;
+  const revisionSQL = versioned
+    ? "(select version::text from unfeed_library_revision where singleton)"
+    : "null::text";
+  const stampSQL = versioned
+    ? "library.revision"
+    : `bit_xor(hashtextextended(concat_ws('/',p.id,p.tableoid,p.xmin,p.ctid,r.xmin,r.ctid
+           ${includeVectorStamp ? ",v.xmin,v.ctid" : ""}),0))::text`;
   // Hold the exact directory reference corresponding to the stamp sent to
   // PostgreSQL. Concurrent requests can replace the module-level entry.
   const prior =
@@ -377,7 +386,7 @@ async function readFeed(
   const {
     rows: [snapshot],
   } = await query(
-    `with library as (select not exists(select from posts where run is not null) as samples),
+    `with library as (select not exists(select from posts where run is not null) as samples, ${revisionSQL} as revision),
      visible_feeds as (select case when a.owner='system' then 'Unfeed' else u.handle end curator,a.owner='system' collection,a.catalog_rank as "catalogRank",(extract(epoch from a.updated)*1000)::float8 as "updatedAt",a.id,a.config,a.public,a.revision,a.owner=$1 mine,
  case when ${feedVisible("$1", "p", "parent_author")} then p.id end parent,
  exists(select from follows where algorithm=a.id and person=$1) following,
@@ -393,18 +402,19 @@ async function readFeed(
  order by s.mode nulls last,a.handle limit 100),
      coverage as (
        select p.source, count(*)::int total, max(p.fetched) fetched,
-         bit_xor(hashtextextended(concat_ws('/',p.id,p.tableoid,p.xmin,p.ctid,r.xmin,r.ctid
-           ${withVectors ? ",v.xmin,v.ctid" : ""}),0))::text stamp
-       from posts p left join runs r on r.id=p.run
-       ${withVectors ? "left join post_semantics v on v.post=p.id" : ""}
+         ${stampSQL} stamp
+       from posts p ${versioned ? "" : "left join runs r on r.id=p.run"}
+       ${includeVectorStamp ? "left join post_semantics v on v.post=p.id" : ""}
        cross join library
        where (p.run is null)=library.samples and not exists(select from removed where target=p.id)
-       group by p.source
-     ), corpus as (
-       select json_agg(c order by c.source) as coverage from coverage c
+       group by p.source, library.revision
+     ), corpus as materialized (
+       select case when revision=$8::text then $9::json
+         else (select json_agg(c order by c.source) from coverage c) end as coverage
+       from library
      )
-     select samples, corpus.coverage,
-       case when $5::boolean and not samples and corpus.coverage::text is distinct from $7 then (
+     select samples, library.revision, corpus.coverage,
+       case when $5::boolean and not samples and corpus.coverage::jsonb::text is distinct from $7 then (
          select json_agg(to_jsonb(d)-'published' order by d.published desc,d.id)
          from (select recent.* from unnest($6::text[]) as sources(platform)
         cross join lateral (
@@ -413,15 +423,14 @@ async function readFeed(
             left(coalesce(nullif(p.data->>'title',''),p.data->>'body',''),320) excerpt,
             p.published
           from posts p join runs r on r.id=p.run and r.source=p.source
-          where p.source=platform and r.provider='mindcase' and r.status='completed'
-            and r.job is not null and not exists(select from removed where target=p.id)
+          where p.source=platform and ${verifiedReceipt} and not exists(select from removed where target=p.id)
           order by p.published desc,p.id limit 160
         ) recent order by recent.published desc,recent.id) d
        ) end as entries,
        case when not $3 then (select row_to_json(a) from (${accountSummary}) a) end as viewer,
        case when not $3 then (select preferences from profiles where person=$1) end as prefs,
        case when not $3 then (select json_agg(p) from visible_people p) end as people,
-       case when $5 then corpus.coverage::text end as directory_version,
+       case when $5 then corpus.coverage::jsonb::text end as directory_version,
        case when $4 then (select json_build_array(count(*),max(updated),
           bit_xor(hashtextextended(concat_ws('/',post,kind,scope,xmin),0))::text)
           from reactions where person=$1 and kind<>'opened') end as feedback,
@@ -438,8 +447,16 @@ async function readFeed(
       !!b.directory && !b.showcase,
       b.directory && !b.showcase ? sources : [],
       prior?.version ?? null,
+      cached?.revision ?? null,
+      cached?.json ?? null,
     ],
   );
+  if (snapshot.revision && snapshot.revision !== cached?.revision) {
+    totals = {
+      revision: snapshot.revision,
+      json: JSON.stringify(snapshot.coverage),
+    };
+  }
   const { viewer, samples } = snapshot;
   const handle = viewer?.handle ?? null;
   const people = snapshot.people ?? [];
@@ -570,7 +587,7 @@ async function readFeed(
       if (warmHome && !handle && neutralReader(prefs)) {
         warmHome(async () => {
           try {
-            await publicRanks(corpus, now, undefined, true);
+            await publicRanks(corpus, now, undefined, true, vectors);
           } catch {
             // Best effort only. A reader can retry through normal retrieval.
           }
@@ -657,26 +674,39 @@ async function readFeed(
       neutralReader(prefs) &&
       !reactions.rows.length &&
       (b.home ? !b.id : active?.public))
-      ? publicRanks(corpus, now, b.showcase || !b.home ? active : undefined)
+      ? publicRanks(
+          corpus,
+          now,
+          b.showcase || !b.home ? active : undefined,
+          false,
+          vectors,
+        )
       : undefined;
   const ranked = shared
     ? await shared
     : (
-        await computeRanking(c, now, samples, {
-          prefs: b.preview
-            ? { interests: [], muted: [] }
-            : prefs.paused
-              ? { ...prefs, interests: [] }
-              : draft
-                ? { ...prefs, influence: draft.influence }
-                : prefs,
-          history,
-          feedback,
-          originals,
-          order: b.order,
-          tuning,
-          preview: !!b.preview,
-        })
+        await computeRanking(
+          c,
+          now,
+          samples,
+          {
+            prefs: b.preview
+              ? { interests: [], muted: [] }
+              : prefs.paused
+                ? { ...prefs, interests: [] }
+                : draft
+                  ? { ...prefs, influence: draft.influence }
+                  : prefs,
+            history,
+            feedback,
+            originals,
+            order: b.order,
+            tuning,
+            preview: !!b.preview,
+            scoresOnly,
+          },
+          vectors,
+        )
       ).result;
   const { items } = ranked;
   if (b.showcase)
@@ -693,4 +723,47 @@ async function readFeed(
       revision: active!.revision,
     };
   return { ...empty, ...ranked };
+}
+
+async function setReaction(
+  person: string,
+  b: Extract<z.output<typeof request>, { op: "react" }>,
+) {
+  if (!b.on) {
+    await query(
+      "delete from reactions where person=$1 and post=$2 and kind=$3 and (scope=$4 or kind='saved')",
+      [person, b.id, b.kind, b.scope],
+    );
+    return;
+  }
+  const insert = `insert into reactions(person,post,kind,scope)
+    select $1,id,$3,$4 from posts where id=$2 and not exists(select from removed where target=id)
+    on conflict do nothing`;
+  const args = [person, b.id, b.kind, b.scope];
+  if (b.kind === "liked" || b.kind === "less") {
+    // The lock must precede the vote statement so a waiting writer sees
+    // its predecessor's committed vote in a fresh READ COMMITTED snapshot.
+    const client = await db.connect();
+    try {
+      await client.query("begin");
+      await client.query(
+        "select pg_advisory_xact_lock(hashtextextended($1,0))",
+        [JSON.stringify([person, b.id, b.scope])],
+      );
+      await client.query(
+        `with cleared as (delete from reactions where person=$1 and post=$2 and scope=$4 and kind=$5) ${insert}`,
+        [...args, b.kind === "liked" ? "less" : "liked"],
+      );
+      await client.query("commit");
+    } catch (e) {
+      await client.query("rollback");
+      throw e;
+    } finally {
+      client.release();
+    }
+  } else {
+    // Bookmark and hide have no opposite vote to serialize.
+    await query(insert, args);
+  }
+  await record(person, b.kind, b.scope);
 }

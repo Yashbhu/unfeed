@@ -40,19 +40,21 @@ export function rank(
   if (tuning)
     c = { ...c, weights: tuning.weights, diversity: tuning.diversity };
   const custom = compileRule(tuning?.rule ?? "");
-  // Compile each distinct phrase once per reader request.
-  const phrases = new Map<string, string>();
+  const related = expand(c.topics);
+  // Normalize each reader term once, including terms used by custom rules.
+  const normalized = new Map<string, string>();
   const matches = (text: string, list: string[]) =>
-    list.filter((label) => {
-      let phrase = phrases.get(label);
+    list.filter((value) => {
+      let phrase = normalized.get(value);
       if (phrase === undefined) {
-        phrase = compact(label);
-        phrases.set(label, phrase);
+        phrase = compact(value);
+        normalized.set(value, phrase);
       }
       return phrase.length > 2 && text.includes(phrase);
     });
-  const related = expand(c.topics);
-  const exclusions = [...p.muted, ...c.exclude];
+  const excludes = [...p.muted, ...c.exclude];
+  const hidden = new Set(h.hidden);
+  const personal = mode === "personal" && !p.paused && c.weights[2] > 0;
   const candidates = posts.flatMap((post) => {
     const text = compact(
       [post.title, post.body, post.author, post.creator, post.community].join(
@@ -62,8 +64,8 @@ export function rank(
     if (
       !c.sources.includes(post.source) ||
       (c.format && formatOf(post) !== c.format) ||
-      h.hidden.includes(post.id) ||
-      matches(text, exclusions).length
+      hidden.has(post.id) ||
+      matches(text, excludes).length
     )
       return [];
     const hits = matches(text, c.topics),
@@ -88,6 +90,7 @@ export function rank(
     // engagement normalization, deduplication, diversity, and the top-60 cap.
     if (matchesLanguage && !matchesLanguage(post)) return [];
     const prominent =
+      hits.length > 0 &&
       matches(
         compact(
           [post.title, post.body.slice(0, 170), post.community].join(" "),
@@ -95,7 +98,6 @@ export function rank(
         hits,
       ).length > 0;
     const reply = post.source === "X" && /^\s*@\w+/.test(post.body);
-    const personal = mode === "personal" && !p.paused && c.weights[2] > 0;
     const evidence = personal ? (paths?.get(post.id) ?? []) : [];
     const learned = evidence.filter((e) => !e.topic.startsWith("creator:"));
     const authorEdge = evidence.find((e) => e.topic.startsWith("creator:"));
@@ -239,30 +241,30 @@ export function rank(
     a.push(raw);
     pools.set(cohort, a);
   }
-  // One sorted pass per cohort preserves the exact tied midrank without
-  // scanning and allocating two arrays for every candidate.
-  const percentiles = new Map<string, Map<number, number>>();
-  for (const [cohort, pool] of pools) {
-    if (pool.length < 30) continue;
-    pool.sort((a, b) => a - b);
-    const values = new Map<number, number>();
-    for (let i = 0; i < pool.length;) {
-      let end = i + 1;
-      while (end < pool.length && pool[end] === pool[i]) end++;
-      values.set(pool[i], (i + end) / (2 * pool.length));
-      i = end;
+  // A tied group [start,end) has midrank (start+end)/2. One sort per
+  // source/age bucket replaces two linear scans for every post in it.
+  const midranks = new Map<string, Map<number, number>>();
+  for (const [cohort, values] of pools) {
+    if (values.length < 30) continue;
+    values.sort((a, b) => a - b);
+    const scores = new Map<number, number>();
+    for (let start = 0; start < values.length;) {
+      let end = start + 1;
+      while (end < values.length && values[end] === values[start]) end++;
+      scores.set(values[start], (start + end) / (2 * values.length));
+      start = end;
     }
-    percentiles.set(cohort, values);
+    midranks.set(cohort, scores);
   }
   const items = candidates
     .map((x) => {
-      const cohort = percentiles.get(x.cohort);
-      x.values[4] = cohort?.get(x.raw) ?? 0.5;
+      const pool = pools.get(x.cohort)!;
+      x.values[4] = midranks.get(x.cohort)?.get(x.raw) ?? 0.5;
       x.adjustments.rule = custom(x.values);
       const parts = x.values.map((v, i) => (100 * v * c.weights[i]) / sum);
       return {
         ...x,
-        sparseEngagement: !cohort,
+        sparseEngagement: pool.length < 30,
         parts,
         score:
           parts.reduce((a, b) => a + b, 0) +
@@ -290,6 +292,12 @@ export function rank(
     // Only count platforms still competing for this position. A substantial
     // relevance advantage can outweigh the penalty, even on a first page.
     const page = chosen.slice(Math.floor(chosen.length / 20) * 20);
+    const recentSources = new Map<string, number>();
+    for (const { post } of chosen.slice(-4))
+      recentSources.set(post.source, 1 + (recentSources.get(post.source) ?? 0));
+    const pageCreators = new Map<string, number>();
+    for (const { post } of page)
+      pageCreators.set(post.creator, 1 + (pageCreators.get(post.creator) ?? 0));
     const countsByCreator = new Map<string, number>();
     const creator = (p: Post) => p.source + ":" + (p.creator || p.author);
     if (tuning && tuning.creatorLimit < 20)
@@ -316,6 +324,10 @@ export function rank(
       index = -1;
     for (let i = 0; i < items.length; i++) {
       const a = items[i];
+      // Sorted by unpenalized score, with only non-negative costs.
+      // A tie cannot displace an earlier winner. Deferred pairs are checked
+      // against the growing prefix the next time this item competes.
+      if (mode !== "latest" && a.score <= best) break;
       if (!eligible(a)) continue;
       let state = compared.get(a);
       if (!state) {
@@ -347,9 +359,7 @@ export function rank(
       let penalty = 0;
       for (const cost of state.recent) penalty += cost;
       const seen = counts.get(a.post.source) ?? 0;
-      const repeated = chosen
-        .slice(-4)
-        .filter((x) => x.post.source === a.post.source).length;
+      const repeated = recentSources.get(a.post.source) ?? 0;
       const sourceCost =
         available.size > 1
           ? Math.min(24, repeated * 5 + (seen - floor) * 9) +
@@ -357,8 +367,7 @@ export function rank(
           : repeated * 5;
       a.sourcePenalty = (sourceCost * c.diversity) / 100;
       penalty += sourceCost;
-      if (page.filter((b) => b.post.creator === a.post.creator).length >= 2)
-        penalty += 55;
+      if ((pageCreators.get(a.post.creator) ?? 0) >= 2) penalty += 55;
       a.penalty = (penalty * c.diversity) / 100;
       if (mode === "latest" || a.score - a.penalty > best) {
         best = a.score - a.penalty;
@@ -373,4 +382,5 @@ export function rank(
 }
 export type Ranked = ReturnType<typeof rank>[number] & {
   xyz?: import("./graph-layout").Coordinates;
+  postKey?: string;
 };

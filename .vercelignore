@@ -22,3 +22,6 @@ scripts/sync.sh
 scripts/usage.ts
 scripts/check-ranking-cost.ts
 scripts/verify-graph.ts
+.github/
+scripts/direct.ts
+scripts/bench-feed.ts

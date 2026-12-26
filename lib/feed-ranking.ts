@@ -34,6 +34,7 @@ type Context = {
   order?: "personal" | "latest" | "relevance";
   tuning?: Tuning;
   preview: boolean;
+  scoresOnly?: boolean;
 };
 
 // Both paths use the same retrieval, scoring, explanations and graph layout.
@@ -43,6 +44,7 @@ export async function computeRanking(
   now: number,
   samples: boolean,
   context?: Context,
+  hasIndex?: boolean,
 ) {
   const prefs = context?.prefs ?? { interests: [], muted: [] };
   const history = context?.history ?? emptyHistory();
@@ -58,6 +60,7 @@ export async function computeRanking(
       now,
       "auto",
       tuning,
+      hasIndex,
     ),
     context?.preview ? undefined : languageFilter(prefs.language),
     feedback.length ? import("./graph") : undefined,
@@ -79,14 +82,17 @@ export async function computeRanking(
     language?.matches,
     tuning,
   );
-  const network = postGraph(
-    items.map((x) => x.post),
-    dense?.vectors,
-  );
+  // The comparison view only needs scores, never edges or coordinates.
+  const network = context?.scoresOnly
+    ? { links: [], graph: {} }
+    : postGraph(
+        items.map((x) => x.post),
+        dense?.vectors,
+      );
   return {
     degraded: "degraded" in retrieved && retrieved.degraded === true,
     result: {
-      items: layoutRows(items, network.links),
+      items: context?.scoresOnly ? items : layoutRows(items, network.links),
       ...network,
       ...language?.summary(),
       signals: affinity?.topics ?? [],

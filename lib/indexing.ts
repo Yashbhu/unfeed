@@ -1,3 +1,4 @@
+import { verifiedReceipt } from "./provenance";
 import type { Metadata } from "next";
 import type { Algo } from "./model";
 import { db } from "./db";
@@ -104,7 +105,7 @@ export async function publicFeedPaths() {
     where a.public and (a.owner<>'system' or a.catalog_rank is not null)
     and not exists(select from removed where target=a.id or target='@'||u.handle)
     and exists(select from posts p join runs r on p.run=r.id
-      where r.provider='mindcase' and r.status='completed' and r.job is not null
+      where ${verifiedReceipt}
       and not exists(select from removed where target=p.id))
     order by a.updated desc,a.id limit 49000`,
   );

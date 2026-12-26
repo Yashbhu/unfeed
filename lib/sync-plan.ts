@@ -1,3 +1,4 @@
+import { verifiedReceipt } from "./provenance";
 import { z } from "zod";
 import { db } from "./db";
 import { sources, type Source } from "./platforms";
@@ -99,7 +100,7 @@ export async function worklist(
         (select count(*)::int from (
           select 1 from posts p join runs r on r.id=p.run
           where p.source=q.source and p.fetched>now()-$2::int*interval '1 hour'
-          and r.source=p.source and r.provider='mindcase' and r.job is not null and r.status='completed'
+          and ${verifiedReceipt}
           and not exists(select from removed where target=p.id)
           and p.document @@ phraseto_tsquery('simple',q.term) limit q.rows
         ) hits) as recent,
@@ -154,7 +155,12 @@ export async function scheduledBatch(
       [slot],
     )
   ).rowCount;
-  const ready = jobs.filter((j) => j.state === "ready" && canFund(j));
+  // An overlapping import may already supply some of a topic's target.
+  // Pay only for the missing capacity. Providers can still return old IDs.
+  const ready = jobs
+    .filter((j) => j.state === "ready")
+    .map((j) => ({ ...j, rows: j.rows - j.recent }))
+    .filter(canFund);
   const batch = used
     ? []
     : ready.filter((j) => j.topic === ready[0].topic).slice(0, maxStarts);

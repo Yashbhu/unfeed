@@ -63,6 +63,46 @@ export type Highlight = {
   near: Set<string>;
 };
 
+// The stars sit on a static layer. Draw only at mount or resize.
+function background(sky: HTMLElement, scale: number) {
+  const stars = sky.querySelector("canvas")!;
+  const width = Math.round(sky.clientWidth * scale);
+  const height = Math.round(sky.clientHeight * scale);
+  if (stars.width === width && stars.height === height && stars.dataset.painted)
+    return;
+  stars.width = width;
+  stars.height = height;
+  const c = stars.getContext("2d");
+  if (!c) return;
+  c.scale(scale, scale);
+  const sparkle = new Path2D("M0 -9Q0 0 7 0Q0 0 0 9Q0 0 -7 0Q0 0 0 -9");
+  for (let i = 0; i < 221; i++) {
+    const x = (((i * 0.754877666) % 1) * width) / scale;
+    const y = (((i * 0.569840296) % 1) * height) / scale;
+    if (i % 33 === 9) {
+      c.save();
+      c.translate(x, y);
+      c.fillStyle = i % 2 ? "#fff4af" : "#ff96ce";
+      c.globalAlpha = 1;
+      c.fill(sparkle);
+      c.restore();
+    } else {
+      c.fillStyle = "#fff";
+      c.globalAlpha = 0.17 + (i % 5) * 0.14;
+      c.beginPath();
+      c.arc(
+        x,
+        y,
+        0.45 + Math.pow(Math.cos(i * 23.25), 12) * 1.15,
+        0,
+        2 * Math.PI,
+      );
+      c.fill();
+    }
+  }
+  stars.dataset.painted = "true";
+}
+
 // Measurements and DOM lookups happen once per resize or graph change.
 // The camera updates transforms only. The links are painted in a single layer.
 export function renderer(
@@ -71,7 +111,7 @@ export function renderer(
   width: number,
   height: number,
 ) {
-  const canvas = root.querySelector("canvas")!;
+  const canvas = root.querySelector<HTMLCanvasElement>("canvas.mapEdges")!;
   const scale = Math.min(devicePixelRatio || 1, 2);
   canvas.width = Math.round(width * scale);
   canvas.height = Math.round(height * scale);
@@ -86,6 +126,7 @@ export function renderer(
   const core = root.querySelector<HTMLElement>(".skyCore")!;
   const eyes = core.querySelectorAll<SVGCircleElement>(".planetPupil");
   const sky = root.querySelector<HTMLElement>(".starsLayer")!;
+  background(sky, scale);
   const tip = root.querySelector<HTMLElement>(".mapTip")!;
   const buttons = Array.from(root.querySelectorAll<HTMLElement>(".spaceNode"));
   const cells = buttons.map((el) => ({

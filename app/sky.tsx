@@ -1,5 +1,5 @@
 import { renderer, type Highlight } from "./sky-renderer";
-import { useMemo, useState, useRef, useLayoutEffect, memo } from "react";
+import { useMemo, useState, useRef, useLayoutEffect } from "react";
 import { Minus, Plus, Scan, Move3d } from "lucide-react";
 import {
   arrange,
@@ -13,42 +13,6 @@ import {
 
 import { PeekingPlanet, Planet } from "./planets";
 
-function stars(count: number) {
-  return Array.from({ length: count }, (_, i) => ({
-    x: ((i * 0.754877666) % 1) * 100,
-    y: ((i * 0.569840296) % 1) * 100,
-    radius: 0.45 + Math.pow(Math.cos(i * 23.25), 12) * 1.15,
-  }));
-}
-const dots = stars(221);
-const Starfield = memo(function Starfield() {
-  return (
-    <svg className="starDust" aria-hidden>
-      {dots.map(({ x, y, radius }, i) =>
-        i % 33 === 9 ? (
-          <svg
-            key={i}
-            x={x + "%"}
-            y={y + "%"}
-            overflow="visible"
-            fill={i % 2 ? "#fff4af" : "#ff96ce"}
-          >
-            <path d="M0 -9Q0 0 7 0Q0 0 0 9Q0 0 -7 0Q0 0 0 -9" />
-          </svg>
-        ) : (
-          <circle
-            key={i}
-            cx={x + "%"}
-            cy={y + "%"}
-            r={radius}
-            fill="#fff"
-            opacity={0.17 + (i % 5) * 0.14}
-          />
-        ),
-      )}
-    </svg>
-  );
-});
 type Finger = { x: number; y: number };
 function gesture(fingers: Map<number, Finger>) {
   const [a, b] = fingers.values();
@@ -343,7 +307,7 @@ export function Sky({
         }}
       >
         <div className="starsLayer">
-          <Starfield />
+          <canvas className="starDust" aria-hidden />
         </div>
         {width > 0 && height > 0 && (
           <>

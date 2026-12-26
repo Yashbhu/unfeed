@@ -45,3 +45,19 @@ The plan uses configured reservation amounts offline. Check reads only PostgreSQ
 - [x] Distinct active readers, restricted aggregate view, removals, private feedback, preference changes and conditional refresh.
 - [x] Local pgvector ranking with the retained 78 posts and a zero provider budget.
 - [ ] Enable paid sync only after explicit approval and reconciliation of the production ledger.
+
+## Fast change checks
+
+The database owner applies [graph-revision.sql](scripts/graph-revision.sql) once after schema and vector setup. Local setup and embedding scripts do this automatically. On existing Neon installations run only that statement as the owner in the dedicated Unfeed schema, then restart or deploy the reader. No application credential change is needed. The web role reads one revision row. Only a database trigger may update that row on behalf of an importer.
+
+A statement changing posts, import runs, removals or indexed vectors replaces the revision inside the writing transaction. Rollback restores the old value. Warm readers reuse only the small public coverage summary for a matching revision, with fresh visibility and reader checks. The first reader on a new instance or after a write rebuilds that summary. Concurrent cold readers can each do that work. A new deployment against an unmigrated database falls back to computing the full digest on each read. Keep all triggers enabled while the optimized reader is serving requests.
+
+## Day-one hosted imports
+
+[Shared library](.github/workflows/library.yml) runs on the default branch at 00:23, 06:23, 12:23 and 18:23 UTC, subject to GitHub scheduling delays. The workflow has read-only repository permissions. Only the two ingestion steps receive the restricted PostgreSQL connection. The worker role can access public posts, embeddings, receipts, removal IDs, aggregate demand and generated collections. It cannot read individual preferences, reactions, accounts or private algorithms.
+
+- [x] Run the [official Hacker News API](https://github.com/HackerNews/API) adapter without Mindcase credentials. Claim one six-hour database slot, inspect the first 60 top-story IDs, then request at most five previously unseen items. Retain only valid public discussions up to seven days old. Do not fetch linked sites. Write the receipt and posts atomically. Rejected IDs may be checked on a later run. Successful imports do not continuously refresh scores or detect subsequent upstream deletions. Local removals still apply.
+- [x] The direct job has its own zero-cost ledger entries. Embedding failures can be repaired by rerunning the job. Neither an empty slot nor a failure initiates a paid fallback.
+- [x] All other configured sources are eligible for demand-driven paid sync. Spend only on the remaining row target after matching existing coverage. A provider can still return duplicate or older rows. Explicit manual searches keep their original limits.
+- [ ] Paid sync stays off until an operator adds a rotated MINDCASE_API_KEY as a GitHub Actions secret, sets UNFEED_TOPICS to reviewed comma-separated topics, sets UNFEED_DAILY_MICROS to an approved positive amount, and sets UNFEED_PAID_SYNC to enabled. The cumulative $0.25 testing cap still applies across all runs. No personal text is submitted automatically. Do not run a second scheduler.
+- [ ] For future deployment, provision an isolated login with the worker grants from scripts/grants.sql. Store its TLS-verified connection as the UNFEED_WORKER_DATABASE_URL repository secret. Never put the owner's URL in the worker.

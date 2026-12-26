@@ -1,7 +1,8 @@
 import { PeekingPlanet } from "./planets";
 import { Portrait } from "./portrait";
 import type { Card } from "../lib/profile";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
+import { prepareGraph } from "./graph-loader";
 import {
   ArrowLeft,
   Bookmark,
@@ -23,12 +24,6 @@ import {
 
 // On a cold visit the server has already sent posts, but the event handlers
 // may still be loading. Only advertise an active control once it can open.
-function prepareGraph() {
-  void import("./vector-map").catch(() => {
-    // An optional preload must never interrupt normal feed navigation.
-  });
-}
-
 export function graphTrigger(ready: boolean) {
   return {
     disabled: !ready,
@@ -77,6 +72,26 @@ export function ReaderNav({
   graph: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const hasGraph =
+    !editing && ["Home", "Feed", "Saved", "Liked"].includes(page);
+  useEffect(() => {
+    if (!interactive || !ready || !hasGraph) return;
+    const net = (
+      navigator as Navigator & {
+        connection?: { saveData?: boolean; effectiveType?: string };
+      }
+    ).connection;
+    if (net?.saveData || net?.effectiveType?.includes("2g")) return;
+    const warm = () => {
+      if (!document.hidden) prepareGraph();
+    };
+    if (typeof requestIdleCallback === "function") {
+      const id = requestIdleCallback(warm);
+      return () => cancelIdleCallback(id);
+    }
+    const timer = setTimeout(warm, 800);
+    return () => clearTimeout(timer);
+  }, [interactive, ready, hasGraph]);
   // Signed-in readers are redirected from / to their feed. The wordmark
   // always opens the landing page, including in a new tab.
   const landing = ready && !handle ? "/" : "/?view=Discover";
@@ -151,7 +166,7 @@ export function ReaderNav({
         <Plus aria-hidden />
         <span>Create</span>
       </button>
-      {!editing && ["Home", "Feed", "Saved", "Liked"].includes(page) && (
+      {hasGraph && (
         <button
           className="navGraph"
           {...graphTrigger(ready && interactive)}

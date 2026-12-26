@@ -73,8 +73,36 @@ test(
             x.penalty === 0 && x.parts.slice(2).every((v: number) => v === 0),
         ),
       );
-      for (const kind of ["liked", "saved"])
-        await call({ op: "react", id: post.id, scope: "home", kind, on: true });
+      for (const kind of ["liked", "saved"]) {
+        const { reader } = await call({
+          op: "react",
+          id: post.id,
+          scope: "home",
+          kind,
+          on: true,
+          reader: { channel: post.source },
+        });
+        assert.ok(reader.history[kind].includes(post.id));
+        assert.deepEqual(
+          reader.items.map((row: any) => row.post.id),
+          (await call({ ...read, channel: post.source })).items.map(
+            (row: any) => row.post.id,
+          ),
+        );
+      }
+      const undo = {
+        op: "react",
+        id: post.id,
+        scope: "home",
+        kind: "hidden",
+        reader: {},
+      };
+      const hidden = await call({ ...undo, on: true });
+      assert.ok(
+        !hidden.reader.items.some((row: any) => row.post.id === post.id),
+      );
+      const visible = await call({ ...undo, on: false });
+      assert.ok(!visible.reader.history.hidden.includes(post.id));
       await Promise.all(
         ["liked", "less"].map((kind) =>
           call({ op: "react", id: post.id, scope: "home", kind, on: true }),

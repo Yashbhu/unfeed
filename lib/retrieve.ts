@@ -20,11 +20,8 @@ export type Features = {
   vectors: Map<string, number[]>;
   taste: Map<string, Taste>;
 };
-export const cosine = (a: number[], b: number[]) =>
-  Math.min(
-    1,
-    a.reduce((s, w, i) => s + w * b[i], 0),
-  );
+import { cosine } from "./vectors";
+export { cosine };
 const queries = new Map<string, Promise<number[]>>();
 function queryVector(text: string) {
   const key = text.normalize("NFKC").trim().toLowerCase();
@@ -57,6 +54,22 @@ const sharedVectors = new Map<
   string,
   { version: string; vector: number[]; expires: number }
 >();
+function rememberVector(
+  post: string,
+  version: string,
+  value: string | null,
+  cached?: number[],
+) {
+  if (!value) {
+    if (!cached) throw Error("Missing post embedding");
+    return cached;
+  }
+  const vector: number[] = JSON.parse(value);
+  if (sharedVectors.size >= 512)
+    sharedVectors.delete(sharedVectors.keys().next().value!);
+  sharedVectors.set(post, { version, vector, expires: Date.now() + 120000 });
+  return vector;
+}
 async function retained(ids: string[]) {
   const selected = [...new Set(ids)];
   if (!selected.length) return new Map<string, number[]>();
@@ -78,14 +91,10 @@ async function retained(ids: string[]) {
   );
   const result = new Map<string, number[]>();
   for (const { post, i, version, value } of rows.rows) {
-    const vector = value ? JSON.parse(value) : local[i - 1]?.vector;
-    if (!vector) throw Error("Missing post embedding");
-    if (value) {
-      if (sharedVectors.size >= 512)
-        sharedVectors.delete(sharedVectors.keys().next().value!);
-      sharedVectors.set(post, { version, vector, expires: now + 120000 });
-    }
-    result.set(post, vector);
+    result.set(
+      post,
+      rememberVector(post, version, value, local[i - 1]?.vector),
+    );
   }
   return result;
 }
@@ -93,6 +102,58 @@ export async function savedVectors(posts: Post[]) {
   if (!posts.length || !(await denseReady())) return;
   return retained(posts.slice(0, 60).map((x) => x.id));
 }
+// Share eligibility checks and limits with the lexical fallback.
+const candidateSql = `with eligible as not materialized (select * from posts where source=any($1) and (run is null)=$2 and not exists(select from removed where target=id)),
+ pool as (
+ (select id from eligible where $3<>'' order by embedding operator(unfeed_vectors.<->) feed_embedding(to_tsvector('english',$3)),id limit 48)
+ union
+ (select id from eligible where document @@ to_tsquery('simple',nullif($3,'')) order by ts_rank(document,to_tsquery('simple',nullif($3,''))) desc,published desc,id limit 160)
+ union (select id from eligible where data->>'creator'=any($4) order by published desc,id limit 40)
+ union select x.id from unnest($1::text[]) s cross join lateral (select id from eligible where source=s order by published desc,id limit 40) x)`;
+
+// Combine IDs before fetching JSON. Each candidate travels once even if
+// it matched multiple topics, history seeds and full-text search.
+// Feedback outside the selected channels supplies vectors only.
+const hybridSql = `${candidateSql},
+  hits as (
+    select k.ord,h.post,h.distance
+    from unnest($6::text[]) with ordinality k(v,ord)
+    cross join lateral (
+      select s.post,s.embedding operator(public.<=>) k.v::public.vector as distance
+      from post_semantics s join eligible p on p.id=s.post
+      where s.model=$5
+      order by s.embedding operator(public.<=>) k.v::public.vector limit 48
+    ) h
+  ), best as (
+    select distinct on (post) post, (ord-1)::int idx, 1-distance similarity
+    from hits where distance<=0.75 order by post,distance,ord
+  ), neighbors as (
+    select neighbor.post from post_semantics seed
+    cross join lateral (
+      select s.post,s.embedding operator(public.<=>) seed.embedding as distance
+      from post_semantics s where s.model=$5 and s.post<>seed.post
+      order by s.embedding operator(public.<=>) seed.embedding limit 12
+    ) neighbor
+    where seed.post=any($7::text[]) and seed.model=$5 and neighbor.distance<=$8
+  ), wanted as (
+    select id,bool_or(original) as baseline,bool_or(candidate) as candidate
+    from (
+      select id,true original,true candidate from pool
+      union all select post,false,true from best
+      union all select p.id,false,true from neighbors n join eligible p on p.id=n.post
+      union all select unnest($9::text[]),false,false
+    ) ids group by id
+  )
+  select w.id, case when w.candidate then p.data end data,w.baseline,b.idx,b.similarity,
+    case when s.post is not null then concat_ws('/',s.tableoid,s.xmin,s.ctid) end version,
+    case when k.version is distinct from concat_ws('/',s.tableoid,s.xmin,s.ctid)
+      then s.embedding::text end value
+  from wanted w join posts p on p.id=w.id
+  left join best b on b.post=w.id
+  left join post_semantics s on s.post=w.id and s.model=$5
+  left join unnest($10::text[],$11::text[]) k(post,version) on k.post=w.id
+  where p.run is not null and not exists(select from removed where target=w.id)`;
+
 export async function retrieve(
   c: Config,
   interests: string[],
@@ -102,69 +163,41 @@ export async function retrieve(
   now: number,
   mode: "auto" | "baseline" | "hybrid" = "auto",
   tuning?: Tuning,
+  hasIndex?: boolean,
 ) {
   const terms =
     [...c.topics, ...interests, ...expand(c.topics), ...history.words]
       .join(" ")
       .toLowerCase()
       .match(/[\p{L}\p{N}]+/gu) ?? [];
-  const rows = await db.query(
-    `with eligible as not materialized (select * from posts where source=any($1) and (run is null)=$2 and not exists(select from removed where target=id)),
- pool as (
- (select id from eligible where $3<>'' order by embedding operator(unfeed_vectors.<->) feed_embedding(to_tsvector('english',$3)),id limit 48)
- union
- (select id from eligible where document @@ to_tsquery('simple',nullif($3,'')) order by ts_rank(document,to_tsquery('simple',nullif($3,''))) desc,published desc,id limit 160)
- union (select id from eligible where data->>'creator'=any($4) order by published desc,id limit 40)
- union select x.id from unnest($1::text[]) s cross join lateral (select id from eligible where source=s order by published desc,id limit 40) x)
- select data, (select to_regclass('post_semantics') is not null) as has_index from pool join posts using(id)`,
-    [c.sources, samples, terms.slice(0, 120).join(" | "), history.authors],
-  );
-  const baseline = rows.rows.map((r) => r.data as Post);
-  const plain = { posts: baseline, dense: undefined };
-  if (samples || mode === "baseline") return plain;
+  const params = [
+    c.sources,
+    samples,
+    terms.slice(0, 120).join(" | "),
+    history.authors,
+  ];
+  const plain = async () => {
+    const { rows } = await db.query<{ data: Post }>(
+      `${candidateSql} select data from pool join posts using(id)`,
+      params,
+    );
+    return { posts: rows.map((r) => r.data), dense: undefined };
+  };
+  if (samples || mode === "baseline") return plain();
   try {
     const available =
       process.env.UNFEED_VECTORS !== "off" &&
       existsSync(join(modelDir, "model_quantized.onnx")) &&
-      (rows.rows[0]?.has_index ?? (await denseReady()));
+      (hasIndex ?? (await denseReady()));
     if (!available) {
       if (mode === "hybrid")
         throw Error("Run npm run model and npm run embed before benchmarking");
-      return plain;
+      return plain();
     }
-    const pool = new Map(baseline.map((p) => [p.id, p]));
-    const topics = new Map<string, Match>();
-    // Keep the per-topic limit and original tie order. Transfer each matching
-    // post once, in one database round trip even for an eight-topic feed.
     const termsToEmbed = c.strict ? [] : [...new Set(c.topics)].slice(0, 8);
-    if (termsToEmbed.length) {
-      const encoded: string[] = [];
-      for (const topic of termsToEmbed)
-        encoded.push(JSON.stringify(await queryVector(topic)));
-      const { rows: hits } = await db.query(
-        `with candidates as (
-          select k.ord, h.post, h.distance
-          from unnest($1::text[]) with ordinality k(v,ord)
-          cross join lateral (
-            select s.post, s.embedding operator(public.<=>) k.v::public.vector as distance
-            from post_semantics s join posts p on p.id=s.post
-            where s.model=$2 and p.source=any($3) and p.run is not null
-              and not exists(select from removed where target=s.post)
-            order by s.embedding operator(public.<=>) k.v::public.vector limit 48
-          ) h
-        ), best as (
-          select distinct on (post) post, ord, distance from candidates
-          where distance<=0.75 order by post, distance, ord
-        )
-        select p.data, (b.ord-1)::int idx, 1-b.distance similarity
-        from best b join posts p on p.id=b.post order by b.ord,b.distance,b.post`,
-        [encoded, modelId, c.sources],
-      );
-      for (const { data, idx, similarity } of hits) {
-        pool.set(data.id, data);
-        topics.set(data.id, { topic: termsToEmbed[idx], cosine: similarity });
-      }
-    }
+    const encoded: string[] = [];
+    for (const term of termsToEmbed)
+      encoded.push(JSON.stringify(await queryVector(term)));
     const events = new Map<string, Feedback>();
     for (const e of feedback.slice(0, 80)) {
       if (history.hidden.includes(e.data.id)) continue;
@@ -182,28 +215,58 @@ export async function retrieve(
       )
       .slice(0, 6)
       .map(([id]) => id);
-    if (seeds.length) {
-      const { rows: related } = await db.query(
-        `select p.data from (
-          select distinct neighbor.post from post_semantics seed
-          cross join lateral (
-            select s.post, s.embedding operator(public.<=>) seed.embedding as distance
-            from post_semantics s
-            where s.model=$1 and s.post<>seed.post
-            order by s.embedding operator(public.<=>) seed.embedding limit 12
-          ) neighbor
-          where seed.post=any($2) and seed.model=$1 and neighbor.distance<=$4
-        ) nearby join posts p on p.id=nearby.post
-        where p.source=any($3) and p.run is not null and not exists(select from removed where target=p.id)
-        order by p.id`,
-        [modelId, seeds, c.sources, 1 - neighborFloor(tuning)],
-      );
-      for (const { data } of related) pool.set(data.id, data);
+    const pool = new Map<string, Post>();
+    const topics = new Map<string, Match>();
+    const vectors = new Map<string, number[]>();
+    const baseline: Post[] = [];
+    // Snapshot references so another read can evict entries safely while
+    // this query runs. Send only public IDs and tuple versions.
+    const cached = new Map<string, { version: string; vector: number[] }>();
+    const at = Date.now();
+    for (const [id, entry] of sharedVectors)
+      if (entry.expires > at) cached.set(id, entry);
+    const { rows } = await db.query<{
+      id: string;
+      data: Post | null;
+      baseline: boolean;
+      idx: number | null;
+      similarity: number;
+      version: string | null;
+      value: string | null;
+    }>(hybridSql, [
+      ...params,
+      modelId,
+      encoded,
+      seeds,
+      1 - neighborFloor(tuning),
+      [...events.keys()],
+      [...cached.keys()],
+      [...cached.values()].map((v) => v.version),
+    ]);
+    for (const {
+      id,
+      data,
+      baseline: original,
+      idx,
+      similarity,
+      version,
+      value,
+    } of rows) {
+      if (data) {
+        pool.set(id, data);
+        if (original) baseline.push(data);
+        if (idx !== null)
+          topics.set(id, { topic: termsToEmbed[idx], cosine: similarity });
+      }
+      if (version)
+        vectors.set(
+          id,
+          rememberVector(id, version, value, cached.get(id)?.vector),
+        );
     }
-    const vectors = await retained([...pool.keys(), ...events.keys()]);
     if (mode === "hybrid" && baseline.some((p) => !vectors.has(p.id)))
       throw Error("Incomplete index");
-    if (!vectors.size) return plain;
+    if (!vectors.size) return { posts: baseline, dense: undefined };
     const taste = new Map<string, Taste>();
     // Retain the strongest signed neighbor, once per reacted-to post. Avoid self boosts.
     for (const [seed, e] of events) {
@@ -228,6 +291,6 @@ export async function retrieve(
   } catch (e) {
     if (mode === "hybrid") throw e;
     console.warn("Local vector retrieval unavailable, using lexical ranking");
-    return { ...plain, degraded: true };
+    return { ...(await plain()), degraded: true };
   }
 }

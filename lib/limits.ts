@@ -13,15 +13,18 @@ const conflict = ` on conflict(person) do update set hits=case when write_window
  where write_window.hits<$2 or write_window.started<now()-interval '60 seconds'`;
 // Identical counter and expiry to API reads. Resolve the viewer atomically
 // without an extra database round trip before every server render.
-export async function pageViewer(token?: string) {
+export async function pageViewer(
+  token?: string,
+  kind: "read" | "preview" = "read",
+) {
   const { rows } = await db.query<{ viewer: string }>(
     `with who as (select coalesce(
    (select account::text from sessions where digest=$1 and expires>now()),
    $1::text,'guest') as viewer),
- counted as (insert into write_window select 'read:'||viewer,now(),1 from who where true
+ counted as (insert into write_window select $3::text||':'||viewer,now(),1 from who where true
  ${conflict} returning hits)
  select viewer from who cross join counted`,
-    [token ? personId(token) : null, limits.read],
+    [token ? personId(token) : null, limits[kind], kind],
   );
   return rows[0]?.viewer;
 }

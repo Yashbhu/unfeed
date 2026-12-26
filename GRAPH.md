@@ -32,3 +32,21 @@ Local production builds in headless Chrome, with the same 60 post IDs from 78 re
 | 390 × 840 zoom | 31 | 60 | 336 | 1 |
 
 The 95th percentile frame interval fell from 50 ms to 17 ms in these runs. These measurements cover animation frame cadence on one machine. They do not measure a physical phone, network latency, or production traffic.
+
+## Opening the graph and scaling the library
+
+The reader requests the small 3D JavaScript module during browser idle time on graph-enabled pages. Data Saver and slow connections wait for intent. The loader keeps code only. Opening, filtering, rotating, following an edge and reopening use the current feed snapshot locally. A separate 2D component loads only when selected. The star field is one painted layer. Darkening a node, moving the camera and switching filters require no PostgreSQL or provider requests.
+
+The server still enforces visibility, retrieves candidates and ranks. A normal ranked snapshot contains up to 60 posts. The 20-post reading window and the 60-post graph page are separate limits. A longer saved collection still transfers its saved rows, and the map pages them locally. No claim of constant cost for search, dense retrieval, arbitrary saved collections or a cold cache.
+
+### Local scale check
+
+Warm service time in milliseconds, before and after installing the write-triggered library revision. Synthetic rows in a disposable PostgreSQL schema, three sources, neutral Home, identical 60-post limit. Alternating implementations, one warm-up, nine individual samples per implementation and five batches of eight concurrent checks. These are medians. They exclude browser, TLS, network and cold startup.
+
+| Stored rows | Home before / after | Unchanged before / after | Eight checks before / after |
+| ---: | ---: | ---: | ---: |
+| 100 | 2.12 / 1.87 | 1.82 / 1.52 | 4.69 / 4.41 |
+| 10,000 | 9.24 / 1.93 | 9.06 / 1.63 | 21.56 / 3.73 |
+| 50,000 | 63.79 / 2.32 | 63.62 / 2.30 | 118.31 / 5.98 |
+
+The separate pgvector integration test uses 78 retained public posts, including the semantic index and eight concurrent readers. Synthetic rows never enter the live app.
