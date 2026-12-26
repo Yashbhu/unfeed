@@ -16,9 +16,9 @@ async function main() {
     await c.query("set search_path to " + schema);
     await c.query(readFileSync("scripts/schema.sql", "utf8"));
     await c.query(readFileSync("scripts/semantic.sql", "utf8"));
-    await c.query(`insert into runs(id,slot,source,query,reserved,status,job,provider)
-      select id,slot,source,query,reserved,status,job,provider from public.runs
-      where provider in ('mindcase','hn-firebase','youtube-atom') and job is not null and status='completed'`);
+    await c.query(`insert into runs(id,slot,source,query,reserved,status,job,provider,charged)
+      select id,slot,source,query,reserved,status,job,provider,charged from public.runs
+      where provider in ('mindcase','hn-firebase','youtube-atom','public-feed') and job is not null and status='completed'`);
     const r =
       await c.query(`insert into posts(id,source,published,data,run,fetched)
       select p.id,p.source,p.published,p.data,p.run,p.fetched from public.posts p join runs r on r.id=p.run

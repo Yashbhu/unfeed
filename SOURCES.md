@@ -22,9 +22,18 @@ One shared refresh in this example reserves $0.053. At 1,000 reads that is $0.00
 
 - [x] Cross-check the [catalog](https://mindcase.co/apis.md) and public schemas. The scope is searchable public posts, video links, articles and project links. Profile lookups, private content, comments, commerce, contact lists, URL-only lookups and unbounded searches are outside this catalog.
 - [x] Validate required input, cap, modes, prices and identity fields before billing. Reject malformed dates, invalid links and unverifiable provenance. Rebuild the discovery catalog only after accepting posts. The live endpoint can still change its contract.
-- [x] Display Instagram previews and caption links from hashtag search, including matching reels. Skip captionless posts. Medium excludes members-only rows. Substack has no dedicated API in the checked catalog. Use one domain-restricted query and store only the title, publication host, dated link and provenance for `<publication>.substack.com/p/<slug>`. No custom domains, undated hits, paywall access or inferred authors. A link may lead to a subscriber page. News results display the destination hostname. The source hosts the media.
+- [x] Display Instagram previews and caption links from hashtag search, including matching reels. Skip captionless posts. The Mindcase Medium adapter excludes members-only rows. Substack has no dedicated API in the checked catalog. Use one domain-restricted query and store only the title, publication host, dated link and provenance for `<publication>.substack.com/p/<slug>`. No custom domains, undated hits, paywall access or inferred authors. A link may lead to a subscriber page. News results display the destination hostname. The source hosts the media.
 - [x] Exercise concurrent imports with simulated transport in disposable PostgreSQL. Four workers racing for the same three slots produced one job per source. 100 concurrent service reads made zero outbound fetches. This checks billing isolation, not production throughput.
-- [ ] Live verification of new sources awaits a separate paid run. Only the original X, Reddit and YouTube posts are in the verified library. No sample rows are published. Review [provider terms](https://mindcase.co/terms) and third-party rights before enabling imports.
+- [ ] Additional paid adapters need separate verification. Existing Mindcase imports cover X, Reddit and YouTube. Direct imports have their own receipts. No sample rows are published. Review [provider terms](https://mindcase.co/terms) and third-party rights before enabling imports.
+
+## Direct sources
+
+The [allowlist](lib/public-feeds.ts) controls publisher selection. Eight platforms can refresh without Mindcase. Hacker News uses top stories and YouTube uses known channel uploads. The remaining checks cover a limited public selection on six platforms.
+
+- [GitHub repository search](https://docs.github.com/en/rest/search/search#search-repositories) looks for recent public repositories with at least 20 stars. Exclude forks, archived projects and disabled repositories. Only the Actions worker uses a read-only job token for this fixed GitHub endpoint.
+- [Medium topic feeds](https://help.medium.com/hc/en-us/articles/214874118-Using-RSS-feeds-of-profiles-publications-and-topics) rotate between design and technology. [Substack](https://support.substack.com/hc/en-us/articles/360038239391-Is-there-an-RSS-feed-for-my-publication) starts with the [Gary Marcus feed](https://garymarcus.substack.com/feed). Keep public headlines and links only. A publisher may require a subscription to read the full article.
+- [Google News](https://news.google.com/rss?hl=en-US&gl=US&ceid=US:en) uses the US English RSS edition with publisher attribution and the supplied Google link. [NASA](https://www.nasa.gov/feed/) supplies science news. The [Ethereum Foundation](https://blog.ethereum.org/en/feed.xml) supplies crypto news. These are selected feeds with no general platform search.
+- Each new feed has a 1 MiB response cap. Ignore RSS content bodies, reject redirects and XML document types, and limit imports to the latest two eligible entries within seven days. Only inserts change post freshness. See [current scheduling](SYNC.md).
 
 ## Operating limits
 
@@ -46,6 +55,6 @@ In Create, choose sources and **Post format**. All formats preserves the existin
 
 - Photo previews use allowlisted HTTPS hosts and no referrer. A carousel keeps at most four distinct previews. Swipe, arrow buttons and keyboard arrows move between them. Tapping an image opens the verified post. The browser contacts the image host directly.
 - Videos use a still and open the source for playback. No automatic playback or video downloads. If a signed thumbnail expires, the original link remains. A missing image never triggers an import.
-- Substack shows dated publication links, Medium shows public stories, and news opens the identified publisher. Unfeed never fetches paywalled bodies.
+- Substack shows dated publication links, Medium shows public headlines, and news opens the identified publisher. Unfeed never fetches paywalled bodies.
 - Five returned rows each from Instagram hashtag, Pinterest, Medium and Substack domain search reserve $0.04550 in total. Use the offline planner to change the mix. Filtering a post out of the display does not refund a billed row.
 - Offline browser checks covered widths of 320, 390 and 1366 pixels, gallery navigation, a failed Pin image before hydration, source selection, and the Articles preview. Forty simultaneous local HTTP reads on an isolated four-post test library returned 40 successful responses, with no new import reservations. This test does not forecast hosted performance.

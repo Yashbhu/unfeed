@@ -1,3 +1,4 @@
+import { publicFeeds } from "../lib/public-feeds";
 import { db } from "../lib/db";
 import { approvedTopics, scheduledBatch, sourceLimits } from "../lib/sync-plan";
 import {
@@ -13,10 +14,11 @@ async function run() {
   const args = process.argv.slice(2);
   const scheduled = args.includes("--scheduled") || args.includes("--check");
   const selected = workerSources(process.env.UNFEED_SOURCES).filter(
-    (source) => !scheduled || source !== "Hacker News",
+    (source) =>
+      !scheduled || (source !== "Hacker News" && !(source in publicFeeds)),
   );
   if (!selected.length) {
-    console.log("Hacker News is covered by the direct worker");
+    console.log("Selection covered by the direct worker");
     return;
   }
   if (args[0] === "--recover" && args.length === 2 && key)

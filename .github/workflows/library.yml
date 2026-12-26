@@ -1,8 +1,7 @@
 name: Shared library
 on:
   schedule:
-    - cron: '3,18,33,48 * * * *'
-    - cron: '8,13,23,28,38,43,53,58 * * * *'
+    - cron: '3-58/5 * * * *'
   workflow_dispatch:
 permissions:
   contents: read
@@ -12,9 +11,7 @@ concurrency:
 jobs:
   refresh:
     if: >-
-      github.repository == 'Yashbhu/unfeed' && github.ref == 'refs/heads/main' &&
-      (github.event_name == 'workflow_dispatch' || github.event.schedule == '3,18,33,48 * * * *' ||
-       vars.UNFEED_PAID_SYNC == 'enabled')
+      github.repository == 'Yashbhu/unfeed' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     env:
@@ -34,6 +31,7 @@ jobs:
       - name: Check free sources and index new posts
         env:
           DATABASE_URL: ${{ secrets.UNFEED_WORKER_DATABASE_URL }}
+          GH_PUBLIC_TOKEN: ${{ github.token }}
         run: npm run direct
       - name: Fill only authorized gaps in the remaining sources
         if: ${{ !cancelled() && vars.UNFEED_PAID_SYNC == 'enabled' }}

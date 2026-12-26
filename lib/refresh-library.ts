@@ -1,3 +1,5 @@
+import { directPublishers } from "./publishers";
+import { publicSources } from "./public-feeds";
 import { db } from "./db";
 import { directStories } from "./hn";
 import { directVideos } from "./youtube-feed";
@@ -27,7 +29,7 @@ export async function refreshLibrary(
     ), interest as (
       insert into write_window(person,started,hits)
         select 'member-refresh:'||$2||':'||source,now(),1 from eligible
-        where $4::boolean and $2::text is not null and source<>'Hacker News'
+        where $4::boolean and $2::text is not null and source<>all($5::text[])
           and preferences->>'paused' is distinct from 'true'
           and not exists(select from write_window where person='member-refresh:'||$2||':'||source
             and started>=now()-interval '15 minutes')
@@ -35,12 +37,28 @@ export async function refreshLibrary(
         on conflict(person) do update set started=now()
         where write_window.started<now()-interval '15 minutes'
     ) select source from eligible`,
-    [person, feed ?? null, channel ? [channel] : sources, manual],
+    [
+      person,
+      feed ?? null,
+      channel ? [channel] : sources,
+      manual,
+      ["Hacker News", ...publicSources],
+    ],
   );
   const checks: Promise<unknown>[] = [];
   if (rows.some((r) => r.source === "Hacker News"))
     checks.push(directStories());
   if (rows.some((r) => r.source === "YouTube")) checks.push(directVideos());
+  const publishers = publicSources.filter((s) =>
+    rows.some((r) => r.source === s),
+  );
+  if (publishers.length)
+    checks.push(
+      directPublishers(publishers).then(({ failed, completed }) => {
+        if (failed.length && !completed.length)
+          throw Error("Publisher unavailable");
+      }),
+    );
   const outcomes = await Promise.allSettled(checks);
   if (outcomes.some((o) => o.status === "rejected"))
     throw Error("Free source unavailable");
