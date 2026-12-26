@@ -1,0 +1,463 @@
+/* Sign-in and topic selection share a single focus area. */
+.shell.entryFlow {
+  display: block;
+  min-height: 100svh;
+}
+.shell.entryFlow .entryNav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px clamp(18px, 4vw, 70px);
+}
+.shell.entryFlow .entryNav .word {
+  font:
+    950 clamp(32px, 3.4vw, 51px)/1 Geist,
+    Arial,
+    sans-serif;
+  letter-spacing: -0.068em;
+  transform: rotate(-2deg);
+  margin: 0;
+  color: inherit;
+}
+.shell.entryFlow .entryNav button {
+  background: transparent;
+  color: inherit;
+  border: none;
+  font: var(--display-weight) 20px/1 var(--display);
+  text-transform: var(--case);
+  padding: 0;
+}
+.shell.entryFlow[data-skin="Carbon"] .entryNav {
+  color: #fffdf4;
+}
+.shell.entryFlow.standalone main {
+  padding: clamp(22px, 6vh, 90px) 18px 38px;
+  display: block;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+.shell.entryFlow .entryStage {
+  isolation: isolate;
+  width: min(100%, 460px);
+  position: relative;
+  margin: auto;
+}
+.shell .entryStage:has(.welcome) {
+  width: min(100%, 600px);
+}
+.shell.entryFlow .entryStage .space {
+  border: 0;
+  margin: 0 auto;
+  max-width: none;
+  width: 100%;
+  padding: clamp(24px, 3vw, 40px);
+  border-radius: 15px;
+  box-shadow: 0 5px 0 #211f1712;
+  display: grid;
+  gap: 15px;
+  position: relative;
+}
+.entryArt {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+.shell .entryStage .miniPeek {
+  position: absolute;
+  width: clamp(202px, 26vw, 375px);
+  right: 100%;
+  top: 17%;
+  bottom: auto;
+  transform: none;
+}
+.shell .entryStage .miniPeek img {
+  object-position: right center;
+}
+.shell .entryStage .space h1,
+.shell .entryStage .welcome .welcomeStep h1 {
+  font: var(--display-weight) clamp(38px, 4.5vw, 56px)/0.98 var(--display);
+  text-transform: var(--case);
+  letter-spacing: var(--tracking);
+  margin: 0;
+}
+.shell .entryStage .space p {
+  font-size: 16px;
+  font-weight: 440;
+  line-height: 1.48;
+  color: #514d49;
+  letter-spacing: -0.01em;
+  margin: 0 0 4px;
+}
+.shell .entryStage .space label {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  margin: 0;
+  line-height: 1.4;
+}
+.shell .entryStage .space label:has([type="checkbox"]) {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  font-size: 14px;
+  line-height: 1.4;
+  font-weight: 520;
+}
+.shell .entryStage input[type="checkbox"] {
+  width: 19px;
+  height: 19px;
+  margin: 0;
+}
+.shell .entryStage .space input:not([type="checkbox"]),
+.shell .editPrefs input {
+  width: 100%;
+  font: inherit;
+  font-weight: 420;
+  font-size: 16px;
+  margin: 6px 0 0;
+  border: 1px solid #17171738;
+  background: white;
+  min-height: 48px;
+  padding: 10px 13px;
+  border-radius: 8px;
+}
+.shell .entryStage .space input:focus-visible,
+.shell .editPrefs input:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+.shell .entryStage .login a,
+.shell .entryStage .login button:not(.primary) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  font:
+    550 15px/1.3 Geist,
+    Arial,
+    sans-serif;
+  text-transform: none;
+  background: none;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  height: 32px;
+  padding: 0;
+}
+.shell .entryStage .login a:not(.authSwitch) {
+  font-size: 14px;
+  color: var(--muted);
+  margin-top: -8px;
+}
+.shell .entryStage .space .primary,
+.shell .editPrefs button.primary {
+  background: var(--active);
+  color: var(--selected);
+  border: none;
+  min-height: 48px;
+  border-radius: 8px;
+  font: var(--display-weight) 22px/1 var(--display);
+  text-transform: var(--case);
+  letter-spacing: var(--tracking);
+}
+.shell .entryStage .welcomeStep {
+  display: grid;
+  gap: 15px;
+  min-height: 0;
+  margin: 0;
+}
+.shell .entryStage .welcome .picks {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 4px 0;
+}
+.shell .entryStage .welcome .picks button {
+  height: auto;
+  min-height: 42px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  gap: 5px;
+  border: 1px solid var(--surface-rule);
+  border-radius: 9px;
+  font:
+    600 15px/1.25 Geist,
+    Arial,
+    sans-serif;
+  text-transform: none;
+  letter-spacing: -0.01em;
+  padding: 9px 13px;
+}
+.shell .entryStage .welcome .picks button[aria-pressed="true"],
+.shell .gain button[aria-pressed="true"] {
+  color: var(--selected);
+  background: var(--active);
+}
+.shell .entryStage .welcome .row {
+  margin-top: 8px;
+}
+.shell .entryStage .welcomeHead {
+  margin: 0;
+  min-height: 34px;
+}
+.shell .entryStage .welcomeHead b {
+  font:
+    550 14px/1.3 Geist,
+    Arial,
+    sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.shell .entryStage .welcomeHead button {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.shell .entryStage .space p.problem {
+  color: #8d2548;
+  font-size: 14px;
+}
+@media (max-width: 940px) {
+  .shell.entryFlow.standalone main {
+    padding-top: 34px;
+  }
+  .shell .entryStage .miniPeek {
+    right: calc(100% - 165px);
+    top: -113.75px;
+    transform: rotate(90deg);
+    width: 130px;
+  }
+  .entryArt {
+    overflow: visible;
+  }
+  .shell.entryFlow .entryNav {
+    padding-bottom: 48px;
+  }
+}
+@media (max-width: 600px) {
+  .shell.entryFlow.standalone main {
+    padding: 28px 10px 25px;
+  }
+  .shell.entryFlow .entryStage .space {
+    padding: 24px 19px;
+    gap: 14px;
+  }
+  .shell .entryStage .welcome .picks button {
+    font-size: 14px;
+    padding: 8px 10px;
+  }
+  .shell.entryFlow .entryNav {
+    padding-bottom: 41px;
+  }
+  .shell .entryStage .miniPeek {
+    top: -105px;
+    right: calc(100% - 138px);
+    width: 120px;
+  }
+  .shell .entryStage .space p {
+    font-size: 15px;
+  }
+}
+.shell .editPrefs {
+  margin: auto;
+  position: fixed;
+  inset: 0;
+  width: min(430px, calc(100% - 28px));
+  border-radius: 16px;
+  max-width: none;
+  max-height: 90dvh;
+  overflow: auto;
+  background: var(--paper);
+  color: var(--ink);
+  border: none;
+  padding: 24px;
+}
+.shell .editPrefs .row {
+  justify-content: space-between;
+}
+.shell .editPrefs h2 {
+  font: var(--display-weight) 32px/1 var(--display);
+  text-transform: var(--case);
+}
+.shell .editPrefs .row button {
+  border: none;
+  padding: 0 7px;
+}
+.shell .editPrefs p,
+.shell .editPrefs small {
+  line-height: 1.45;
+  margin: 12px 0;
+}
+.shell .editPrefs label {
+  display: block;
+  margin: 18px 0 0;
+  font-size: 15px;
+  font-weight: 620;
+}
+.shell .editPrefs button.primary {
+  width: 100%;
+}
+.quietGraph {
+  padding: 22px 0;
+}
+.quietGraph p {
+  max-width: 50ch;
+  margin-bottom: 16px;
+  line-height: 1.5;
+}
+.shell .userInitial {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  text-transform: uppercase;
+  letter-spacing: 0;
+  background: #1a1718;
+  color: #fff1a1;
+  border-radius: 50%;
+  font:
+    400 21px/1 Lilita,
+    sans-serif;
+  transform: rotate(-6deg);
+}
+.shell .ownerLine {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+  letter-spacing: -0.025em;
+  font-weight: 640;
+}
+.branchTease {
+  margin-top: 8px;
+}
+.shell .railPanel .mixNote .branchTease > button {
+  width: 100%;
+  height: auto;
+  min-height: 38px;
+  margin: 0;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  text-transform: none;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--surface-rule);
+  font-size: 14px;
+  padding: 7px 1px;
+  overflow-wrap: anywhere;
+}
+.branchTease b {
+  border-radius: 6px;
+  min-width: 24px;
+  text-align: center;
+  color: #171717;
+  background: var(--paper);
+  font-size: 13px;
+}
+.shell .railPanel .mixNote button {
+  display: flex;
+  align-items: center;
+  margin-top: 6px;
+  text-decoration: none;
+  height: 34px;
+}
+.shell .railPanel .mixNote button:hover {
+  text-decoration: underline;
+}
+.shell .stream .memory .gain {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  background: #1917180b;
+  padding: 4px;
+  border-radius: 10px;
+}
+.shell .stream .memory .gain button {
+  border: 0;
+  flex: 1;
+  min-height: 40px;
+  color: var(--ink);
+  background: transparent;
+  font-size: 14px;
+}
+.shell .stream .memory .gain button[aria-pressed="true"] {
+  color: var(--selected);
+  background: var(--active);
+}
+.shell .stream .memory .gain button svg {
+  width: 15px;
+}
+.shell .stream .post a:not(:hover) .bodyCopy,
+.shell .stream .post a:not(:hover) .headline {
+  text-decoration: none;
+}
+.shell .stream .post .by b {
+  font-size: 16px;
+}
+.shell .stream .post .bodyCopy,
+.shell .stream .post a > p {
+  line-height: 1.48;
+  font-weight: 435;
+  letter-spacing: -0.012em;
+}
+.shell .stream .post .headline {
+  font-size: calc(var(--reader-size) * var(--textScale) * 1.33);
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+  font-weight: 690;
+}
+@media (max-width: 740px) {
+  .shell .stream .memory .gain button {
+    padding-inline: 4px;
+    font-size: 13px;
+  }
+  .shell .stream .memory .gain button svg {
+    display: none;
+  }
+}
+
+.shell .entryStage .login :is(a, button) {
+  margin: 0;
+}
+.shell .entryStage .login button.primary {
+  margin-top: 5px;
+}
+.shell .entryStage .login a.authSwitch {
+  margin-top: 3px;
+}
+.shell .entryStage .login a:last-child {
+  margin-top: -6px;
+}
+.shell .entryStage .space.login .authSwitch {
+  font-weight: 640;
+}
+.shell .stream .post > a:has(h3):hover,
+.shell .stream .post > a:hover .bodyCopy {
+  text-decoration: none;
+}
+.shell .stream .post > a:hover h3 svg {
+  color: var(--ink);
+  transform: translate(1px, -1px);
+}
+.shell .stream .post > a:focus-visible {
+  display: block;
+}
+.shell .signalsBody details {
+  font:
+    450 14px/1.45 Geist,
+    Arial,
+    sans-serif;
+}
+.shell .signalsBody details summary {
+  cursor: pointer;
+  font-weight: 570;
+}
+.shell .signalsBody details p {
+  margin-top: 6px;
+  color: var(--muted);
+}

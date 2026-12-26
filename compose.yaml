@@ -1,0 +1,87 @@
+name: unfeed
+x-db: &db
+  PGHOST: postgres
+  PGDATABASE: unfeed
+x-service: &app
+  build: .
+  environment: *db
+  depends_on:
+    postgres:
+      condition: service_healthy
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: unfeed
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+      POSTGRES_DB: unfeed
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD","pg_isready","-U","unfeed","-d","unfeed"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+  migrate:
+    <<: *app
+    environment:
+      <<: *db
+      PGUSER: unfeed
+      PGPASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+      WEB_DB_PASSWORD: ${WEB_DB_PASSWORD:?Set WEB_DB_PASSWORD}
+      WORKER_DB_PASSWORD: ${WORKER_DB_PASSWORD:?Set WORKER_DB_PASSWORD}
+    command: ["sh","-c","npm run setup && npm run embed && node --import tsx scripts/runtime-roles.ts"]
+  web:
+    <<: *app
+    environment:
+      <<: *db
+      PGUSER: unfeed_web
+      PGPASSWORD: ${WEB_DB_PASSWORD:?Set WEB_DB_PASSWORD}
+      APP_ORIGIN: ${APP_ORIGIN:-}
+      CLERK_ISSUER: ${CLERK_ISSUER:-}
+      CLERK_CLIENT_ID: ${CLERK_CLIENT_ID:-}
+      CLERK_CLIENT_SECRET: ${CLERK_CLIENT_SECRET:-}
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    ports: ["127.0.0.1:3000:3000"]
+  worker: &worker
+    <<: *app
+    profiles: ["manual"]
+    command: ["npm","run","refresh"]
+    environment:
+      <<: *db
+      PGUSER: unfeed_worker
+      PGPASSWORD: ${WORKER_DB_PASSWORD:?Set WORKER_DB_PASSWORD}
+      UNFEED_DEMAND_VIEW: "1"
+      MINDCASE_API_KEY: ${MINDCASE_API_KEY:-}
+      UNFEED_DAILY_MICROS: ${UNFEED_DAILY_MICROS:-0}
+      UNFEED_TOPICS: ${UNFEED_TOPICS:-}
+      UNFEED_SOURCES: ${UNFEED_SOURCES:-all}
+      UNFEED_ROWS_PER_SOURCE: ${UNFEED_ROWS_PER_SOURCE:-}
+      UNFEED_REUSE_HOURS: ${UNFEED_REUSE_HOURS:-24}
+      UNFEED_SOURCE_LIMITS: ${UNFEED_SOURCE_LIMITS:-}
+  sync:
+    <<: *worker
+    profiles: ["sync"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    command: ["sh", "scripts/sync.sh"]
+    restart: unless-stopped
+  proxy:
+    image: caddy:2-alpine
+    profiles: ["public"]
+    restart: unless-stopped
+    depends_on: [web]
+    ports: ["80:80","443:443"]
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+volumes:
+  pgdata:
+  certificates:

@@ -1,0 +1,409 @@
+/* The public reading pages share the homepage's paper, type and inline illustrations. */
+.front .quickAnswers {
+  display: grid;
+  grid-template-columns: 39% minmax(0, 1fr);
+  gap: 6%;
+  padding-block: clamp(60px, 8vw, 120px);
+  border-top: 2px solid var(--ink);
+}
+.front .quickAnswers h2 {
+  font-size: clamp(48px, 6.4vw, 98px);
+  max-width: 5.6em;
+  margin: 0 0 0.4em;
+  text-wrap: balance;
+}
+.front .quickAnswers details {
+  color: var(--ink);
+  font-size: clamp(16px, 1.26vw, 19px);
+  border-bottom: 1.5px solid #19161d70;
+  padding: 0 0 1.18em;
+  margin: 0 0 1.18em;
+}
+.front .quickAnswers summary {
+  width: 100%;
+  color: inherit;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  list-style: none;
+  font-weight: 690;
+  letter-spacing: -0.04em;
+  line-height: 1.22;
+  gap: 1em;
+  font-size: clamp(19px, 1.75vw, 27px);
+  min-height: 44px;
+}
+.front .quickAnswers summary::-webkit-details-marker {
+  display: none;
+}
+.front .quickAnswers summary:hover {
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.front .quickAnswers summary svg {
+  flex-shrink: 0;
+  height: 1.18em;
+  width: 1.18em;
+  stroke-width: 2.4;
+}
+.front .quickAnswers [open] summary svg {
+  transform: rotate(45deg);
+}
+.front .quickAnswers p {
+  color: inherit;
+  margin: 0.55em 1em 0 0;
+  line-height: 1.58;
+  font-weight: 455;
+  max-width: 55ch;
+  letter-spacing: -0.014em;
+}
+.front .quickAnswers .lightLink {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  min-height: 44px;
+}
+.front .quickAnswers details .lightLink {
+  margin-top: 0.55em;
+  font-size: 0.92em;
+}
+html:has(.guideBook),
+body:has(.guideBook) {
+  background: #ffef90;
+}
+.guideBook {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  --ink: #19161d;
+  --paper: #fffdf3;
+  color: var(--ink);
+  background: #ffef90;
+  min-height: 100svh;
+  padding: 0 max(6vw, calc((100% - 1150px) / 2)) 4rem;
+  font-size: clamp(16px, 1.3vw, 19px);
+  line-height: 1.55;
+  letter-spacing: -0.018em;
+}
+.guideBook > article {
+  display: block;
+  overflow: visible;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+.guideBook article a::after {
+  content: none;
+}
+.guideBook p {
+  color: #40393b;
+}
+.guideBook :focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 5px;
+}
+.guideBook :is(h1, h2) {
+  font:
+    400 clamp(30px, 3vw, 44px)/1.03 Lilita,
+    Impact,
+    sans-serif;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+.guideBook h1 {
+  font-size: clamp(55px, 6.7vw, 98px);
+  line-height: 0.97;
+  letter-spacing: -0.037em;
+  text-wrap: balance;
+}
+.bookTop,
+.guideBook footer {
+  display: flex;
+  align-items: center;
+  gap: clamp(18px, 3vw, 40px);
+  font-weight: 675;
+  flex-wrap: wrap;
+  padding-block: clamp(18px, 2.8vw, 42px);
+}
+.guideBook :is(nav, footer) a,
+.guideBook .bookAction {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 6px;
+}
+.guideBook :is(nav, footer) a:hover,
+.guideBook .guideList a:hover h2 {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+.guideBook .bookMark {
+  font-size: clamp(32px, 3.45vw, 54px);
+  line-height: 1;
+  font-weight: 950;
+  letter-spacing: -0.073em;
+  transform: rotate(-3deg);
+  margin-right: auto;
+}
+.guideBook .bookMark span {
+  font-size: 0.57em;
+  align-self: flex-start;
+  transform: rotate(11deg);
+}
+.guideBook :is(nav, footer) svg,
+.guideBook .bookAction svg {
+  width: 1.26em;
+  height: 1.26em;
+  stroke-width: 2.5;
+}
+.guideBook .bookLead {
+  padding: clamp(32px, 4.4vw, 76px) 0 clamp(48px, 5.4vw, 88px);
+}
+.guideBook .bookLead p {
+  font-size: clamp(18px, 1.76vw, 25px);
+  line-height: 1.43;
+  max-width: 53ch;
+  margin: 1em 0 0;
+  font-weight: 490;
+  text-wrap: pretty;
+}
+.guideBook .illustrated {
+  display: grid;
+  grid-template-columns: 1fr 32%;
+  align-items: center;
+  gap: 6%;
+}
+.guideBook .bookArt {
+  display: block;
+  fill: none;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  stroke: var(--ink);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.guideBook .illustrated .bookArt {
+  transform: rotate(5deg);
+}
+.guideBook .guideList a {
+  display: grid;
+  align-items: center;
+  gap: 5%;
+  grid-template-columns: 17% 1fr 7%;
+  padding: clamp(26px, 3.55vw, 58px) 0;
+  border-top: 2px solid currentColor;
+}
+.guideList p {
+  margin: 0.6em 0 0;
+  max-width: 62ch;
+}
+.guideBook .guideList a > svg:last-child {
+  height: auto;
+  width: 100%;
+  stroke-width: 2.3;
+}
+.guideBook .lesson {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 37%);
+  align-items: start;
+  gap: 8%;
+  padding: clamp(38px, 5.3vw, 80px) 0 clamp(56px, 7vw, 114px);
+  border-top: 2px solid var(--ink);
+}
+.lesson section + section {
+  margin-top: 2.1em;
+}
+.lesson section p,
+.lesson aside p {
+  margin-top: 0.8em;
+  line-height: 1.65;
+}
+.guideBook .lesson h2 {
+  font-size: clamp(28px, 2.6vw, 39px);
+  line-height: 1.1;
+}
+.lesson section h2 {
+  display: flex;
+  gap: 0.44em;
+  align-items: baseline;
+}
+.lesson section h2 span {
+  background: var(--ink);
+  color: #ffef90;
+  border-radius: 50%;
+  font-size: 0.72em;
+  transform: rotate(-7deg);
+  line-height: 1.42;
+  min-width: 1.42em;
+  text-align: center;
+}
+.guideBook .lesson aside {
+  display: block;
+  color: inherit;
+  margin: 0;
+  min-width: 0;
+  background: var(--paper);
+  border-radius: 20px;
+  padding: clamp(22px, 2.4vw, 38px);
+  border: 2px solid var(--ink);
+  box-shadow: 0 6px var(--ink);
+  font-size: 0.97em;
+}
+.guideBook .bookAction {
+  margin-top: 1.35em;
+  display: inline-flex;
+  font-weight: 680;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 0.72em 1.15em;
+  border-radius: 2em;
+}
+.guideBook .bookAction:hover {
+  box-shadow: 0 4px #ff78af;
+}
+.timeDemo {
+  margin-top: 1.3em;
+  border-top: 1px solid #19161d50;
+  padding-top: 1em;
+}
+.timeDemo label {
+  font-size: 1em;
+  display: flex;
+  justify-content: space-between;
+  color: inherit;
+}
+.timeDemo input {
+  width: 100%;
+  height: 39px;
+  accent-color: var(--ink);
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  cursor: ew-resize;
+}
+.timeDemo div {
+  border: 1.5px solid var(--ink);
+  border-radius: 20px;
+  overflow: hidden;
+}
+.timeDemo i {
+  background: #ff78af;
+  height: 18px;
+  display: block;
+  border-right: 1px solid var(--ink);
+}
+.timeDemo output {
+  font-size: 0.88em;
+  font-weight: 600;
+  display: block;
+  margin-top: 0.5em;
+}
+.guideBook footer {
+  border-top: 2px solid currentColor;
+}
+.guideBook footer a:first-child {
+  margin-right: auto;
+}
+@media (max-width: 800px) {
+  .front .quickAnswers,
+  .guideBook .lesson {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 34px;
+  }
+  .front .quickAnswers h2 {
+    max-width: none;
+    margin-bottom: 10px;
+  }
+  .guideBook .illustrated {
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: start;
+    gap: 26px;
+  }
+  .guideBook .illustrated .bookArt {
+    max-width: 174px;
+    transform: none;
+  }
+  .guideBook .guideList a {
+    grid-template-columns: 1fr 36px;
+    gap: 18px;
+  }
+  .guideBook .guideList a .bookArt {
+    max-width: 138px;
+  }
+  .guideBook .guideList a div {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  .guideBook h1 {
+    font-size: clamp(44px, 10vw, 62px);
+  }
+  .guideBook footer,
+  .bookTop {
+    gap: 13px;
+    font-size: 14px;
+  }
+  .guideBook .bookMark {
+    font-size: 29px;
+    gap: 1px;
+  }
+}
+@media (max-width: 390px) {
+  .guideBook :is(nav, footer) a svg {
+    display: none;
+  }
+  .guideBook .bookMark span {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .guideList svg {
+    transition: transform 0.18s ease;
+  }
+  .guideList a:hover .bookArt {
+    transform: rotate(-5deg) scale(1.05);
+  }
+  .guideList a:hover > svg:last-child {
+    transform: translate(3px, -3px);
+  }
+}
+
+@media (max-width: 360px) {
+  .guideBook .bookTop {
+    gap: 8px;
+    font-size: 13px;
+  }
+  .guideBook .bookMark {
+    font-size: 24px;
+  }
+}
+.shell .feedInfo .learnFeed {
+  display: flex;
+  gap: 6px 20px;
+  flex-wrap: wrap;
+  padding-block: 6px;
+}
+.shell .feedInfo .learnFeed a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+  font-weight: 600;
+}
+
+.shell .market .marketList > .remixGuide {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.92em;
+  min-height: 44px;
+  margin: 1em 0;
+}

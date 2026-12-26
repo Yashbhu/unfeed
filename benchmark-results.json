@@ -1,0 +1,1708 @@
+{
+  "fingerprint": {
+    "total": 78,
+    "ids": "fd5f3fadbea7be2d777990c0321f55cf",
+    "body": "2dfae73284b68a515ac8aa87e03b36a6",
+    "indexed": 78
+  },
+  "modelId": "Xenova/all-MiniLM-L6-v2@751bff37182d3f1213fa05d7196b954e230abad9:q8-mean-256:v1",
+  "at": "2026-12-26T00:00:00Z",
+  "startupMs": 214.529,
+  "summary": [
+    {
+      "mode": "baseline",
+      "ndcg5": 0.387,
+      "precision5": 0.2,
+      "recall5": 0.317,
+      "queriesWithHit": 5,
+      "emptyCorrect": 2,
+      "sources": 0.833,
+      "p50ms": 2.247,
+      "p95ms": 3.538,
+      "cachedP50ms": 1.723,
+      "cachedP95ms": 2.973
+    },
+    {
+      "mode": "hybrid",
+      "ndcg5": 0.899,
+      "precision5": 0.467,
+      "recall5": 0.792,
+      "queriesWithHit": 12,
+      "emptyCorrect": 2,
+      "sources": 1.5,
+      "p50ms": 6.449,
+      "p95ms": 9.03,
+      "cachedP50ms": 4.531,
+      "cachedP95ms": 6.589
+    }
+  ],
+  "cases": [
+    {
+      "query": "open source",
+      "positives": 17,
+      "baseline": {
+        "top": [
+          45,
+          77,
+          42,
+          46,
+          25
+        ],
+        "hits": 4,
+        "precision": 0.8,
+        "recall": 0.235,
+        "ndcg": 0.854,
+        "sources": 3
+      },
+      "hybrid": {
+        "top": [
+          42,
+          45,
+          61,
+          56,
+          35
+        ],
+        "hits": 4,
+        "precision": 0.8,
+        "recall": 0.235,
+        "ndcg": 0.869,
+        "sources": 2
+      }
+    },
+    {
+      "query": "Claude",
+      "positives": 7,
+      "baseline": {
+        "top": [
+          14,
+          42,
+          10,
+          7,
+          13
+        ],
+        "hits": 4,
+        "precision": 0.8,
+        "recall": 0.571,
+        "ndcg": 0.786,
+        "sources": 2
+      },
+      "hybrid": {
+        "top": [
+          42,
+          13,
+          7,
+          10,
+          14
+        ],
+        "hits": 4,
+        "precision": 0.8,
+        "recall": 0.571,
+        "ndcg": 0.661,
+        "sources": 2
+      }
+    },
+    {
+      "query": "indie game marketing",
+      "positives": 1,
+      "baseline": {
+        "top": [
+          63
+        ],
+        "hits": 1,
+        "precision": 0.2,
+        "recall": 1,
+        "ndcg": 1,
+        "sources": 1
+      },
+      "hybrid": {
+        "top": [
+          63,
+          73,
+          76
+        ],
+        "hits": 1,
+        "precision": 0.2,
+        "recall": 1,
+        "ndcg": 1,
+        "sources": 1
+      }
+    },
+    {
+      "query": "artificial intelligence researchers",
+      "positives": 11,
+      "baseline": {
+        "top": [],
+        "hits": 0,
+        "precision": 0,
+        "recall": 0,
+        "ndcg": 0,
+        "sources": 0
+      },
+      "hybrid": {
+        "top": [
+          40,
+          51,
+          55,
+          20,
+          64
+        ],
+        "hits": 4,
+        "precision": 0.8,
+        "recall": 0.364,
+        "ndcg": 0.786,
+        "sources": 3
+      }
+    },
+    {
+      "query": "video games copied by a streamer",
+      "positives": 3,
+      "baseline": {
+        "top": [],
+        "hits": 0,
+        "precision": 0,
+        "recall": 0,
+        "ndcg": 0,
+        "sources": 0
+      },
+      "hybrid": {
+        "top": [
+          15,
+          17,
+          16
+        ],
+        "hits": 3,
+        "precision": 0.6,
+        "recall": 1,
+        "ndcg": 1,
+        "sources": 1
+      }
+    },
+    {
+      "query": "free software contributions",
+      "positives": 2,
+      "baseline": {
+        "top": [],
+        "hits": 0,
+        "precision": 0,
+        "recall": 0,
+        "ndcg": 0,
+        "sources": 0
+      },
+      "hybrid": {
+        "top": [
+          58,
+          70,
+          61,
+          54
+        ],
+        "hits": 2,
+        "precision": 0.4,
+        "recall": 1,
+        "ndcg": 1,
+        "sources": 1
+      }
+    },
+    {
+      "query": "gaming awards and year-end recommendations",
+      "positives": 3,
+      "baseline": {
+        "top": [],
+        "hits": 0,
+        "precision": 0,
+        "recall": 0,
+        "ndcg": 0,
+        "sources": 0
+      },
+      "hybrid": {
+        "top": [
+          75,
+          73,
+          60
+        ],
+        "hits": 3,
+        "precision": 0.6,
+        "recall": 1,
+        "ndcg": 1,
+        "sources": 1
+      }
+    },
+    {
+      "query": "stock trading bots",
+      "positives": 2,
+      "baseline": {
+        "top": [],
+        "hits": 0,
+        "precision": 0,
+        "recall": 0,
+        "ndcg": 0,
+        "sources": 0
+      },
+      "hybrid": {
+        "top": [
+          43,
+          52
+        ],
+        "hits": 2,
+        "precision": 0.4,
+        "recall": 1,
+        "ndcg": 1,
+        "sources": 1
+      }
+    },
+    {
+      "query": "open weight models",
+      "positives": 3,
+      "baseline": {
+        "top": [
+          13
+        ],
+        "hits": 0,
+        "precision": 0,
+        "recall": 0,
+        "ndcg": 0,
+        "sources": 1
+      },
+      "hybrid": {
+        "top": [
+          74,
+          13
+        ],
+        "hits": 1,
+        "precision": 0.2,
+        "recall": 0.333,
+        "ndcg": 0.469,
+        "sources": 2
+      }
+    },
+    {
+      "query": "machine learning energy consumption",
+      "positives": 1,
+      "baseline": {
+        "top": [],
+        "hits": 0,
+        "precision": 0,
+        "recall": 0,
+        "ndcg": 0,
+        "sources": 0
+      },
+      "hybrid": {
+        "top": [
+          11
+        ],
+        "hits": 1,
+        "precision": 0.2,
+        "recall": 1,
+        "ndcg": 1,
+        "sources": 1
+      }
+    },
+    {
+      "query": "finger parkour",
+      "positives": 2,
+      "baseline": {
+        "top": [
+          66,
+          4
+        ],
+        "hits": 2,
+        "precision": 0.4,
+        "recall": 1,
+        "ndcg": 1,
+        "sources": 2
+      },
+      "hybrid": {
+        "top": [
+          66,
+          4
+        ],
+        "hits": 2,
+        "precision": 0.4,
+        "recall": 1,
+        "ndcg": 1,
+        "sources": 2
+      }
+    },
+    {
+      "query": "cat puzzle game",
+      "positives": 1,
+      "baseline": {
+        "top": [
+          19
+        ],
+        "hits": 1,
+        "precision": 0.2,
+        "recall": 1,
+        "ndcg": 1,
+        "sources": 1
+      },
+      "hybrid": {
+        "top": [
+          19
+        ],
+        "hits": 1,
+        "precision": 0.2,
+        "recall": 1,
+        "ndcg": 1,
+        "sources": 1
+      }
+    },
+    {
+      "query": "street photography in Tokyo",
+      "positives": 0,
+      "baseline": {
+        "top": [],
+        "hits": 0,
+        "precision": 0,
+        "recall": null,
+        "ndcg": null,
+        "sources": 0
+      },
+      "hybrid": {
+        "top": [],
+        "hits": 0,
+        "precision": 0,
+        "recall": null,
+        "ndcg": null,
+        "sources": 0
+      }
+    },
+    {
+      "query": "crochet patterns",
+      "positives": 0,
+      "baseline": {
+        "top": [],
+        "hits": 0,
+        "precision": 0,
+        "recall": null,
+        "ndcg": null,
+        "sources": 0
+      },
+      "hybrid": {
+        "top": [],
+        "hits": 0,
+        "precision": 0,
+        "recall": null,
+        "ndcg": null,
+        "sources": 0
+      }
+    }
+  ],
+  "feedback": [
+    {
+      "mode": "baseline",
+      "trials": 50,
+      "hit5": 36,
+      "crossSourceHit5": 28,
+      "rows": [
+        {
+          "query": "open source",
+          "seed": 10,
+          "top": [
+            45,
+            68,
+            21,
+            44,
+            75
+          ],
+          "hits": 1,
+          "crossSource": true
+        },
+        {
+          "query": "open source",
+          "seed": 23,
+          "top": [
+            45,
+            68,
+            44,
+            75,
+            21
+          ],
+          "hits": 1,
+          "crossSource": true
+        },
+        {
+          "query": "open source",
+          "seed": 25,
+          "top": [
+            45,
+            68,
+            44,
+            75,
+            21
+          ],
+          "hits": 1,
+          "crossSource": true
+        },
+        {
+          "query": "open source",
+          "seed": 36,
+          "top": [
+            77,
+            44,
+            75,
+            21,
+            32
+          ],
+          "hits": 1,
+          "crossSource": true
+        },
+        {
+          "query": "open source",
+          "seed": 41,
+          "top": [
+            45,
+            68,
+            75,
+            21,
+            48
+          ],
+          "hits": 2,
+          "crossSource": false
+        },
+        {
+          "query": "open source",
+          "seed": 42,
+          "top": [
+            68,
+            32,
+            75,
+            21,
+            44
+          ],
+          "hits": 0,
+          "crossSource": false
+        },
+        {
+          "query": "open source",
+          "seed": 45,
+          "top": [
+            68,
+            48,
+            75,
+            21,
+            41
+          ],
+          "hits": 2,
+          "crossSource": false
+        },
+        {
+          "query": "open source",
+          "seed": 48,
+          "top": [
+            45,
+            68,
+            75,
+            21,
+            41
+          ],
+          "hits": 2,
+          "crossSource": false
+        },
+        {
+          "query": "open source",
+          "seed": 50,
+          "top": [
+            77,
+            36,
+            75,
+            21,
+            44
+          ],
+          "hits": 2,
+          "crossSource": true
+        },
+        {
+          "query": "open source",
+          "seed": 54,
+          "top": [
+            45,
+            68,
+            48,
+            75,
+            21
+          ],
+          "hits": 2,
+          "crossSource": true
+        },
+        {
+          "query": "open source",
+          "seed": 56,
+          "top": [
+            45,
+            68,
+            48,
+            75,
+            21
+          ],
+          "hits": 2,
+          "crossSource": true
+        },
+        {
+          "query": "open source",
+          "seed": 58,
+          "top": [
+            45,
+            68,
+            48,
+            75,
+            21
+          ],
+          "hits": 2,
+          "crossSource": true
+        },
+        {
+          "query": "open source",
+          "seed": 59,
+          "top": [
+            45,
+            68,
+            48,
+            75,
+            21
+          ],
+          "hits": 2,
+          "crossSource": true
+        },
+        {
+          "query": "open source",
+          "seed": 61,
+          "top": [
+            45,
+            68,
+            48,
+            75,
+            21
+          ],
+          "hits": 2,
+          "crossSource": true
+        },
+        {
+          "query": "open source",
+          "seed": 70,
+          "top": [
+            45,
+            68,
+            48,
+            75,
+            21
+          ],
+          "hits": 2,
+          "crossSource": true
+        },
+        {
+          "query": "open source",
+          "seed": 74,
+          "top": [
+            77,
+            44,
+            36,
+            75,
+            21
+          ],
+          "hits": 2,
+          "crossSource": true
+        },
+        {
+          "query": "open source",
+          "seed": 77,
+          "top": [
+            44,
+            36,
+            75,
+            21,
+            68
+          ],
+          "hits": 1,
+          "crossSource": true
+        },
+        {
+          "query": "Claude",
+          "seed": 7,
+          "top": [
+            45,
+            68,
+            21,
+            44,
+            75
+          ],
+          "hits": 1,
+          "crossSource": true
+        },
+        {
+          "query": "Claude",
+          "seed": 10,
+          "top": [
+            45,
+            68,
+            21,
+            44,
+            75
+          ],
+          "hits": 1,
+          "crossSource": true
+        },
+        {
+          "query": "Claude",
+          "seed": 13,
+          "top": [
+            68,
+            45,
+            44,
+            75,
+            21
+          ],
+          "hits": 1,
+          "crossSource": true
+        },
+        {
+          "query": "Claude",
+          "seed": 14,
+          "top": [
+            45,
+            68,
+            44,
+            75,
+            21
+          ],
+          "hits": 1,
+          "crossSource": true
+        },
+        {
+          "query": "Claude",
+          "seed": 20,
+          "top": [
+            45,
+            68,
+            44,
+            75,
+            36
+          ],
+          "hits": 1,
+          "crossSource": true
+        },
+        {
+          "query": "Claude",
+          "seed": 41,
+          "top": [
+            45,
+            68,
+            75,
+            21,
+            48
+          ],
+          "hits": 1,
+          "crossSource": true
+        },
+        {
+          "query": "Claude",
+          "seed": 68,
+          "top": [
+            45,
+            44,
+            75,
+            21,
+            77
+          ],
+          "hits": 0,
+          "crossSource": false
+        },
+        {
+          "query": "artificial intelligence researchers",
+          "seed": 7,
+          "top": [
+            45,
+            68,
+            21,
+            44,
+            75
+          ],
+          "hits": 1,
+          "crossSource": true
+        },
+        {
+          "query": "artificial intelligence researchers",
+          "seed": 11,
+          "top": [
+            45,
+            68,
+            44,
+            75,
+            21
+          ],
+          "hits": 1,
+          "crossSource": true
+        },
+        {
+          "query": "artificial intelligence researchers",
+          "seed": 20,
+          "top": [
+            45,
+            68,
+            44,
+            75,
+            36
+          ],
+          "hits": 1,
+          "crossSource": true
+        },
+        {
+          "query": "artificial intelligence researchers",
+          "seed": 40,
+          "top": [
+            77,
+            36,
+            75,
+            21,
+            44
+          ],
+          "hits": 1,
+          "crossSource": false
+        },
+        {
+          "query": "artificial intelligence researchers",
+          "seed": 44,
+          "top": [
+            77,
+            36,
+            75,
+            21,
+            39
+          ],
+          "hits": 0,
+          "crossSource": false
+        },
+        {
+          "query": "artificial intelligence researchers",
+          "seed": 55,
+          "top": [
+            45,
+            68,
+            44,
+            75,
+            21
+          ],
+          "hits": 1,
+          "crossSource": true
+        },
+        {
+          "query": "artificial intelligence researchers",
+          "seed": 57,
+          "top": [
+            45,
+            68,
+            44,
+            75,
+            21
+          ],
+          "hits": 1,
+          "crossSource": true
+        },
+        {
+          "query": "artificial intelligence researchers",
+          "seed": 64,
+          "top": [
+            45,
+            68,
+            44,
+            75,
+            21
+          ],
+          "hits": 1,
+          "crossSource": true
+        },
+        {
+          "query": "artificial intelligence researchers",
+          "seed": 65,
+          "top": [
+            40,
+            77,
+            36,
+            20,
+            75
+          ],
+          "hits": 2,
+          "crossSource": true
+        },
+        {
+          "query": "artificial intelligence researchers",
+          "seed": 67,
+          "top": [
+            45,
+            68,
+            44,
+            75,
+            21
+          ],
+          "hits": 1,
+          "crossSource": true
+        },
+        {
+          "query": "artificial intelligence researchers",
+          "seed": 71,
+          "top": [
+            45,
+            68,
+            44,
+            75,
+            21
+          ],
+          "hits": 1,
+          "crossSource": true
+        },
+        {
+          "query": "video games copied by a streamer",
+          "seed": 15,
+          "top": [
+            45,
+            68,
+            44,
+            75,
+            21
+          ],
+          "hits": 0,
+          "crossSource": false
+        },
+        {
+          "query": "video games copied by a streamer",
+          "seed": 16,
+          "top": [
+            45,
+            68,
+            44,
+            19,
+            75
+          ],
+          "hits": 0,
+          "crossSource": false
+        },
+        {
+          "query": "video games copied by a streamer",
+          "seed": 17,
+          "top": [
+            45,
+            68,
+            44,
+            75,
+            21
+          ],
+          "hits": 0,
+          "crossSource": false
+        },
+        {
+          "query": "free software contributions",
+          "seed": 58,
+          "top": [
+            45,
+            68,
+            48,
+            75,
+            21
+          ],
+          "hits": 0,
+          "crossSource": false
+        },
+        {
+          "query": "free software contributions",
+          "seed": 70,
+          "top": [
+            45,
+            68,
+            48,
+            75,
+            21
+          ],
+          "hits": 0,
+          "crossSource": false
+        },
+        {
+          "query": "gaming awards and year-end recommendations",
+          "seed": 60,
+          "top": [
+            33,
+            75,
+            30,
+            77,
+            21
+          ],
+          "hits": 1,
+          "crossSource": false
+        },
+        {
+          "query": "gaming awards and year-end recommendations",
+          "seed": 73,
+          "top": [
+            33,
+            75,
+            30,
+            77,
+            21
+          ],
+          "hits": 1,
+          "crossSource": false
+        },
+        {
+          "query": "gaming awards and year-end recommendations",
+          "seed": 75,
+          "top": [
+            33,
+            30,
+            77,
+            21,
+            36
+          ],
+          "hits": 0,
+          "crossSource": false
+        },
+        {
+          "query": "stock trading bots",
+          "seed": 43,
+          "top": [
+            77,
+            36,
+            75,
+            21,
+            44
+          ],
+          "hits": 0,
+          "crossSource": false
+        },
+        {
+          "query": "stock trading bots",
+          "seed": 52,
+          "top": [
+            45,
+            68,
+            44,
+            75,
+            21
+          ],
+          "hits": 0,
+          "crossSource": false
+        },
+        {
+          "query": "open weight models",
+          "seed": 41,
+          "top": [
+            45,
+            68,
+            75,
+            21,
+            48
+          ],
+          "hits": 1,
+          "crossSource": false
+        },
+        {
+          "query": "open weight models",
+          "seed": 45,
+          "top": [
+            68,
+            48,
+            75,
+            21,
+            41
+          ],
+          "hits": 1,
+          "crossSource": false
+        },
+        {
+          "query": "open weight models",
+          "seed": 74,
+          "top": [
+            77,
+            44,
+            36,
+            75,
+            21
+          ],
+          "hits": 0,
+          "crossSource": false
+        },
+        {
+          "query": "finger parkour",
+          "seed": 4,
+          "top": [
+            45,
+            68,
+            44,
+            75,
+            21
+          ],
+          "hits": 0,
+          "crossSource": false
+        },
+        {
+          "query": "finger parkour",
+          "seed": 66,
+          "top": [
+            45,
+            68,
+            44,
+            75,
+            21
+          ],
+          "hits": 0,
+          "crossSource": false
+        }
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "trials": 50,
+      "hit5": 42,
+      "crossSourceHit5": 29,
+      "rows": [
+        {
+          "query": "open source",
+          "seed": 10,
+          "top": [
+            45,
+            68,
+            21,
+            44,
+            75
+          ],
+          "hits": 1,
+          "crossSource": true
+        },
+        {
+          "query": "open source",
+          "seed": 23,
+          "top": [
+            45,
+            68,
+            44,
+            75,
+            21
+          ],
+          "hits": 1,
+          "crossSource": true
+        },
+        {
+          "query": "open source",
+          "seed": 25,
+          "top": [
+            45,
+            68,
+            44,
+            75,
+            21
+          ],
+          "hits": 1,
+          "crossSource": true
+        },
+        {
+          "query": "open source",
+          "seed": 36,
+          "top": [
+            77,
+            50,
+            75,
+            21,
+            32
+          ],
+          "hits": 2,
+          "crossSource": true
+        },
+        {
+          "query": "open source",
+          "seed": 41,
+          "top": [
+            48,
+            45,
+            68,
+            21,
+            75
+          ],
+          "hits": 2,
+          "crossSource": false
+        },
+        {
+          "query": "open source",
+          "seed": 42,
+          "top": [
+            31,
+            68,
+            20,
+            40,
+            35
+          ],
+          "hits": 0,
+          "crossSource": false
+        },
+        {
+          "query": "open source",
+          "seed": 45,
+          "top": [
+            48,
+            41,
+            68,
+            21,
+            49
+          ],
+          "hits": 2,
+          "crossSource": false
+        },
+        {
+          "query": "open source",
+          "seed": 48,
+          "top": [
+            41,
+            45,
+            68,
+            21,
+            75
+          ],
+          "hits": 2,
+          "crossSource": false
+        },
+        {
+          "query": "open source",
+          "seed": 50,
+          "top": [
+            77,
+            36,
+            75,
+            21,
+            44
+          ],
+          "hits": 2,
+          "crossSource": true
+        },
+        {
+          "query": "open source",
+          "seed": 54,
+          "top": [
+            45,
+            68,
+            31,
+            21,
+            48
+          ],
+          "hits": 2,
+          "crossSource": true
+        },
+        {
+          "query": "open source",
+          "seed": 56,
+          "top": [
+            41,
+            45,
+            68,
+            48,
+            21
+          ],
+          "hits": 3,
+          "crossSource": true
+        },
+        {
+          "query": "open source",
+          "seed": 58,
+          "top": [
+            48,
+            41,
+            68,
+            75,
+            21
+          ],
+          "hits": 2,
+          "crossSource": true
+        },
+        {
+          "query": "open source",
+          "seed": 59,
+          "top": [
+            41,
+            48,
+            45,
+            68,
+            21
+          ],
+          "hits": 3,
+          "crossSource": true
+        },
+        {
+          "query": "open source",
+          "seed": 61,
+          "top": [
+            41,
+            48,
+            68,
+            45,
+            21
+          ],
+          "hits": 3,
+          "crossSource": true
+        },
+        {
+          "query": "open source",
+          "seed": 70,
+          "top": [
+            48,
+            41,
+            68,
+            75,
+            21
+          ],
+          "hits": 2,
+          "crossSource": true
+        },
+        {
+          "query": "open source",
+          "seed": 74,
+          "top": [
+            40,
+            77,
+            41,
+            75,
+            21
+          ],
+          "hits": 2,
+          "crossSource": true
+        },
+        {
+          "query": "open source",
+          "seed": 77,
+          "top": [
+            44,
+            36,
+            75,
+            21,
+            68
+          ],
+          "hits": 1,
+          "crossSource": true
+        },
+        {
+          "query": "Claude",
+          "seed": 7,
+          "top": [
+            45,
+            68,
+            10,
+            44,
+            75
+          ],
+          "hits": 2,
+          "crossSource": true
+        },
+        {
+          "query": "Claude",
+          "seed": 10,
+          "top": [
+            45,
+            68,
+            21,
+            44,
+            75
+          ],
+          "hits": 1,
+          "crossSource": true
+        },
+        {
+          "query": "Claude",
+          "seed": 13,
+          "top": [
+            51,
+            68,
+            41,
+            20,
+            40
+          ],
+          "hits": 3,
+          "crossSource": true
+        },
+        {
+          "query": "Claude",
+          "seed": 14,
+          "top": [
+            37,
+            40,
+            20,
+            75,
+            44
+          ],
+          "hits": 1,
+          "crossSource": false
+        },
+        {
+          "query": "Claude",
+          "seed": 20,
+          "top": [
+            40,
+            51,
+            77,
+            42,
+            44
+          ],
+          "hits": 0,
+          "crossSource": false
+        },
+        {
+          "query": "Claude",
+          "seed": 41,
+          "top": [
+            48,
+            45,
+            68,
+            21,
+            75
+          ],
+          "hits": 1,
+          "crossSource": true
+        },
+        {
+          "query": "Claude",
+          "seed": 68,
+          "top": [
+            41,
+            36,
+            13,
+            75,
+            77
+          ],
+          "hits": 2,
+          "crossSource": true
+        },
+        {
+          "query": "artificial intelligence researchers",
+          "seed": 7,
+          "top": [
+            45,
+            68,
+            10,
+            44,
+            75
+          ],
+          "hits": 1,
+          "crossSource": true
+        },
+        {
+          "query": "artificial intelligence researchers",
+          "seed": 11,
+          "top": [
+            45,
+            68,
+            44,
+            75,
+            21
+          ],
+          "hits": 1,
+          "crossSource": true
+        },
+        {
+          "query": "artificial intelligence researchers",
+          "seed": 20,
+          "top": [
+            40,
+            51,
+            77,
+            42,
+            44
+          ],
+          "hits": 2,
+          "crossSource": true
+        },
+        {
+          "query": "artificial intelligence researchers",
+          "seed": 40,
+          "top": [
+            51,
+            20,
+            35,
+            75,
+            44
+          ],
+          "hits": 2,
+          "crossSource": true
+        },
+        {
+          "query": "artificial intelligence researchers",
+          "seed": 44,
+          "top": [
+            40,
+            77,
+            20,
+            75,
+            42
+          ],
+          "hits": 2,
+          "crossSource": true
+        },
+        {
+          "query": "artificial intelligence researchers",
+          "seed": 55,
+          "top": [
+            51,
+            40,
+            20,
+            77,
+            75
+          ],
+          "hits": 2,
+          "crossSource": true
+        },
+        {
+          "query": "artificial intelligence researchers",
+          "seed": 57,
+          "top": [
+            49,
+            68,
+            32,
+            75,
+            21
+          ],
+          "hits": 0,
+          "crossSource": false
+        },
+        {
+          "query": "artificial intelligence researchers",
+          "seed": 64,
+          "top": [
+            40,
+            51,
+            55,
+            20,
+            49
+          ],
+          "hits": 3,
+          "crossSource": true
+        },
+        {
+          "query": "artificial intelligence researchers",
+          "seed": 65,
+          "top": [
+            40,
+            20,
+            51,
+            55,
+            35
+          ],
+          "hits": 3,
+          "crossSource": true
+        },
+        {
+          "query": "artificial intelligence researchers",
+          "seed": 67,
+          "top": [
+            51,
+            55,
+            20,
+            40,
+            77
+          ],
+          "hits": 3,
+          "crossSource": true
+        },
+        {
+          "query": "artificial intelligence researchers",
+          "seed": 71,
+          "top": [
+            41,
+            40,
+            68,
+            20,
+            45
+          ],
+          "hits": 2,
+          "crossSource": true
+        },
+        {
+          "query": "video games copied by a streamer",
+          "seed": 15,
+          "top": [
+            16,
+            45,
+            68,
+            44,
+            75
+          ],
+          "hits": 1,
+          "crossSource": false
+        },
+        {
+          "query": "video games copied by a streamer",
+          "seed": 16,
+          "top": [
+            15,
+            44,
+            77,
+            36,
+            75
+          ],
+          "hits": 1,
+          "crossSource": false
+        },
+        {
+          "query": "video games copied by a streamer",
+          "seed": 17,
+          "top": [
+            34,
+            16,
+            77,
+            31,
+            68
+          ],
+          "hits": 1,
+          "crossSource": false
+        },
+        {
+          "query": "free software contributions",
+          "seed": 58,
+          "top": [
+            48,
+            41,
+            68,
+            75,
+            21
+          ],
+          "hits": 0,
+          "crossSource": false
+        },
+        {
+          "query": "free software contributions",
+          "seed": 70,
+          "top": [
+            48,
+            41,
+            68,
+            75,
+            21
+          ],
+          "hits": 0,
+          "crossSource": false
+        },
+        {
+          "query": "gaming awards and year-end recommendations",
+          "seed": 60,
+          "top": [
+            75,
+            73,
+            30,
+            34,
+            21
+          ],
+          "hits": 2,
+          "crossSource": false
+        },
+        {
+          "query": "gaming awards and year-end recommendations",
+          "seed": 73,
+          "top": [
+            75,
+            34,
+            60,
+            36,
+            21
+          ],
+          "hits": 2,
+          "crossSource": false
+        },
+        {
+          "query": "gaming awards and year-end recommendations",
+          "seed": 75,
+          "top": [
+            73,
+            28,
+            33,
+            60,
+            21
+          ],
+          "hits": 2,
+          "crossSource": false
+        },
+        {
+          "query": "stock trading bots",
+          "seed": 43,
+          "top": [
+            40,
+            77,
+            20,
+            75,
+            51
+          ],
+          "hits": 0,
+          "crossSource": false
+        },
+        {
+          "query": "stock trading bots",
+          "seed": 52,
+          "top": [
+            43,
+            77,
+            34,
+            20,
+            75
+          ],
+          "hits": 1,
+          "crossSource": false
+        },
+        {
+          "query": "open weight models",
+          "seed": 41,
+          "top": [
+            48,
+            45,
+            68,
+            21,
+            75
+          ],
+          "hits": 1,
+          "crossSource": false
+        },
+        {
+          "query": "open weight models",
+          "seed": 45,
+          "top": [
+            48,
+            41,
+            68,
+            21,
+            49
+          ],
+          "hits": 1,
+          "crossSource": false
+        },
+        {
+          "query": "open weight models",
+          "seed": 74,
+          "top": [
+            40,
+            77,
+            41,
+            75,
+            21
+          ],
+          "hits": 1,
+          "crossSource": true
+        },
+        {
+          "query": "finger parkour",
+          "seed": 4,
+          "top": [
+            45,
+            68,
+            44,
+            75,
+            21
+          ],
+          "hits": 0,
+          "crossSource": false
+        },
+        {
+          "query": "finger parkour",
+          "seed": 66,
+          "top": [
+            45,
+            68,
+            44,
+            75,
+            21
+          ],
+          "hits": 0,
+          "crossSource": false
+        }
+      ]
+    }
+  ]
+}

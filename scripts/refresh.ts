@@ -1,0 +1,141 @@
+import { db } from "../lib/db";
+import { approvedTopics, scheduledBatch, sourceLimits } from "../lib/sync-plan";
+import {
+  refresh,
+  cost,
+  workerSources,
+  batches,
+  startsPerMinute,
+  availableMicros,
+} from "../lib/worker";
+async function run() {
+  const { MINDCASE_API_KEY: key, UNFEED_TOPICS: topics } = process.env;
+  const selected = workerSources(process.env.UNFEED_SOURCES);
+  const args = process.argv.slice(2);
+  if (args[0] === "--recover" && args.length === 2 && key)
+    return refresh(key, "", "", 0, args[1]);
+  const probe = args.includes("--probe");
+  const rows = probe
+    ? 1
+    : Number(
+        process.env.UNFEED_ROWS_PER_SOURCE?.trim() ||
+          (selected.length > 6 ? 3 : 15),
+      );
+  const limits = sourceLimits(probe ? "" : process.env.UNFEED_SOURCE_LIMITS);
+  const plans = batches(selected, rows).map((plan) => ({
+    ...plan,
+    micros: plan.sources.reduce(
+      (total, s) => total + cost(s, limits[s] ?? rows),
+      0,
+    ),
+  }));
+  if (args.length === 1 && args[0] === "--plan") {
+    console.log("Offline maximum reservations · one batch per six-hour slot");
+    for (const [i, p] of plans.entries())
+      console.log(
+        i + 1,
+        p.sources.map((s) => s + " × " + (limits[s] ?? rows)).join(", "),
+        "$" + (p.micros / 1e6).toFixed(5),
+      );
+    console.log(
+      "Full rotation",
+      "$" + (plans.reduce((total, p) => total + p.micros, 0) / 1e6).toFixed(5),
+    );
+    return;
+  }
+  if (
+    args.length > 1 ||
+    (args.length && !["--scheduled", "--probe", "--check"].includes(args[0]))
+  )
+    throw Error("Invalid refresh arguments");
+  if (!topics) throw Error("Set UNFEED_TOPICS before running");
+  const list = approvedTopics(topics);
+  const slot = Math.floor(Date.now() / 21600000);
+  if (args.includes("--scheduled") || args.includes("--check")) {
+    const cycle = "cycle" + slot;
+    const remaining = await availableMicros();
+    if (!remaining && args.includes("--scheduled")) return;
+    const { jobs, batch, used } = await scheduledBatch(
+      list.flatMap((topic) =>
+        selected.map((source) => ({
+          topic,
+          source,
+          rows: limits[source] ?? rows,
+        })),
+      ),
+      cycle,
+      startsPerMinute,
+      ({ source, rows }) =>
+        cost(source, rows) <= remaining ||
+        (args.includes("--check") && !remaining),
+    );
+    if (args.includes("--check")) {
+      let funds = remaining;
+      console.table(
+        jobs.map((j) => {
+          const micros = cost(j.source, j.rows);
+          const selected = batch.includes(j) && micros <= funds;
+          if (selected) funds -= micros;
+          return { ...j, selected, micros };
+        }),
+      );
+      console.log(
+        "Maximum under current caps",
+        "$" + ((remaining - funds) / 1e6).toFixed(5),
+      );
+      console.log(
+        used ? "Slot already used" : "Maximum before budget checks",
+        "$" +
+          (
+            batch.reduce((sum, j) => sum + cost(j.source, j.rows), 0) / 1e6
+          ).toFixed(5),
+      );
+      return;
+    }
+    if (!batch.length) return;
+    if (!key) throw Error("Set MINDCASE_API_KEY before running");
+    return refresh(
+      key,
+      batch[0].topic,
+      cycle,
+      rows,
+      undefined,
+      batch.map((j) => j.source),
+      limits,
+    );
+  }
+  if (!key) throw Error("Set MINDCASE_API_KEY before running");
+  // Count prior slots only. A retry within this slot addresses the same
+  // sources even when some of the jobs have already finished.
+  const prefix = probe ? "probe" : "cycle";
+  const round =
+    plans.length === 1
+      ? 0
+      : (
+          await db.query(
+            "select count(distinct substring(slot from '^([a-z]+[0-9]+)'))::int n from runs where slot like $1 and created<to_timestamp($2) and source=any($3::text[])",
+            [
+              prefix + "%",
+              slot * 21600,
+              selected.filter((s) => !["X", "Reddit", "YouTube"].includes(s)),
+            ],
+          )
+        ).rows[0].n;
+  const plan = plans[round % plans.length];
+  const topic = list[probe ? 0 : slot % list.length];
+  await refresh(
+    key,
+    topic,
+    prefix + slot,
+    rows,
+    undefined,
+    plan.sources,
+    limits,
+  );
+}
+run()
+  .catch((e) => {
+    console.error(e.message);
+    process.exitCode = 1;
+  })
+  .finally(() => db.end());

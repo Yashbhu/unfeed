@@ -1,0 +1,602 @@
+/* Shield restored private pages until the server confirms the browser session. */
+html[data-checking] body > *,
+html[data-checking] dialog[open] {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+html[data-checking="offline"] body:before {
+  content: "Couldn’t verify your session. Reconnect or reload this page.";
+  display: block;
+  padding: 10vh 24px;
+  text-align: center;
+}
+.portrait {
+  display: grid;
+  place-items: center;
+  flex: none;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  width: 42px;
+  overflow: hidden;
+  background: #ffeb7c;
+  color: #19171a;
+  font:
+    400 20px/1 Lilita,
+    Geist,
+    sans-serif;
+}
+.portrait > img,
+.shell .bar button.openMenu .portrait > img,
+.friendsPop .portrait > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.portrait > svg,
+.shell .bar button.openMenu .portrait > svg,
+.friendsPop .portrait > svg {
+  display: block;
+  width: 88%;
+  height: 88%;
+  stroke-width: 2.5;
+  stroke: #171517;
+}
+.shell[data-skin] > header .bar > button.openMenu .portrait[style] {
+  color: #19171a;
+  outline: 1px solid #19171a44;
+}
+.friendsPop .fpAvatar .portrait {
+  background: transparent;
+  color: #19171a;
+  width: 100%;
+  height: 100%;
+}
+.friendsPop .fpBio {
+  line-height: 1.45;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  margin: 8px 0;
+}
+.curatorIdentity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.curatorIdentity > div {
+  display: grid;
+  overflow-wrap: anywhere;
+}
+.curatorIdentity strong + span {
+  font-size: 14px;
+  opacity: 0.8;
+}
+.shell .space.profilePage {
+  width: 100%;
+  max-width: 684px;
+  --hair: color-mix(in srgb, var(--ink) 19%, transparent);
+}
+.profileTitle,
+.profileActions,
+.pictureOptions,
+.cropHeading,
+.colorOptions,
+.cropZoom {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.profileTitle,
+.cropHeading {
+  justify-content: space-between;
+}
+.shell .profileTitle h1 {
+  margin: 0;
+  font-size: clamp(32px, 3.7vw, 48px);
+}
+.shell .profileTitle .privacyLink {
+  float: none;
+  position: static;
+  font:
+    550 14px Geist,
+    sans-serif;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.shell .profileForm,
+.shell .cropDialog {
+  font:
+    500 15px/1.4 Geist,
+    sans-serif;
+  color: var(--ink);
+  letter-spacing: -0.015em;
+}
+.profileForm fieldset {
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.shell .profileForm button,
+.shell .cropDialog button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 36px;
+  height: auto;
+  padding: 6px 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font:
+    650 14px/1.25 Geist,
+    sans-serif;
+  text-transform: none;
+  transform: none;
+  letter-spacing: -0.02em;
+  cursor: pointer;
+}
+.shell .profileForm button:disabled {
+  cursor: default;
+}
+.shell .profileForm button:focus-visible,
+.shell .cropDialog :focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.profilePage .pass {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(14px, 2vw, 24px);
+  color: #19171a;
+  border-radius: 18px;
+  min-height: 154px;
+  border: 1.5px solid #19171a;
+  box-shadow: 0 3px #19171a;
+  padding-left: clamp(14px, 2vw, 25px);
+  isolation: isolate;
+}
+.shell .profileForm .takePhoto {
+  position: relative;
+  display: block;
+  align-self: center;
+  padding: 0;
+  margin: 20px 0;
+  border-radius: 50%;
+  color: #19171a;
+}
+.pass .portrait {
+  width: clamp(88px, 9vw, 112px);
+  border: 1.5px solid #19171a;
+  font:
+    400 46px Lilita,
+    Geist,
+    sans-serif;
+  box-shadow: 0 0 0 4px #fffaf1;
+  background-image: radial-gradient(#19171a18 0.8px, transparent 1px);
+  background-size: 5px 5px;
+}
+.pass .takePhoto i {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  background: #19171a;
+  bottom: -3px;
+  right: -3px;
+  border-radius: 50%;
+  color: white;
+  border: 2px solid #fff;
+}
+.profileForm .takePhoto i svg,
+.profileForm .audience svg,
+.profileActions svg,
+.colorOptions svg,
+.cropDialog svg {
+  width: 17px;
+  height: 17px;
+}
+.passText {
+  overflow-wrap: anywhere;
+  padding: 14px 0;
+}
+.passText strong {
+  display: block;
+  font:
+    400 clamp(28px, 3vw, 42px)/1.05 Lilita,
+    Geist,
+    sans-serif;
+  letter-spacing: -0.027em;
+}
+.passText > span {
+  font:
+    600 15px/1.6 Geist,
+    sans-serif;
+}
+.shell .space .passText p {
+  margin: 8px 0 0;
+  font:
+    500 15px/1.35 Geist,
+    sans-serif;
+  color: inherit;
+}
+.pass .stub {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  align-self: stretch;
+  border-left: 2px dashed #19171a70;
+  position: relative;
+}
+.stub span {
+  font:
+    950 24px/1 Geist,
+    sans-serif;
+  letter-spacing: -0.08em;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+.stub::before,
+.stub::after {
+  content: "";
+  position: absolute;
+  left: -10px;
+  width: 16px;
+  height: 8px;
+  background: var(--paper);
+  border: 1.5px solid #19171a;
+}
+.stub::before {
+  top: -2px;
+  border-top: 0;
+  border-radius: 0 0 20px 20px;
+}
+.stub::after {
+  bottom: -5px;
+  height: 11px;
+  border-bottom: 0;
+  border-radius: 20px 20px 0 0;
+}
+.pictureOptions {
+  gap: 16px;
+  margin: -4px 0 -10px;
+  flex-wrap: wrap;
+}
+.profileForm .pictureOptions button:hover,
+.profileActions button:not(.commitCard):hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pictureOptions .audience {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  font-size: 13px;
+}
+.profileForm .faceOptions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.profileForm .faceOptions button {
+  flex: 1 0 38px;
+  max-width: 58px;
+  aspect-ratio: 1;
+  padding: 4px;
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  border-radius: 13px;
+  font-size: 18px;
+  font-weight: 800;
+}
+.profileForm .faceOptions button > svg {
+  width: 100%;
+  height: auto;
+  max-height: 50px;
+  transition: transform 0.15s ease;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .faceOptions button:hover svg {
+    transform: rotate(-7deg) scale(1.08);
+  }
+}
+.profileForm .faceOptions button[aria-pressed="true"],
+.profileForm .colorOptions button[aria-pressed="true"] {
+  box-shadow:
+    0 0 0 2px var(--paper),
+    0 0 0 4px var(--ink);
+}
+.colorOptions {
+  border-bottom: 1px solid var(--hair);
+  padding: 4px 0 19px;
+  gap: 13px;
+}
+.colorOptions strong {
+  margin-right: auto;
+  font-weight: 630;
+}
+.profileForm .colorOptions button {
+  min-height: 30px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid #19171a26;
+  color: #19171a;
+}
+.shell .profilePage .profileForm label {
+  display: block;
+  margin: 0;
+  font:
+    640 15px/1.4 Geist,
+    sans-serif;
+  letter-spacing: -0.02em;
+}
+.profileForm .passField small {
+  float: right;
+  font-weight: 500;
+  opacity: 0.73;
+}
+.shell .profilePage .passField :is(input:not([type="checkbox"]), textarea) {
+  display: block;
+  margin-top: 6px;
+  width: 100%;
+  border: 1px solid var(--hair);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
+  font:
+    450 16px/1.4 Geist,
+    sans-serif;
+  letter-spacing: -0.01em;
+  color: inherit;
+  padding: 10px 13px;
+  resize: vertical;
+}
+.profilePage .passField :is(input, textarea)::placeholder {
+  color: inherit;
+  opacity: 0.65;
+}
+.shell .profilePage .profileForm .passSwitch {
+  display: flex;
+  gap: 11px;
+  align-items: flex-start;
+  cursor: pointer;
+}
+.profileForm .passSwitch small {
+  display: block;
+  font:
+    450 14px/1.42 Geist,
+    sans-serif;
+  margin-top: 3px;
+  opacity: 0.83;
+}
+.profileForm .passSwitch input[type="checkbox"] {
+  flex: none;
+  accent-color: var(--ink);
+  margin: 2px 0 0;
+  width: 19px;
+  height: 19px;
+}
+.profileActions {
+  padding-top: 4px;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.shell .profileForm button.commitCard,
+.shell .cropDialog button.commitCard {
+  background: var(--ink);
+  color: var(--paper);
+  min-height: 44px;
+  padding: 10px 21px;
+  border-radius: 12px;
+  font-size: 16px;
+}
+.shell .profileForm .commitCard:disabled {
+  opacity: 0.5;
+}
+.profileActions button:last-child {
+  margin-left: auto;
+}
+.profileActions span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.profileExtras {
+  margin-top: 26px;
+  border-top: 1px solid var(--hair);
+}
+.shell .profileExtras h3 {
+  font:
+    700 22px/1.2 Geist,
+    sans-serif;
+  letter-spacing: -0.035em;
+}
+.shell .profileExtras button {
+  font:
+    600 15px/1.4 Geist,
+    sans-serif;
+}
+.profileForm [role="alert"] {
+  margin: 0;
+  font-weight: 600;
+}
+.shell .cropDialog {
+  margin: auto;
+  padding: 22px;
+  max-width: min(405px, 94vw);
+  width: 100%;
+  max-height: 92dvh;
+  overflow: auto;
+  background: var(--paper);
+  border: 1px solid var(--hair);
+  border-radius: 22px;
+}
+.cropDialog::backdrop {
+  background: #17151999;
+  backdrop-filter: blur(4px);
+}
+.shell .cropHeading h2 {
+  font:
+    700 23px/1.1 Geist,
+    sans-serif;
+  text-transform: none;
+  letter-spacing: -0.035em;
+  margin: 0;
+}
+.cropDialog canvas {
+  display: block;
+  width: min(90%, 42dvh);
+  height: auto;
+  aspect-ratio: 1;
+  margin: 18px auto;
+  border-radius: 50%;
+  touch-action: none;
+  cursor: move;
+  background: var(--paper);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.cropDialog p {
+  text-align: center;
+}
+.cropZoom {
+  margin: 12px 0 20px;
+}
+.shell .space .cropDialog input[type="range"] {
+  flex: 1;
+  accent-color: var(--ink);
+  margin: 0;
+  padding: 0;
+  height: 38px;
+  border: 0;
+  background: none;
+}
+@media (max-width: 620px) {
+  .shell .profilePage .pass {
+    gap: 13px;
+    min-height: 132px;
+  }
+  .pass .stub {
+    width: 36px;
+  }
+  .stub span {
+    font-size: 21px;
+  }
+  .pass .portrait {
+    width: 74px;
+    font-size: 34px;
+  }
+  .profileForm .faceOptions {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+  }
+  .profileForm .faceOptions button {
+    width: 100%;
+    max-width: 55px;
+  }
+  .pictureOptions {
+    column-gap: 10px;
+    row-gap: 0;
+  }
+  .shell .profileForm .pictureOptions button {
+    font-size: 13px;
+  }
+  .colorOptions {
+    gap: 9px;
+  }
+  .profileForm .colorOptions button {
+    width: 26px;
+    height: 26px;
+    min-height: 26px;
+  }
+  .profileActions {
+    gap: 10px;
+  }
+  .shell .profileForm .profileActions button {
+    font-size: 13px;
+  }
+  .shell .profileForm .profileTitle .commitCard {
+    padding: 10px 14px;
+  }
+}
+@media (max-width: 380px) {
+  .pass .stub {
+    display: none;
+  }
+  .profilePage .pass {
+    padding-right: 12px;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .colorOptions {
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+  .colorOptions strong {
+    width: 100%;
+  }
+  .profileActions span {
+    font-size: 13px;
+  }
+}
+
+.shell .profilePage .profileForm input[hidden] {
+  display: none;
+}
+
+.shell .profilePage .profileTitle {
+  position: sticky;
+  top: var(--profile-top, 66px);
+  z-index: 3;
+  background: var(--paper);
+  padding: 9px 0;
+  margin: -9px 0;
+  gap: 7px;
+}
+
+.shell .profilePage .profileTitle .commitCard {
+  min-height: 40px;
+  font-size: 15px;
+  padding: 9px 16px;
+  white-space: nowrap;
+}
+.shell .profilePage .profileTitle .commitCard:disabled {
+  opacity: 0.74;
+}
+.profilePage .profileTitle .commitCard svg {
+  width: 16px;
+}
+@media (max-width: 740px) {
+  .shell .profilePage .profileTitle {
+    top: 56px;
+  }
+  .shell .profilePage .profileTitle h1 {
+    font-size: 30px;
+  }
+  .shell .profilePage .profileTitle .commitCard {
+    font-size: 14px;
+    padding: 9px 12px;
+  }
+}
+@media (max-width: 360px) {
+  .shell .profilePage .profileTitle h1 {
+    font-size: 26px;
+  }
+}
+
+@media (max-width: 740px) {
+  .profileActions .privacyLink {
+    display: none;
+  }
+}
+.profileForm [role="alert"] {
+  scroll-margin-top: 140px;
+}

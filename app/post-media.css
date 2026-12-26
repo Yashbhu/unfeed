@@ -1,0 +1,91 @@
+.shell .stream .post .postMedia {
+  position: relative;
+  width: min(100%, var(--mediaSize, 100%));
+  margin: 12px auto;
+}
+.shell .stream .post .postMedia a {
+  display: block;
+  color: inherit;
+  width: fit-content;
+  max-width: 100%;
+  margin: auto;
+  position: relative;
+}
+.shell .stream .post .postMedia:not(:has(img)) {
+  width: 100%;
+  margin-block: 4px;
+}
+.shell .stream .post .postMedia:not(:has(img)) a {
+  margin: 0;
+}
+.shell .stream .post .postMedia img {
+  display: block;
+  max-width: 100%;
+  width: auto;
+  height: auto;
+  max-height: min(68svh, 650px);
+  border-radius: 13px;
+  margin: auto;
+}
+.shell .post .postMedia :is(.mediaWatch, .mediaIndex),
+.shell .post .postMedia button {
+  position: absolute;
+  border-radius: 100px;
+  background: #121212e3;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font:
+    620 13px/1.2 Geist,
+    sans-serif;
+  padding: 8px 12px;
+  border: 0;
+}
+.shell .post .postMedia .mediaWatch {
+  bottom: 10px;
+  left: 10px;
+}
+.shell .post .postMedia .mediaIndex {
+  top: 10px;
+  right: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.shell .stream .post .postMedia button {
+  top: 50%;
+  transform: translateY(-50%);
+  width: 42px;
+  height: 42px;
+  justify-content: center;
+  cursor: pointer;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 1px 5px #0003;
+}
+.shell .post .postMedia button:first-of-type {
+  left: 6px;
+}
+.shell .post .postMedia button:last-of-type {
+  right: 6px;
+}
+.shell .post .postMedia :is(a, button):focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+.shell .post :is(.mediaFallback, .readOriginal) {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font:
+    640 14px/1.4 Geist,
+    sans-serif;
+  padding-block: 6px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.shell .issue .issueCopy img[data-full="true"]:not([hidden]) {
+  object-fit: contain;
+  height: auto;
+  max-height: 44svh;
+  aspect-ratio: auto;
+}

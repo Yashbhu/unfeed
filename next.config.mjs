@@ -1,0 +1,61 @@
+import previewHosts from "./lib/preview-hosts.json" with { type: "json" };
+const images = [...new Set(Object.values(previewHosts).flat())]
+  .map((h) => "https://" + h)
+  .join(" ");
+export default {
+  poweredByHeader: false,
+  // Public pages already await the same cached data. Keep tags in <head>
+  // for link previews and crawlers that don't execute JavaScript.
+  htmlLimitedBots: /.*/,
+  serverExternalPackages: [
+    "oxigraph",
+    "onnxruntime-node",
+    "@huggingface/tokenizers",
+  ],
+  outputFileTracingIncludes: {
+    "/*": [
+      "./node_modules/oxigraph/node_bg.wasm",
+      "./.models/*",
+      "./node_modules/onnxruntime-node/bin/napi-v6/linux/x64/*",
+    ],
+  },
+  outputFileTracingExcludes:
+    process.platform === "linux" && process.arch === "x64"
+      ? {
+          "/*": [
+            "./node_modules/onnxruntime-node/bin/napi-v6/{darwin,win32,linux/arm64}/**/*",
+          ],
+        }
+      : {},
+  webpack(config) {
+    config.cache = false;
+    return config;
+  },
+  experimental: { cpus: 1 },
+  async headers() {
+    return [
+      ...["/api/:path*", "/auth/:path*"].map((source) => ({
+        source,
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow, nosnippet" },
+        ],
+      })),
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          {
+            key: "Content-Security-Policy",
+            value:
+              "default-src 'self'; script-src 'self' 'unsafe-inline' https://api.mindcase.co/badge.js" +
+              (process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : "") +
+              "; frame-src https://api.mindcase.co/badge/frame; style-src 'self' 'unsafe-inline'; img-src 'self' data: " +
+              images +
+              "; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'",
+          },
+        ],
+      },
+    ];
+  },
+};

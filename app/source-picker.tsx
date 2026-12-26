@@ -1,0 +1,158 @@
+import { useState } from "react";
+import { Check, Plus, ChevronDown, Search } from "lucide-react";
+import { platforms, sources, type Source } from "../lib/platforms";
+
+export function Brand({ s }: { s: Source }) {
+  return (
+    <span
+      className={"brand " + s.replaceAll(" ", "")}
+      title={s}
+      aria-label={s}
+      style={{ backgroundColor: platforms[s].color }}
+    >
+      {s !== "Reddit" ? (
+        platforms[s].label
+      ) : (
+        <svg viewBox="0 0 24 24" fill="white">
+          <path d="M12 7l2-5 5 1" stroke="white" fill="none" />
+          <circle cx="19" cy="3" r="2" />
+          <circle cx="4" cy="12" r="3" />
+          <circle cx="20" cy="12" r="3" />
+          <ellipse cx="12" cy="14" rx="10" ry="7" />
+          <g fill="orangered">
+            <circle cx="8" cy="13" r="1.7" />
+            <circle cx="16" cy="13" r="1.7" />
+          </g>
+          <path d="M8 17q4 3 8 0" stroke="orangered" fill="none" />
+        </svg>
+      )}
+    </span>
+  );
+}
+
+export function selectionValid(value: Source[], imported: Source[]) {
+  return (
+    value.length > 0 &&
+    (imported.length === 0 || value.some((s) => imported.includes(s)))
+  );
+}
+
+export function SourcePicker({
+  value,
+  imported,
+  change,
+  showIssue = true,
+  compact = false,
+}: {
+  showIssue?: boolean;
+  compact?: boolean;
+  value: Source[];
+  imported: Source[];
+  change: (s: Source[]) => void;
+}) {
+  const [expanded, open] = useState(false);
+  const [query, find] = useState("");
+  const needle = query.trim().toLowerCase();
+  const matches = (s: Source) => s.toLowerCase().includes(needle);
+  const all = value.length === sources.length;
+  function chip(s: Source) {
+    const on = value.includes(s);
+    return (
+      <button
+        key={s}
+        aria-label={s}
+        type="button"
+        aria-pressed={on}
+        onClick={() =>
+          change(on ? value.filter((v) => v !== s) : [...value, s])
+        }
+      >
+        <Brand s={s} />
+        {s}
+        {on ? <Check /> : <Plus />}
+      </button>
+    );
+  }
+  const future = sources.filter((s) => !imported.includes(s));
+  const showSearch = expanded || imported.length > 6;
+  const current = imported.filter(matches);
+  const later =
+    needle || expanded
+      ? future.filter(matches)
+      : future.slice(0, future.length === 4 ? 4 : 3);
+  return (
+    <div className="sourcePicker">
+      <div className="sourceSummary">
+        <span aria-live="polite">
+          {value.length} of {sources.length} selected
+        </span>
+        {(!all ||
+          (imported.length > 0 && imported.length < sources.length)) && (
+          <button
+            type="button"
+            onClick={() => change(all ? [...imported] : [...sources])}
+          >
+            {all ? "Library only" : "Select all"}
+          </button>
+        )}
+      </div>
+      {showSearch && (
+        <label className="sourceFind">
+          <Search aria-hidden="true" />
+          <input
+            type="search"
+            aria-label="Find a source"
+            placeholder="Find a source"
+            value={query}
+            onChange={(e) => find(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") e.preventDefault();
+            }}
+          />
+        </label>
+      )}
+      {current.length > 0 && (
+        <div role="group" aria-label="In the library">
+          <strong>In the library</strong>
+          <div>{current.map(chip)}</div>
+        </div>
+      )}
+      {later.length > 0 &&
+        (!compact || expanded || !imported.length || needle) && (
+          <div role="group" aria-label="For future imports">
+            <strong>For future imports</strong>
+            <p>Waiting for matching posts.</p>
+            <div>{later.map(chip)}</div>
+          </div>
+        )}
+      {needle && !current.length && !later.length && (
+        <p role="status">No sources found.</p>
+      )}
+      {(future.length > 4 || (compact && future.length > 0)) && (
+        <button
+          type="button"
+          className="sourceExpand"
+          aria-expanded={expanded}
+          onClick={() => {
+            open(!expanded);
+            find("");
+          }}
+        >
+          {expanded
+            ? "Show fewer sources"
+            : compact && imported.length
+              ? "For future imports (" + future.length + ")"
+              : "Browse all " + sources.length + " sources"}{" "}
+          <ChevronDown aria-hidden="true" />
+        </button>
+      )}
+      {showIssue && !selectionValid(value, imported) && (
+        <small role="status">
+          {imported.length
+            ? "Keep at least one source from the library."
+            : "Select a source."}
+        </small>
+      )}
+    </div>
+  );
+}

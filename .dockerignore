@@ -1,0 +1,12 @@
+.env*
+.git
+.agents
+node_modules
+.next
+*.dump
+*.log
+*.tsbuildinfo
+*.md
+tests
+
+.models

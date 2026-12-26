@@ -1,0 +1,454 @@
+/* Skin colors stay with the reader. Shared surfaces use normal text metrics. */
+.shell .feedTitle,
+.shell .ownerTools,
+.shell .insights {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.shell .feedTitle {
+  margin-bottom: 7px;
+}
+.shell .feedTitle img,
+.shell .liveCover {
+  width: 42px;
+  height: 42px;
+  object-fit: cover;
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px var(--surface-rule);
+  flex: none;
+}
+.shell .feedTitle h1 {
+  margin: 0;
+  min-width: 0;
+}
+.shell .renameButton,
+.shell .ownerTools button:first-child {
+  width: 34px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+.shell .ownerTools {
+  gap: 4px;
+}
+.shell .ownerTools button:first-child:hover,
+.shell .renameButton:hover {
+  background: var(--accent);
+}
+.shell .stream .insights {
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin-bottom: 7px;
+}
+.shell .stream .insights :is(details, .mapTrigger) {
+  margin: 0;
+  float: none;
+}
+.shell .stream .insights .memory {
+  margin-left: auto;
+  order: 1;
+}
+.shell .insights details[open],
+.shell .insights aside {
+  flex-basis: 100%;
+  order: 2;
+}
+.shell .insights summary,
+.shell .stream .mapTrigger {
+  min-height: 34px;
+  display: inline-flex;
+  font-size: 13px;
+  line-height: 1.2;
+  font-weight: 550;
+  align-items: center;
+  color: var(--ink);
+  gap: 4px;
+  padding: 0;
+}
+.shell .stream .mapTrigger {
+  color: var(--ink);
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  border: none;
+  height: auto;
+}
+.shell .stream .mapTrigger svg {
+  width: 16px;
+}
+.shell .stream .mapTrigger:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.shell .stream .post {
+  scroll-margin-top: 74px;
+}
+.shell .stream .post:focus-within {
+  border-color: var(--ink);
+}
+.shell .stream .neighbors .mapTrigger {
+  width: auto;
+  min-height: 36px;
+}
+.shell .editor .saveRules .hint {
+  line-height: 1.45;
+  margin-bottom: 10px;
+}
+.shell .feedIdentity label {
+  margin: 0 0 12px;
+  font-family: inherit;
+  font-weight: 600;
+  letter-spacing: 0;
+  font-size: 14px;
+  text-transform: none;
+}
+.shell .feedIdentity input:not([type]) {
+  font: inherit;
+  font-size: 16px;
+  color: var(--ink);
+  padding: 10px;
+  background: var(--paper);
+  border: 1px solid var(--surface-rule);
+}
+.shell .coverPreview {
+  position: relative;
+  isolation: isolate;
+}
+.shell .coverPreview img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16/9;
+  border-radius: 12px;
+  object-fit: cover;
+}
+.shell .feedIdentity .coverPreview button {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  background: white;
+  color: #171717;
+  border-radius: 9px;
+  border: none;
+  box-shadow: 0 1px 6px #10042033;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: none;
+  padding: 0 10px;
+  height: 35px;
+}
+.shell .coverChoices {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  margin: 10px 1px 0;
+}
+.shell .coverChoices button {
+  border: 0;
+  aspect-ratio: 1.2;
+  height: auto;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 6px;
+}
+.shell .coverChoices button img {
+  object-fit: cover;
+  width: 100%;
+  height: 100%;
+}
+.shell .coverChoices button[aria-pressed="true"] {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+.shell :is(.feedIdentity, .identityDialog) p[role="alert"] {
+  position: static;
+  transform: none;
+  display: block;
+  background: transparent;
+  padding: 6px;
+  color: #9e1246;
+  font-size: 13px;
+}
+.shell dialog.identityDialog {
+  max-width: calc(100vw - 24px);
+  width: 410px;
+  margin: auto;
+  position: fixed;
+  inset: 0;
+  max-height: calc(100dvh - 28px);
+  overscroll-behavior: contain;
+  overflow: auto;
+  padding: clamp(16px, 2.2vw, 28px);
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--surface-rule);
+  border-radius: 20px;
+  box-shadow: 0 18px 72px #1d17264a;
+}
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+.shell dialog.identityDialog > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: static;
+  background: none;
+  padding: 0;
+  margin: 0 0 13px;
+  border: none;
+  height: auto;
+}
+.shell dialog.identityDialog > header h2 {
+  font-family: var(--display);
+  font-size: clamp(25px, 3vw, 34px);
+  font-weight: var(--display-weight);
+  text-transform: var(--case);
+  letter-spacing: var(--tracking);
+  margin: 0;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.shell dialog.identityDialog > header button {
+  border: none;
+  background: transparent;
+  padding: 0;
+  width: 35px;
+}
+.shell .identityDialog .primary {
+  width: 100%;
+}
+.shell .identityDialog form > p {
+  font-size: 14px;
+  line-height: 1.4;
+  margin: 15px 0;
+}
+@container (max-width:430px) {
+  .shell .stream .insights {
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .shell .insights :is(.stats, .memory) summary,
+  .shell .stream .insights button.mapTrigger {
+    font-size: 12px;
+    letter-spacing: -0.02em;
+    gap: 2px;
+  }
+  .shell .stream .insights .memory {
+    margin-left: 0;
+  }
+  .shell .insights svg {
+    width: 14px;
+  }
+  .shell .feedTitle img {
+    width: 34px;
+    height: 34px;
+  }
+}
+@container (max-width:308px) {
+  .shell .insights .stats summary svg {
+    display: none;
+  }
+}
+@media (max-width: 740px) {
+  .shell .stream .post {
+    scroll-margin-top: 57px;
+  }
+}
+.shell .manualRules textarea {
+  display: block;
+  width: 100%;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 400;
+  font-size: 15px;
+  margin-top: 5px;
+  padding: 9px;
+  border-radius: 9px;
+  border: 1px solid var(--surface-rule);
+  resize: vertical;
+}
+
+.shell.editing .split .feedForm {
+  gap: 12px;
+  container-type: inline-size;
+}
+.shell .feedForm > * {
+  flex-shrink: 0;
+  min-width: 0;
+}
+.shell .feedForm .nameRow {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+.shell .feedForm .nameRow label {
+  flex: 1;
+  min-width: 0;
+}
+.shell .feedForm button.editCover {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  border: 0;
+  padding: 0;
+  border-radius: 10px;
+}
+.shell .editCover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+.shell .editCover svg {
+  position: absolute;
+  right: -4px;
+  bottom: -3px;
+  width: 22px;
+  height: 22px;
+  padding: 4px;
+  color: white;
+  background: #181818;
+  border-radius: 50%;
+}
+.shell .feedForm .coverPicker {
+  margin-top: 10px;
+}
+.shell .feedForm :is(label, legend, summary) {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  margin: 0;
+  color: var(--ink);
+}
+.shell .feedForm input:not([type]),
+.shell .feedForm select {
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--surface-rule);
+  border-radius: 9px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 450;
+  padding: 8px 10px;
+  min-height: 40px;
+  margin: 4px 0 0;
+  width: 100%;
+}
+.shell .feedForm fieldset,
+.shell .feedForm legend {
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+.shell .feedForm .formOptions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  margin-top: 5px;
+}
+.shell .feedForm .formOptions button {
+  padding: 0 3px;
+  height: 36px;
+  font-size: 13px;
+  border-radius: 9px;
+  border: 1px solid var(--surface-rule);
+  background: color-mix(in srgb, var(--paper) 58%, transparent);
+}
+.shell .feedForm .formOptions button:hover {
+  border-color: var(--ink);
+}
+.shell .feedForm .formOptions button[aria-pressed="true"] {
+  color: var(--paper);
+  background: var(--ink);
+  opacity: 1;
+}
+.shell .feedForm details {
+  margin: 0;
+  border-block: 1px solid var(--surface-rule);
+}
+.shell .feedForm summary {
+  width: 100%;
+  min-height: 40px;
+  justify-content: space-between;
+  background: none;
+}
+.shell .feedForm details[open] summary svg {
+  transform: rotate(180deg);
+}
+.shell .feedForm .manualRules {
+  display: grid;
+  gap: 13px;
+  padding: 2px 0 15px;
+}
+.shell .feedForm .manualRules label {
+  min-width: 0;
+  margin: 0;
+}
+.shell .feedForm .check {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.shell .feedForm .check input {
+  margin: 0;
+  width: 16px;
+  height: 16px;
+}
+.shell .feedForm .saveRules .tools button {
+  height: 42px;
+  flex: 1 1 auto;
+}
+@container (max-width: 255px) {
+  .shell .feedForm .formOptions {
+    gap: 3px;
+  }
+  .shell .feedForm .formOptions button,
+  .shell .feedForm .saveRules .tools button {
+    font-size: 12px;
+    padding: 0 2px;
+  }
+}
+.shell .feedNameLabel {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.shell .feedNameLabel span {
+  font:
+    500 12px/1.3 Geist,
+    sans-serif;
+  color: var(--muted);
+}
+.shell .feedForm .ruleIssue {
+  display: block;
+  color: #85293d;
+  font-size: 14px;
+  font-weight: 610;
+  line-height: 1.35;
+  white-space: normal;
+}
+.shell .feedForm .termInput,
+.shell .feedForm .topicChoices,
+.shell .feedForm .manualRules {
+  min-width: 0;
+}
+.shell .feedForm .termInput .removeTerm,
+.shell .feedForm .topicChoices button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  height: auto;
+  min-height: 34px;
+}
+.shell.editing .feedForm .editFields button.removeTerm svg {
+  flex: none;
+}

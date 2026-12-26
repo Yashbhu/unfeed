@@ -1,0 +1,905 @@
+.skipPage:not(:focus) {
+  position: absolute !important;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.skipPage:focus {
+  position: fixed;
+  inset: 12px auto auto 12px;
+  z-index: 500;
+  padding: 12px 18px;
+  border-radius: 30px;
+  background: #161419;
+  color: white;
+}
+.shell {
+  --wash: color-mix(in srgb, var(--accent) 36%, var(--paper));
+  --mist: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+.shell .atlas .atlasHead h2 {
+  text-transform: none;
+}
+.shell :is(.atlas, .issue) [role="alert"] {
+  position: static;
+  max-width: 100%;
+  white-space: normal;
+}
+body:has(dialog:is(.issue, .atlas)[open]) {
+  overflow: hidden;
+}
+.shell .stream > .row:has(.personalTitle) {
+  gap: 10px;
+  align-items: center;
+}
+.shell .stream .personalTitle {
+  margin-right: auto;
+}
+@media (min-width: 741px) {
+  .shell .stream .row:has(.five) .mobileTune {
+    display: none;
+  }
+}
+.shell .stream .five,
+.shell .stream .issue button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 14px;
+  background: var(--mist);
+  border: 0;
+  border-radius: 50px;
+  color: var(--ink);
+  font:
+    650 14px/1.2 Geist,
+    sans-serif;
+  letter-spacing: -0.018em;
+  white-space: nowrap;
+  text-transform: none;
+}
+.shell .stream .five {
+  background: var(--wash);
+  padding-left: 9px;
+}
+.shell .stream .fiveArt {
+  width: 28px;
+  height: 27px;
+  transition: transform 0.24s;
+}
+.shell .stream .five:hover .fiveArt {
+  transform: rotate(-14deg) scale(1.13);
+}
+.shell .stream dialog.issue {
+  width: min(510px, 94vw);
+  max-width: 100%;
+  max-height: 91dvh;
+  inset: 0;
+  position: fixed;
+  margin: auto;
+  padding: 0 clamp(16px, 3vw, 28px);
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--surface-rule);
+  border-radius: 24px;
+  overscroll-behavior: contain;
+  overflow: auto;
+  scrollbar-width: thin;
+  box-shadow: 0 18px 64px #120d2530;
+  text-align: left;
+}
+.shell .issue::backdrop {
+  background: #21172965;
+  backdrop-filter: blur(8px);
+}
+.shell .issue :is(.issueTop, .issueAuthor, .issueActions, .issueProgress) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.shell .stream .issueTop {
+  padding: 19px 0 3px;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--paper);
+}
+.shell .stream .issue .issueTop h2 {
+  font:
+    400 30px/1 Lilita,
+    sans-serif;
+  letter-spacing: -0.025em;
+  text-transform: none;
+  margin: 0 auto 0 0;
+}
+.shell .stream .issue button[aria-label]:has(> svg:only-child) {
+  padding: 0;
+}
+.shell .stream .issue button:hover:not(:disabled) {
+  background: var(--wash);
+}
+.shell .stream .issue .strongAction,
+.shell .stream .issue .strongAction:hover:not(:disabled) {
+  background: var(--ink);
+  color: var(--paper);
+}
+.shell .stream .issue button:disabled {
+  opacity: 0.35;
+}
+.shell .issue .issueProgress {
+  gap: 5px;
+  margin-bottom: 10px;
+}
+.shell .stream .issue .issueProgress button {
+  border-radius: 3px;
+  min-width: 0;
+  min-height: 30px;
+  padding: 0;
+  flex: 1;
+  background: none;
+}
+.shell .issueProgress button:after {
+  content: "";
+  width: 100%;
+  height: 5px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--ink) 14%, transparent);
+}
+.shell .issueProgress [data-filled="true"]:after {
+  background: var(--ink);
+}
+.shell .issueProgress [aria-current="step"]:after {
+  background: #ff689d;
+}
+.shell .issueAuthor {
+  font-size: 15px;
+}
+.shell .issueAuthor b {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.shell .issueAuthor > span:last-child {
+  margin-left: auto;
+  color: var(--muted);
+  white-space: nowrap;
+  font-size: 13px;
+}
+.shell .issue .issueCopy {
+  display: block;
+  margin: 14px 0 8px;
+  color: inherit;
+  text-decoration: none;
+}
+.shell .issueCopy img:not([hidden]) {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 30dvh;
+  border-radius: 13px;
+  object-fit: contain;
+  background: var(--mist);
+}
+.shell .issue .issueCopy p {
+  font-size: 16px;
+  line-height: 1.53;
+  overflow-wrap: anywhere;
+  letter-spacing: -0.012em;
+  margin: 14px 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  overflow: hidden;
+  white-space: pre-line;
+}
+.shell .issue .issueCopy p:first-of-type {
+  font-size: clamp(20px, 2vw, 25px);
+  line-height: 1.26;
+  letter-spacing: -0.035em;
+  font-weight: 640;
+}
+.shell .issueCopy > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font:
+    560 14px Geist,
+    sans-serif;
+}
+.shell .issueCopy:hover > span {
+  text-decoration: underline;
+}
+.shell .issueActions {
+  position: sticky;
+  bottom: 0;
+  background: var(--paper);
+  padding: 17px 0 21px;
+  border-top: 1px solid var(--surface-rule);
+}
+.shell .issueActions .strongAction {
+  margin-left: auto;
+}
+.shell .issueDone {
+  text-align: center;
+  padding: 12px 0 28px;
+}
+.shell .issueDone > svg {
+  width: 62px;
+  height: 62px;
+  background: var(--accent);
+  padding: 13px;
+  border-radius: 50%;
+  color: var(--ink);
+}
+.shell .issueDone h3 {
+  font: 400 34px/1 Lilita;
+  margin: 15px auto 0;
+}
+.shell .issueDone p {
+  max-width: 32ch;
+  margin: 15px auto 20px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.shell .issueDone button {
+  margin: 3px;
+}
+.shell .stream .feedInfo {
+  margin: 0;
+}
+.shell .stream .feedInfo > summary {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 34px;
+  color: var(--muted);
+  font:
+    530 13px Geist,
+    sans-serif;
+  cursor: pointer;
+}
+.shell .feedInfo > summary svg {
+  width: 15px;
+  height: 15px;
+}
+.shell .feedInfo[open] > summary svg:last-child {
+  transform: rotate(180deg);
+}
+.shell .stream .entries .post .by {
+  flex-wrap: nowrap;
+  align-items: center;
+}
+.shell .stream .entries .post .by :is(b, small) {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.shell .stream .post .by time {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.shell .stream .post .by .sourceDoor {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 100%;
+  flex: none;
+  color: var(--muted);
+  margin-right: -6px;
+}
+.shell .stream .sourceDoor:hover {
+  background: var(--mist);
+}
+.shell .stream .post .by .sourceDoor svg {
+  width: 17px;
+  height: 17px;
+}
+.shell .stream .entries .post .postActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: clamp(1px, 1cqw, 9px);
+  margin: 12px -6px 0;
+  color: var(--muted);
+}
+.shell .stream .postActions .pushTools {
+  flex: auto;
+}
+.shell .stream .entries .post .postActions :is(button, summary) {
+  min-height: 38px;
+  min-width: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: auto;
+  color: inherit;
+  font:
+    580 13px/1 Geist,
+    sans-serif;
+  letter-spacing: -0.015em;
+  text-transform: none;
+  border-radius: 30px;
+  margin: 0;
+  background: transparent;
+  border: 0;
+  padding: 0 8px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.shell .stream .entries .post .postActions :is(button, summary):hover,
+.shell .stream .entries .post .postActions [aria-expanded="true"] {
+  color: var(--ink);
+  background: var(--mist);
+}
+.shell .stream .entries .post .postActions svg {
+  width: 19px;
+  height: 19px;
+  stroke-width: 1.8;
+}
+.shell .stream .entries .post .postActions [aria-pressed="true"] {
+  color: var(--ink);
+  background: var(--wash);
+}
+.shell
+  .stream
+  .entries
+  .post
+  .postActions
+  [aria-pressed="true"]:has(.lucide-heart) {
+  color: #c12560;
+  background: #ffe1eb;
+}
+.shell .stream .entries .post .postActions .morePost {
+  position: relative;
+  display: block;
+  margin: 0;
+  padding: 0;
+}
+.shell .stream .entries .post .morePost > div {
+  position: absolute;
+  z-index: 5;
+  right: 0;
+  bottom: 100%;
+  width: 182px;
+  padding: 6px;
+  border: 1px solid var(--surface-rule);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 6px 23px #23102e22;
+  border-radius: 14px;
+}
+.shell .stream .entries .post .morePost > div button {
+  justify-content: flex-start;
+  width: 100%;
+  border-radius: 9px;
+  gap: 10px;
+}
+.shell .post .whyRank {
+  padding: 18px;
+  border-radius: 17px;
+  background: var(--wash);
+  margin: 14px 0 0;
+  font-size: 14px;
+}
+.shell .post .whyRank h4 {
+  font:
+    700 17px Geist,
+    sans-serif;
+  letter-spacing: -0.04em;
+  margin: 0;
+}
+.shell .post .whyRank p {
+  margin: 8px 0 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.shell .post .whyRank .row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 4px 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.shell .post .whyRank .row span {
+  min-width: 34%;
+}
+.shell .post .whyRank .row b {
+  min-width: 45px;
+  text-align: right;
+}
+.shell .post .whyRank .row:last-child {
+  border-top: 1px solid var(--surface-rule);
+  font-weight: 630;
+  margin-top: 9px;
+  padding-top: 10px;
+}
+.shell .whyRank meter {
+  flex: 1;
+  min-width: 0;
+  height: 12px;
+}
+.shell .whyRank meter::-webkit-meter-optimum-value {
+  background: var(--ink);
+}
+.shell .whyRank meter::-moz-meter-bar {
+  background: var(--ink);
+}
+.shell .whyRank .tools,
+.shell .whyRank .engagement,
+.shell .whyRank .engagement span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.shell .stream .post .whyRank .tools button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  min-height: 36px;
+  background: var(--paper);
+  border: 0;
+  border-radius: 24px;
+  padding: 4px 12px;
+  color: inherit;
+}
+.shell .whyRank :is(.tools, .engagement) svg {
+  width: 16px;
+  height: 16px;
+}
+.shell .whyRank .tools {
+  margin-bottom: 13px;
+}
+.shell .keptHead label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 16px 0;
+  background: var(--mist);
+  padding: 0 14px;
+  border-radius: 14px;
+  color: var(--muted);
+}
+.shell .stream .keptHead label input {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  padding: 11px 0;
+  font:
+    500 16px Geist,
+    sans-serif;
+}
+.shell .stream .softEmpty {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  text-align: center;
+  padding: clamp(35px, 8vw, 94px) 16px;
+  gap: 13px;
+}
+.shell .stream .softEmpty > svg {
+  width: 64px;
+  height: 64px;
+  transform: rotate(-12deg);
+  fill: #ff90ba;
+  color: #181517;
+  stroke-width: 1.4;
+}
+.shell .stream .softEmpty h2 {
+  font: 400 clamp(30px, 4vw, 43px)/1 Lilita;
+  letter-spacing: -0.03em;
+  text-transform: none;
+  margin: 5px auto;
+}
+.shell .stream .softEmpty p {
+  max-width: 38ch;
+  color: var(--muted);
+  line-height: 1.54;
+  margin: 0;
+}
+.shell .stream .softEmpty button {
+  padding: 12px 20px;
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: 24px;
+  font:
+    600 15px Geist,
+    sans-serif;
+}
+@container reader (max-width:470px) {
+  .shell .stream .post .by small {
+    display: none;
+  }
+  .shell .stream .entries .post .postActions {
+    gap: 1px;
+  }
+  .shell .stream .entries .post .postActions :is(button, summary) {
+    min-width: 36px;
+    padding: 0 6px;
+  }
+  .shell .stream .row:has(.five) {
+    gap: 5px;
+  }
+  .shell .stream .five {
+    font-size: 13px;
+    padding-inline: 6px 10px;
+    gap: 4px;
+  }
+}
+@container reader (max-width:340px) {
+  .shell .stream .entries .post .postActions button span {
+    display: none;
+  }
+  .shell .stream .five .fiveArt {
+    display: none;
+  }
+  .shell .stream .post .by time {
+    font-size: 11px;
+  }
+}
+/* The same computer sits beside the sign-in and first-mix forms. */
+.shell.entryFlow .entryNav {
+  padding-bottom: 12px;
+}
+.shell.entryFlow .entryStage {
+  width: min(100%, 1030px);
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr minmax(425px, 46%);
+  gap: 6%;
+}
+.shell.entryFlow .entryStage:has(.welcome) {
+  grid-template-columns: 1fr minmax(425px, 54%);
+}
+.shell.entryFlow .entryStage .entryArt {
+  position: relative;
+  inset: auto;
+  pointer-events: auto;
+  z-index: auto;
+  min-width: 0;
+  display: block;
+}
+.shell .entryArt .computer {
+  width: 100%;
+  margin: auto;
+}
+.shell .entryArt .computer .wake {
+  border: none;
+  background: transparent;
+  box-shadow: none;
+}
+.shell .entryArt .monitorSkate .riderLane {
+  position: relative;
+  inset: auto;
+  width: 100%;
+}
+.shell.entryFlow .entryStage .space {
+  border-radius: 24px;
+  gap: 16px;
+  min-width: 0;
+}
+.shell.entryFlow .entryStage .space :is(h1, .primary),
+.shell.entryFlow .entryNav button {
+  text-transform: none;
+}
+.shell.entryFlow .entryStage .space .primary {
+  min-height: 49px;
+  border-radius: 30px;
+  font:
+    650 16px Geist,
+    sans-serif;
+  letter-spacing: -0.02em;
+}
+.shell.entryFlow .entryNav button {
+  font:
+    630 16px Geist,
+    sans-serif;
+}
+.shell.entryFlow .entryStage .space :is(input, .picks button) {
+  font-family: Geist, sans-serif;
+}
+.shell.entryFlow .entryStage .space input:not([type="checkbox"]) {
+  font-size: 16px;
+}
+.shell .market .moreLibrary {
+  gap: 6px 16px;
+  font-size: 14px;
+  color: var(--muted);
+  margin: 12px 0;
+}
+.shell .market .moreLibrary a {
+  min-height: 34px;
+}
+.shell .market .moreLibrary a:hover {
+  text-decoration: underline;
+}
+.shell .market .moreLibrary .shuffleFeeds {
+  margin-left: auto;
+  background: var(--wash);
+  border: none;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  border-radius: 24px;
+  padding: 0 11px;
+  min-height: 36px;
+  color: var(--ink);
+  font:
+    650 13px Geist,
+    sans-serif;
+  text-transform: none;
+}
+.shell .market .rowInfo .miniSources {
+  display: flex;
+  align-items: center;
+  overflow: visible;
+  margin: 4px 0 0;
+  line-height: 1;
+}
+.shell .market .rowInfo .miniSources .brand {
+  height: 20px;
+  width: 20px;
+  font:
+    660 10px/1 Geist,
+    sans-serif;
+  color: white;
+  border-radius: 100%;
+  display: inline-grid;
+  margin: 0 0 0 -3px;
+  place-items: center;
+  border: 1.5px solid var(--paper);
+  padding: 0;
+}
+.shell .market .rowInfo .miniSources .brand:first-child {
+  margin-left: 0;
+}
+.shell .market .rowInfo .miniSources .brand svg {
+  width: 13px;
+  height: 13px;
+}
+.shell :is(.market, .directory) .sleeveArt:has(.collectionArt) {
+  background-color: var(--accent);
+  background-image: radial-gradient(#17151a30 1px, transparent 1px);
+  background-size: 9px 9px;
+}
+.shell :is(.market, .directory) .sleeveArt[data-tile="1"]:has(.collectionArt) {
+  background-color: #fbb5ce;
+}
+.shell :is(.market, .directory) .sleeveArt[data-tile="2"]:has(.collectionArt) {
+  background-color: #8be3eb;
+}
+.shell :is(.market, .directory) .sleeveArt[data-tile="3"]:has(.collectionArt) {
+  background-color: #c5b2ff;
+}
+.shell :is(.market, .directory) .sleeveArt .collectionArt {
+  filter: drop-shadow(0 5px 0 #20101c22);
+}
+.shell .draftChoice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 0;
+  font:
+    500 13px/1.4 Geist,
+    sans-serif;
+  color: var(--muted);
+}
+.shell .draftChoice button {
+  font:
+    620 13px Geist,
+    sans-serif;
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  color: var(--ink);
+  padding: 8px;
+}
+.shell .studioPanel .lookTiles {
+  gap: 12px;
+}
+.shell .studioPanel .lookTiles button {
+  height: 84px;
+}
+.shell .studioPanel .lookTiles button[aria-pressed="true"] {
+  outline-color: var(--ink);
+}
+.shell .studioPanel .lookTiles button[data-look="Butter"]:before {
+  display: none;
+}
+.shell .studioPanel .lookTiles button .styleMini {
+  display: flex;
+  position: absolute;
+  top: 13px;
+  left: 14px;
+  --paint: #fff6ca;
+  --paint2: #ff91b1;
+  --paint3: #19161a;
+}
+.shell .studioPanel .lookTiles button[data-look="Mixtape"] .styleMini {
+  --paint: #c4a1ff;
+  --paint2: #ff99d1;
+  --paint3: #ebf65a;
+}
+.shell .studioPanel .lookTiles button[data-look="Paper"] .styleMini {
+  --paint: #fffefa;
+  --paint2: #dfd2b5;
+  --paint3: #534f44;
+}
+.shell .studioPanel .lookTiles button[data-look="Carbon"] .styleMini {
+  --paint: #302f34;
+  --paint2: #ff905e;
+  --paint3: #ffede2;
+}
+.styleMini i {
+  width: 19px;
+  height: 19px;
+  border-radius: 100%;
+  background: var(--paint);
+  border: 1px solid #16141988;
+  margin-left: -3px;
+}
+.styleMini i:nth-child(2) {
+  background: var(--paint2);
+}
+.styleMini i:nth-child(3) {
+  background: var(--paint3);
+}
+.shell .studioPanel .lookTiles button svg {
+  border-radius: 50%;
+  padding: 3px;
+  width: 21px;
+  height: 21px;
+  right: 9px;
+  top: 10px;
+}
+@media (max-width: 760px) {
+  .shell.entryFlow.standalone main {
+    padding: 4px 12px 24px;
+  }
+  .shell.entryFlow .entryStage,
+  .shell.entryFlow .entryStage:has(.welcome) {
+    width: min(100%, 530px);
+    grid-template-columns: 100%;
+    gap: 6px;
+  }
+  .shell.entryFlow .entryStage .entryArt {
+    width: min(190px, 22svh);
+    margin: 0 auto;
+  }
+  .shell.entryFlow .entryStage .space {
+    padding: 22px;
+    gap: 14px;
+  }
+  .shell .market .moreLibrary {
+    font-size: 13px;
+    gap: 4px 10px;
+  }
+  .shell .market .moreLibrary .shuffleFeeds {
+    padding: 0 8px;
+  }
+  .shell .stream .entries .post .postActions :is(button, summary) {
+    min-height: 42px;
+  }
+}
+@media (max-width: 760px) and (max-height: 700px) {
+  .shell.entryFlow .entryStage .entryArt {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shell .stream .fiveArt {
+    transition: none;
+  }
+}
+.front .resumeMix {
+  margin: 13px 0 0 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font:
+    550 14px Geist,
+    sans-serif;
+}
+.front .resumeMix b {
+  max-width: min(41vw, 210px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.front .resumeMix svg {
+  height: 16px;
+  width: 16px;
+}
+.shell .stream .issue .issueCopy p {
+  color: var(--ink);
+}
+.shell .stream .issueActions .strongAction {
+  min-width: 111px;
+}
+@media (max-width: 380px) {
+  .shell .issue .issueActions {
+    gap: 5px;
+  }
+  .shell .stream .issue .issueActions button {
+    padding-inline: 9px;
+  }
+  .shell .stream .issueActions .strongAction {
+    min-width: 0;
+  }
+}
+@media (max-width: 740px) {
+  .shell .stream .entries .post .by b {
+    max-width: none;
+  }
+}
+
+/* Keep Google's supplied button artwork intact in every Studio theme. */
+.entryStage .providerChoices {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  text-align: center;
+}
+.shell.entryFlow .entryStage .login .providerChoices button {
+  border-radius: 100px;
+  height: auto;
+  min-height: 44px;
+  padding: 0;
+  text-decoration: none;
+  background: none;
+  color: inherit;
+  gap: 8px;
+}
+.shell.entryFlow .entryStage .providerChoices button:hover {
+  box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 16%, transparent);
+}
+.shell.entryFlow .entryStage .providerChoices button.otherSignIn {
+  border: 1px solid var(--surface-rule);
+  padding-inline: 18px;
+}
+.providerChoices button img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+.providerChoices label {
+  text-align: start;
+}
+.providerChoices input {
+  flex-shrink: 0;
+}
+.providerChoices small,
+.passwordLabel {
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.passwordLabel {
+  width: 100%;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.passwordLabel::before,
+.passwordLabel::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--surface-rule);
+}

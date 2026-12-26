@@ -1,0 +1,143 @@
+/* Reuse the details row. Leave the source icons and sort controls intact. */
+.shell .stream .languagePicker {
+  float: left;
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+  gap: 7px;
+  margin: 0;
+  padding: 0 10px;
+  height: 38px;
+  max-width: calc(100% - 90px);
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--ink) 5%, var(--paper));
+  color: var(--ink);
+  font:
+    570 14px/1 Geist,
+    sans-serif;
+  letter-spacing: -0.02em;
+}
+.shell .stream .languagePicker[data-active="true"] {
+  color: var(--selected);
+  background: var(--active);
+}
+.shell .stream .languagePicker span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.shell .stream .languagePicker svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+.shell .stream .languagePicker svg:last-of-type {
+  width: 15px;
+}
+.shell .stream .languagePicker select {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 16px;
+}
+.shell .stream .languagePicker:focus-within {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.shell .stream .languagePicker[aria-busy="true"] svg:first-child {
+  animation: languageWait 0.8s linear infinite;
+}
+@keyframes languageWait {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shell .stream .languagePicker[aria-busy="true"] svg:first-child {
+    animation: none;
+  }
+}
+
+.shell .stream .readerTools {
+  display: contents;
+}
+.shell[data-skin] .stream .readerTools + .feedInfo {
+  padding-bottom: 10px;
+}
+.shell[data-skin] .stream .readerTools + .feedInfo > summary {
+  display: flex;
+  width: fit-content;
+  margin-left: auto;
+  min-height: 38px;
+  padding-inline: 2px;
+}
+.shell .stream .readerTools + .feedInfo .insights {
+  clear: both;
+}
+@container reader (max-width: 350px) {
+  .shell .stream .languagePicker {
+    font-size: 13px;
+    gap: 5px;
+    padding-inline: 8px;
+  }
+}
+@container reader (width < 530px) {
+  .shell .stream .readerTools + .feedInfo > summary svg:first-child {
+    display: none;
+  }
+}
+@container reader (min-width:530px) {
+  .shell .stream .readerTools {
+    display: flex;
+    float: left;
+    align-items: center;
+    width: calc(100% - 43px);
+    gap: 8px;
+    margin-block: 10px;
+  }
+  .shell[data-skin] .stream .readerTools .readerBar {
+    padding: 0;
+    flex: 1;
+    min-width: 0;
+  }
+  .shell .stream .readerTools .languagePicker {
+    max-width: 34%;
+  }
+  .shell[data-skin] .stream .readerTools + .feedInfo {
+    padding: 10px 0;
+  }
+  .shell[data-skin] .stream .readerTools + .feedInfo > summary {
+    border-radius: 50%;
+    width: 38px;
+    justify-content: center;
+  }
+  .shell .stream .readerTools + .feedInfo > summary :is(span, svg:last-child) {
+    display: none;
+  }
+  .shell .stream .readerTools + .feedInfo > summary svg:first-child {
+    height: 18px;
+    width: 18px;
+  }
+  .shell .stream .readerTools + .feedInfo[open] > summary {
+    background: var(--mist);
+    color: var(--ink);
+  }
+}
+@container reader (min-width:530px) and (max-width:720px) {
+  .shell[data-skin] .stream .readerTools .readerBar .channelKeys .channelLabel {
+    display: none;
+  }
+  .shell[data-skin]
+    .stream
+    .readerTools
+    .readerBar
+    .channelKeys
+    button[aria-pressed] {
+    padding: 5px;
+    min-width: 36px;
+  }
+}

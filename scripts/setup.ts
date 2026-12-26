@@ -1,0 +1,14 @@
+import { readFileSync } from "node:fs";
+import { db } from "../lib/db";
+import { ingest } from "../lib/import";
+import { defaultSources as sources } from "../lib/content";
+import { indexCatalog } from "../lib/catalog";
+async function setup() {
+  await db.query(readFileSync("scripts/schema.sql", "utf8"));
+  if (process.argv.includes("--samples")) {
+    const samples = JSON.parse(readFileSync("tests/samples.json", "utf8"));
+    for (const s of sources) console.log(s, await ingest(s, samples[s], null));
+  }
+  await indexCatalog();
+}
+setup().finally(() => db.end());

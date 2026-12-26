@@ -1,14 +1,26 @@
 # Unfeed
 
+Read the [illustrated guides](https://unfeed.yaxh.tech/guides) or see [search visibility and release checks](SEO.md).
+
+Open **How it works** on the homepage to try the topic picker, mixer and public feeds. Readers can sign in with a password or [Google when configured](GOOGLE-SIGN-IN.md). Pick interests and sources to start **For you**. Returning readers go directly to their own feed. The Unfeed logo opens the [yellow homepage](HOMEPAGE.md) from the reader. **Explore** and public links work without signing in. See [the local benchmark](BENCHMARK.md) for results on the 78 retained posts.
+
 Open a public feed or enter comma-separated topics. Review the rules, preview the posts, then save privately or publish. Enter topics as words or short phrases. The editor applies structured rules. Follow to receive changes, or fork for an independent version. Guests rely on one browser cookie. Sign up with a handle and a password of at least 12 characters to use multiple devices. Select the transfer checkbox during signup to keep guest work. Signing into an existing account does not merge guest activity. There is no password recovery. See LAUNCH.md for verification and launch gates.
 
 ## Editing and exploring
 
 Choose **Remix** to make an independent feed. Create, edit and remix use one form. Set a name, tap the cover to change it and pick topics, exclusions, sources and ranking. **Advanced settings** contains matching rules, dates and individual weights. Only Studio changes your mascot. The pencil beside a feed you own opens **Name & cover**. You can also upload a JPG, PNG or WebP in the editor. Use a still image up to 5 MiB and 25 megapixels. Public remixes may retain the shared cover.
 
-**Studio** separates Style, Layout and Stickers. Pick a sticker, select **Move stickers**, drag or use the arrow keys, then choose **Done** and **Apply**. Pins stay on the reader’s pages across changes of style. They fade over controls and text. Removing one also needs Apply.
+Choose **Studio → Mascot** to switch between Peek, Headphones, Cat, Skate and No mascot. **Discover → Stickers** and **Studio → Stickers → Sticker market** both open the free collection. Select one or more stickers and choose **Add to Studio**. Collecting saves art privately without putting it on the screen. Tap a sticker in Studio to pin it. Use **Move stickers** to drag or use the arrow keys, then choose **Done**. You can resize, rotate or unpin individual copies.
 
-**Graph** in the main navigation opens the vector graph for the current feed or preview. On a directory or account page it takes you to For you. Select a shared phrase to inspect a related post. **Show in feed** jumps to the post. **All posts** expands the view to the first 60 posts. This is a similarity graph built from the stored posts. No AI chat or paid call runs when you open it.
+After a Studio edit, **Apply** saves your appearance in PostgreSQL. **Reset style** keeps your mascot and stickers. The homepage keeps its yellow canvas and uses your mascot and stickers. Unapplied drafts stay in that browser tab until applied or discarded. Phones show new pins under the header. Dragged pins keep their relative positions and fade over controls. Desktop feed layouts apply to reader views, with a single column on phones. Use **Apply layout** to save a custom desktop grid.
+
+**Daily picks** opens up to five posts from the top 20 of your current Home ranking. It rotates by UTC day and favors different sources and authors. Progress and the last graph path are scoped to the current browser tab and reader. Pausing personalization disables this progress storage. Saving a post still uses your private PostgreSQL bookmarks. **Saved** has a local text filter.
+
+**Graph** opens the current feed as a 3D map. Use the ringed planet in the reader, **Menu → Your graph**, or **Related** on a post. Drag to rotate, pinch or scroll to zoom, then drag to pan. The arrow keys, plus, minus and 0 also work. Tap the mascot to return to the overview. **2D Network** opens the creator network. Use **3D planets** to go back. The details list provides the same content for keyboard and touch users.
+
+Choose an interest to highlight matching posts. **Across platforms** keeps only measured post links between different sources. Select a pair to compare both posts, the similarity score and any shared words. This score describes the two posts and says nothing about your likelihood of liking either. **Show in feed** returns to the selected post. **Resume trail** retraces a previous visit in this tab. See [Graph design and test plan](GRAPH.md).
+
+**Build feed** starts from your topics. Close keeps a valid draft in this tab. **Resume draft** on the homepage reopens it. **Discard** clears it. Each remix and edit has its own draft.
 
 **Discover** puts community feeds first and labels collections from Unfeed. Search by name, topic or curator. Select a title for a preview of up to three posts, or choose **Algorithm** to compare rules. **Open feed** applies your own preferences. **Follow** adds it to Library. For a new topic, use the create action in Discover.
 
@@ -16,14 +28,18 @@ Choose **Remix** to make an independent feed. Create, edit and remix use one for
 
 ## Run
 
-Use Node 24+ and PostgreSQL 17 or 18. Create a dedicated database. Set DATABASE_URL in .env.local or supply standard PG environment variables. Use a new secret for deployment. Never copy local credentials into an image or Git. The private preview uses persistent local storage. See [reader and account notes](READER.md) for database restart, graph ranking and optional Clerk configuration.
+Use Node 24+ and PostgreSQL 17 or 18 with cube and [pgvector](https://github.com/pgvector/pgvector) available. The database role needs permission to create the extensions during initial setup, or an administrator can provision them first. Create a dedicated database. Set DATABASE_URL in .env.local or supply standard PG environment variables. Use a new secret for deployment. Never copy local credentials into an image or Git. The private preview uses persistent local storage. See [reader and account notes](READER.md) for database restart, graph ranking and optional Clerk configuration.
 
 ```sh
-npm ci
+ONNXRUNTIME_NODE_INSTALL=skip npm ci
 npm run setup
+npm run model
+npm run embed
 npm run build
 npm start
 ```
+
+The model command downloads three pinned [MiniLM files](https://huggingface.co/Xenova/all-MiniLM-L6-v2) once and verifies their checksums. Keep them in `.models` or set the same absolute UNFEED_MODEL_DIR for setup and runtime. The embed command installs the schema and indexes up to 500 eligible posts per run. Repeat until it reports zero. Both inference and ranking run locally. No reader content is sent to a model provider. Set UNFEED_VECTORS=off for the lexical fallback. Model, embed, benchmark and test:graph never start the ingestion worker.
 
 For development run npm run dev. On an isolated sample database only, npm run setup -- --samples imports 30 clearly labeled Mindcase schema examples. No fixtures are copied into the container. Once any real posts exist the app excludes all samples.
 
@@ -31,7 +47,11 @@ Run npm test for unit tests or npm run integration on a disposable database with
 
 ## Deployment preparation
 
-Docker Compose includes PostgreSQL with a persistent volume, a migration job, a Next.js web service, an optional Caddy HTTPS reverse proxy and a manual worker. The database is internal. Configure DB_PASSWORD and DOMAIN in the host secret environment. The worker alone receives MINDCASE_API_KEY. The public profile requires DNS pointing to the server and ports 80 and 443. Validate rights, backup policy, host, credentials and the official badge flow before opening traffic.
+The Vercel production project is **yashbhus-projects/unfeed**. See [the deployment notes](LAUNCH.md#vercel-and-neon) before updating it. The public build uses Next.js on Node 24. Neon supplies PostgreSQL. The public project has no Mindcase key. New paid reservations default to zero in both Node and Compose until an operator explicitly sets a budget.
+
+### Self-hosting
+
+Docker Compose includes PostgreSQL with a persistent volume, a migration job, a Next.js web service, an optional Caddy HTTPS reverse proxy and a manual worker. The database is internal. Set DB_PASSWORD, WEB_DB_PASSWORD and WORKER_DB_PASSWORD to distinct secrets with at least 20 characters. Set DOMAIN and APP_ORIGIN to the public hostname and the full trusted HTTPS origin respectively. The bootstrap account runs migrations. The reader and worker receive separate PostgreSQL roles. The scheduled worker sees topic digests and aggregate demand per source. It cannot read individual profiles or follows. The worker alone receives MINDCASE_API_KEY. The public profile requires DNS pointing to the server and ports 80 and 443. Validate rights, backup policy, host, credentials and the official badge flow before opening traffic.
 
 ```sh
 docker compose config -q
@@ -48,11 +68,26 @@ docker compose exec -T postgres pg_dump -U unfeed -Fc --no-owner --no-acl unfeed
 
 ## Mindcase
 
-The [official skill](https://mindcase.co/skills.md) is vendored at .agents/skills/mindcase/SKILL.md. See the [catalog](https://mindcase.co/apis.md), [limits](https://mindcase.co/errors.md) and [terms](https://mindcase.co/terms). The prepaid account was checked via GET /v1/balance. The three default search modes use maxResults. X uses query at $0.00025 per row plus $0.003. Reddit uses keyword at $0.005 plus $0.0005, with top/week. YouTube uses query and onlyVideosNewerThan at $0.0005 per result. The observed results endpoint can omit job_id. Reconcile against GET /v1/jobs/{id}. Check job and charge before recovering timeouts. Do not resubmit ambiguous jobs.
+**Edit sources** opens the searchable picker. Library only selects the populated sources. Select all includes future imports. Readers, previews and remixes never submit paid searches. The 28 source definitions are listed in [the source guide](SOURCES.md). The reader only offers filters for content in PostgreSQL. X, Reddit and YouTube have retained verified posts. Other adapters have offline checks only.
 
-Keep UNFEED_SOURCES empty for X, Reddit and YouTube. The optional [Instagram posts](https://api.mindcase.co/v1/data/instagram/posts) adapter uses a single hashtag made by removing spaces and maxResults. It reserves $0.002 per row and $0.003 per run. The optional [TikTok posts](https://api.mindcase.co/v1/data/tiktok/posts) adapter uses searchQueries with resultsPerPage at $0.002 per result. Both have offline contract tests only. Choosing sources in the editor saves filters. Only the operator can enable imports with a comma-separated list such as `UNFEED_SOURCES=Instagram,TikTok` and an explicit worker run. Each adapter must match the price and input contract before starting a job.
+The [official skill](https://mindcase.co/skills.md) is vendored at .agents/skills/mindcase/SKILL.md. See the [catalog](https://mindcase.co/apis.md), [limits](https://mindcase.co/errors.md) and [terms](https://mindcase.co/terms). The prepaid account was checked via GET /v1/balance. The three default search modes use maxResults. X uses query at $0.0004 per row plus $0.003. Reddit uses keyword at $0.005 plus $0.0005, with top/week. YouTube uses query and onlyVideosNewerThan at $0.0005 per result. The observed results endpoint can omit job_id. Reconcile against GET /v1/jobs/{id}. Check job and charge before recovering timeouts. Do not resubmit ambiguous jobs.
 
-The worker reserves at most $0.25 in aggregate on this ledger, including failures. $0.16 consumed. No ongoing jobs enabled. The default three-source 15-row/source batch reserves up to $0.08975. The one-row --probe reserves $0.00925. All further runs require a deliberate operator action. A worker invocation rotates one of UNFEED_TOPICS by six-hour slot. Supply short plain comma-separated topics. The manual container command is docker compose --profile manual run --rm worker. Outside Docker use npm run refresh. Never expose this command as an HTTP endpoint. Start limits are six per rolling minute locally, below the documented default 60 starts/minute, 1,200 other requests/minute and 500 concurrent jobs. Other applications and separate ledgers can spend outside this cap.
+Read [Shared library and sync](SYNC.md) for reader behavior, safe dry runs and scheduling. Use `npm run refresh -- --plan` to inspect maximum reservations offline. Blank or `all` in UNFEED_SOURCES rotates through all supported topic searches. An explicit list pins the selected sources. UNFEED_ROWS_PER_SOURCE accepts 1 to 20. Each manual or scheduled invocation chooses one batch of at most six per six-hour slot. The worker requires a server key, an operator-approved UNFEED_TOPICS list and a positive UNFEED_DAILY_MICROS. The default daily budget is zero. The optional Compose sync timer is off by default.
+
+The cumulative test ledger is capped at $0.25, including uncertain charges. The nine prior runs reserved $0.16. A full rotation at the default three rows would reserve $0.42520, beyond the test cap. Check [source costs and limitations](SOURCES.md) before any paid run. Never expose the worker as an HTTP endpoint or duplicate its ledger.
 
 Review reports in the reports table. To block a feed or post, insert its exact ID into removed. This suppresses subsequent reads. A complete legal purge also requires deleting derived copies, logs and backups under the retention policy. The app does not automatically revalidate upstream deletions. Obtain source-specific storage and display permissions before public launch. See LAUNCH.md for current gaps.
-# unfeed
+
+## Profile and visibility
+
+Open the avatar menu and choose **Profile**. Pick an Unfeed sticker, use initials, or crop a still PNG, JPEG or WebP. Drag the preview or use arrow keys and the zoom control. Save the card to set a display name, bio, color and shared interests. The original sign-in handle stays attached to the account.
+
+- [x] Save the card and visibility together. Reject stale revisions from other tabs. Re-encode a single 384-pixel photo per account. Retire replaced image IDs.
+- [x] Only show the card to other people while listed. Private feed settings remain separate. See FRIENDS.md.
+- [x] Check blocks and removals when reading, following, remixing and attributing feeds. Keep unfollow available.
+- [x] Separate 60-second budgets for reads, previews, writes and profile saves. Enforce the trusted origin on uploads and API writes. Revalidate open tabs after an account change.
+- [x] Separate the web, migration and worker accounts in Compose. Hosted database grants are managed separately.
+
+For an existing installation apply the additive profile_cards table and the auth_limits_expiry and write_window_expiry indexes in scripts/schema.sql before switching web versions. Run npm run integration only on a test database. Run npm run test:graph with the retained 78-post test corpus. Neither test needs a Mindcase key.
+
+See [personal ranking and graph](ALGORITHM.md) for scoring, previews, and restricted Neon runtime setup.

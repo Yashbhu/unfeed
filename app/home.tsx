@@ -1,0 +1,3534 @@
+"use client";
+import {
+  ReaderSession,
+  viewKey as screenKey,
+  reflect,
+  pendingReaction,
+} from "../lib/reader-session";
+import type { Card, MyCard } from "../lib/profile";
+import { useViewerGuard } from "./session";
+import { ReaderNav } from "./reader-nav";
+import { FeedRun } from "../lib/feed-run";
+import { PostMedia } from "./post-media";
+import { mediaAction } from "../lib/media";
+import { postImage } from "../lib/platforms";
+import { SourcePicker, selectionValid } from "./source-picker";
+import { Deck } from "./mix-art";
+import { branches, branchId } from "../lib/personal";
+import { LanguagePicker, languageName } from "./language-picker";
+import { FeedArt } from "./feed-art";
+import { Market } from "./market";
+import { Editor, Terms, Brand } from "./editor";
+import { RenameFeed } from "./feed-identity";
+import dynamic from "next/dynamic";
+const Advanced = dynamic(() => import("./advanced").then((m) => m.Advanced), {
+  ssr: false,
+});
+const VectorMap = dynamic(() =>
+  import("./vector-map").then((m) => m.VectorMap),
+);
+import type { VectorLink } from "../lib/vectors";
+import { useLayoutEffect } from "react";
+import { Continue, anchorPost } from "./flow";
+import { z } from "zod";
+const readerRoute = z.string();
+import {
+  usePositions,
+  reader,
+  studioDraft,
+  layoutOverride,
+  builder,
+  draftKey,
+  loadView,
+  storeView,
+} from "./memory";
+import {
+  Borders,
+  Handles,
+  templates,
+  tiles,
+  layoutStyle,
+  mascotHeight,
+  toggle,
+  type Tile,
+  type Canvas,
+} from "./canvas";
+import { Layer, Mascot } from "./decals";
+import { dimensions, Dividers } from "./board";
+import { excerpt } from "../lib/excerpt";
+import { Login, Profile, Studio, People, api } from "./spaces";
+import { Setup } from "./onboarding";
+import { StickerShop } from "./sticker-shop";
+import { readerStyle, original, type Theme } from "../lib/model";
+import { House, Palette, LayoutGrid, List } from "lucide-react";
+import { orbitTopics } from "../lib/tour";
+import { Friends } from "./friends";
+import { Landing } from "./landing";
+import { Computer } from "./net-art";
+import { Edition } from "./edition";
+import { useEffect, useState, useRef } from "react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Bookmark,
+  Check,
+  Compass,
+  GitFork,
+  Heart,
+  Link2,
+  MessageCircle,
+  Plus,
+  RefreshCw,
+  SlidersHorizontal,
+  Sparkles,
+  Ellipsis,
+  Search,
+  Orbit,
+  ExternalLink,
+  X,
+  EyeOff,
+  ThumbsDown,
+  Flag,
+  VolumeX,
+  Info,
+  ChevronDown,
+  Users,
+  Network,
+  Pencil,
+} from "lucide-react";
+import {
+  base,
+  coverUrl,
+  signals,
+  type Algo,
+  type Config,
+  type Pref,
+} from "../lib/model";
+import { availableSources, sources, type Source } from "../lib/platforms";
+import { pageTitle, feedSummary } from "../lib/public-pages";
+import type { Ranked, History } from "../lib/rank";
+export type State = {
+  syncVersion?: string;
+  viewerTag?: string;
+  card?: MyCard | null;
+  friendRequests?: number;
+  handle: string | null;
+  people: {
+    card?: Card | null;
+    handle: string;
+    mode: string | null;
+    topics: string[];
+  }[];
+  algos: Algo[];
+  prefs: Pref;
+  items: Ranked[];
+  languages?: string[];
+  languageMiss?: boolean;
+  graph?: Record<string, string[]>;
+  links?: VectorLink[];
+  semantic?: boolean;
+  day?: number;
+  entries?: import("../lib/discovery").Entry[];
+  signals?: { topic: string; strength: number }[];
+  history: History;
+  samples: boolean;
+  coverage: { source: string; total: number; fetched: string }[];
+  versions: { revision: number; config: Config }[];
+};
+const nav = ["Home", "Explore", "My feeds", "Saved", "Studio", "Profile"];
+const split = (v: string) =>
+  v
+    .split(",")
+    .map((x) => x.trim())
+    .filter(Boolean);
+const short = (n: number) =>
+  Intl.NumberFormat("en", {
+    notation: "compact",
+    maximumFractionDigits: 1,
+  }).format(n);
+export default function Home({
+  initialData,
+  initialPage,
+  initialId,
+  clerkEnabled,
+  googleEnabled,
+  loginFailed,
+}: {
+  clerkEnabled: boolean;
+  googleEnabled: boolean;
+  loginFailed: boolean;
+  initialData?: State;
+  initialPage: string;
+  initialId: string;
+}) {
+  const [data, set] = useState<State | undefined>(initialData),
+    [page, go] = useState(initialPage),
+    [id, select] = useState(initialId),
+    [filter, filterBy] = useState("All"),
+    [error, fail] = useState(""),
+    [notice, say] = useState(""),
+    [busy, lock] = useState(false);
+  useViewerGuard(initialData?.viewerTag ?? data?.viewerTag);
+  const [editor, edit] = useState<{
+      initial: Config;
+      requested?: boolean;
+      original?: Algo;
+      fork?: string;
+      advanced?: boolean;
+    }>(),
+    [preview, show] = useState<Config>(),
+    [prefs, personalize] = useState<Pref>();
+  const [rename, renameFeed] = useState<Algo>();
+  const [sourceMode, setSourceMode] = useState(false);
+  function preferences(sourcesFirst = false) {
+    if (!data) return;
+    fail("");
+    setSourceMode(sourcesFirst);
+    personalize(data.prefs);
+  }
+  const [rankPanel, openAdvanced] = useState<{ topic?: string }>();
+  const [mapTarget, openMap] = useState<string | { branch: string }>();
+  const mapFocus = typeof mapTarget === "object" ? "" : mapTarget;
+  const jump = useRef<string | undefined>(undefined);
+  useLayoutEffect(() => {
+    if (mapFocus !== undefined || !jump.current) return;
+    const node = document.querySelector<HTMLElement>(
+      '[data-post="' + CSS.escape(jump.current) + '"]',
+    );
+    jump.current = undefined;
+    node?.scrollIntoView({ block: "start", behavior: "instant" });
+    node?.querySelector("a")?.focus({ preventScroll: true });
+  }, [mapFocus]);
+  const [undo, remember] = useState<string>();
+  const report = (id: string) => {
+    const reason = window.prompt("What should we review? (3–300 characters)");
+    if (reason) act({ op: "report", id, reason }, "Report received");
+  };
+  const [incoming, countNew] = useState(0);
+  const [waiting, wait] = useState(false);
+  const [sort, sortBy] = useState("personal");
+  const sorts = [
+    ["personal", "Ranked"],
+    ["latest", "Latest"],
+    ["relevance", "On topic"],
+  ] as const;
+  function chooseChannel(s: string) {
+    if (filter === s) return;
+    currentChannel.current = sources.find((value) => value === s);
+    filterBy(s);
+    more(20);
+    read(page, id, null, sort, false, false, true);
+  }
+  function chooseOrder(order: string) {
+    if (order === sort) return;
+    sortBy(order);
+    more(20);
+    read(page, id, null, order, false, false, true);
+  }
+  const [expanded, expandPost] = useState<string[]>([]);
+  const seq = useRef(0);
+  const [views] = useState(() => {
+    const session = new ReaderSession<State>();
+    if (initialData)
+      session.set(screenKey(initialPage, initialId), initialData);
+    return session;
+  });
+  const mutation = useRef<Promise<unknown> | null>(null);
+  useEffect(() => {
+    const reset = () => views.clear();
+    document.addEventListener("visibilitychange", reset);
+    window.addEventListener("pagehide", reset);
+    return () => {
+      document.removeEventListener("visibilitychange", reset);
+      window.removeEventListener("pagehide", reset);
+    };
+  }, [views]);
+  const pendingSettings = useRef<Promise<unknown> | null>(null);
+  const [pendingLanguage, setPendingLanguage] = useState<string>();
+  const [pendingGain, setPendingGain] = useState<Pref["influence"]>();
+  const pendingRead = useRef<AbortController | undefined>(undefined);
+  const currentChannel = useRef<Source | undefined>(undefined);
+  const [loadedRoute, markLoaded] = useState(
+    initialData ? JSON.stringify([initialPage, initialId]) : "",
+  );
+  const route = JSON.stringify([page, id]);
+  const currentRoute = useRef(route);
+  currentRoute.current = route;
+  const returnToDraft = useRef(restoreEditor);
+  returnToDraft.current = restoreEditor;
+  const latestNavigate = useRef(navigate);
+  latestNavigate.current = navigate;
+
+  const [loading, loadingNow] = useState(false);
+  const restoreAnchor = useRef<ReturnType<typeof anchorPost>>(undefined);
+  useLayoutEffect(() => {
+    restoreAnchor.current?.();
+    restoreAnchor.current = undefined;
+  }, [data]);
+  const refresh = (
+    <button
+      className="refreshNow"
+      aria-label="Refresh feed"
+      title="Refresh feed"
+      disabled={loading}
+      onClick={() => read(page, id, null, sort, true)}
+    >
+      <RefreshCw />
+    </button>
+  );
+
+  const metric = (event: string, feed = id) =>
+    api({ op: "event", event, id: feed || undefined }).catch(() => {});
+  useEffect(() => {
+    metric("visitor");
+    if (
+      new URLSearchParams(location.search).get("via") === "share" &&
+      initialId
+    )
+      metric("referred", initialId);
+  }, []);
+  useEffect(() => {
+    if (
+      data &&
+      !data.samples &&
+      data.items.length &&
+      !editor &&
+      (page === "Home" || page === "Feed")
+    )
+      metric("read");
+  }, [page, id, editor, data?.items.length]);
+
+  // Only an explicit "Show my feed" submission can arm this home read.
+  const onboardingRead = useRef<{ id: number; run: FeedRun } | null>(null);
+  useEffect(() => {
+    const pending = onboardingRead.current;
+    if (!pending || loading) return;
+    onboardingRead.current = null;
+    if (
+      pending.id === seq.current &&
+      page === "Home" &&
+      !editor &&
+      !error &&
+      data &&
+      loadedRoute === route
+    )
+      pending.run.result(data.samples, data.items.length);
+  }, [loading, data, editor, error, loadedRoute, route, page]);
+  const [limit, more] = useState(20);
+
+  function read(
+    p = page,
+    i = id,
+    config: Config | null | undefined = preview,
+    order = sort,
+    manualRefresh = false,
+    retainOrder = false,
+    allowReuse = false,
+  ) {
+    const n = ++seq.current;
+    pendingRead.current?.abort();
+    const cacheKey = screenKey(p, i, order, currentChannel.current);
+    const outstanding = pendingSettings.current ?? mutation.current;
+    const reuse =
+      allowReuse &&
+      !outstanding &&
+      !config &&
+      !manualRefresh &&
+      views.get(cacheKey);
+    if (reuse) {
+      loadingNow(false);
+      wait(false);
+      countNew(0);
+      fail("");
+      markLoaded(JSON.stringify([p, i]));
+      set(reuse);
+      return;
+    }
+    const channel = currentChannel.current;
+    const controller = new AbortController();
+    pendingRead.current = controller;
+    loadingNow(true);
+    wait(!!config);
+    countNew(0);
+    const fetchFeed = () =>
+      api(
+        {
+          op: "read",
+          ifVersion:
+            manualRefresh &&
+            !incoming &&
+            !outstanding &&
+            !config &&
+            loadedRoute === route
+              ? data?.syncVersion
+              : undefined,
+          id: i || undefined,
+          directory: ["Discover", "Setup", "Explore"].includes(p) && !config,
+          saved: p === "Saved" && !config,
+          home: ["Home", "Liked", "Studio"].includes(p) && !config,
+          likedOnly: p === "Liked" && !config,
+          order: config ? "personal" : order,
+          preview: config ?? undefined,
+          channel: config ? undefined : channel,
+        },
+        controller.signal,
+      );
+    // A route change during Apply must read the committed settings.
+    const pending = outstanding;
+    (pending ? pending.then(fetchFeed, fetchFeed) : fetchFeed())
+      .then((d) => {
+        if (n === seq.current) {
+          loadingNow(false);
+          wait(false);
+          if (d.unchanged) {
+            fail("");
+            say("No new matches in the library");
+            return;
+          }
+          if (
+            !config &&
+            p === page &&
+            i === id &&
+            order === sort &&
+            loadedRoute === route
+          )
+            restoreAnchor.current = anchorPost();
+          if (manualRefresh) {
+            const ids = new Set(data?.items.map((r) => r.post.id));
+            const added = d.items.filter(
+              (r: Ranked) => !ids.has(r.post.id),
+            ).length;
+            say(added ? added + " new posts" : "No new matches in the library");
+          }
+          if (retainOrder && data && !config) {
+            // The rendered order now differs from the server snapshot.
+            d.syncVersion = undefined;
+            const previous = new Map(data.items.map((r, i) => [r.post.id, i]));
+            d.items.sort(
+              (a: Ranked, b: Ranked) =>
+                (previous.get(a.post.id) ?? Infinity) -
+                (previous.get(b.post.id) ?? Infinity),
+            );
+          }
+          markLoaded(config ? route : JSON.stringify([p, i]));
+          if (data?.prefs.styleRevision !== d.prefs.styleRevision) {
+            displayGrid(undefined);
+            if (!config) {
+              previewTheme(undefined);
+              building(false);
+            }
+          }
+          if (
+            !config &&
+            currentChannel.current &&
+            d.prefs.platforms &&
+            !d.prefs.platforms.includes(currentChannel.current)
+          ) {
+            currentChannel.current = undefined;
+            filterBy("All");
+            read(p, i, null, order);
+            return;
+          }
+          if (!config && !mutation.current && !pendingSettings.current) {
+            if (
+              data?.prefs.styleRevision !== d.prefs.styleRevision ||
+              manualRefresh
+            )
+              views.clear();
+            views.set(cacheKey, d);
+          }
+          set(config && data?.entries ? { ...d, entries: data.entries } : d);
+          fail("");
+        }
+      })
+      .catch((e) => {
+        if (n === seq.current) {
+          loadingNow(false);
+          wait(false);
+          fail(e.message);
+        }
+      });
+  }
+  function navigate(p: string, i = "", push = true) {
+    if (push && p === page && i === id && editor && history.state?.unfeedFrom) {
+      history.back();
+      return;
+    }
+    if (push && p === page && i === id && !editor) {
+      const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth";
+      document.querySelector(".stream")?.scrollTo({ top: 0, behavior });
+      window.scrollTo({ top: 0, behavior });
+      return;
+    }
+    // Keep the originating tab through nested feeds, editor saves and reloads.
+    const entry = {
+      unfeedFrom: page,
+      unfeedTab: page === "Feed" ? window.history.state?.unfeedTab : page,
+    };
+    if (push && editor && window.history.state?.unfeedEditor) {
+      window.history.replaceState(
+        entry,
+        "",
+        i
+          ? "/?feed=" + encodeURIComponent(i)
+          : "/?view=" + encodeURIComponent(p),
+      );
+    } else if (push)
+      window.history.pushState(
+        entry,
+        "",
+        i
+          ? "/?feed=" + encodeURIComponent(i)
+          : p === "Discover" && !data?.handle
+            ? "/"
+            : "/?view=" + encodeURIComponent(p),
+      );
+    // Switching views closes the editor without discarding the session draft.
+    if (window.history.state?.unfeedEditor)
+      window.history.replaceState(
+        { ...window.history.state, unfeedEditor: false },
+        "",
+      );
+    openShop(false);
+    storeView("route." + userKey, undefined);
+    remember(undefined);
+    renameFeed(undefined);
+    openMap(undefined);
+    openAdvanced(undefined);
+    say("");
+    fail("");
+    const order = restoreReader(p, i);
+    currentRoute.current = JSON.stringify([p, i]);
+
+    if (!editor && p !== page) window.scrollTo({ top: 0, behavior: "instant" });
+    go(p);
+    select(i);
+
+    edit(undefined);
+    show(undefined);
+    personalize(undefined);
+    if (editor || p !== page || i !== id) {
+      markLoaded("");
+      set((prev) =>
+        prev
+          ? {
+              ...prev,
+              items: [],
+              languages: undefined,
+              languageMiss: false,
+              graph: undefined,
+              links: undefined,
+              signals: undefined,
+              versions: [],
+            }
+          : prev,
+      );
+    }
+    read(p, i, null, order, false, false, true);
+  }
+  function restoreEditor(forward = false) {
+    if (!data) return false;
+    const target = loadView(
+      "editor." + userKey,
+      z.object({
+        original: z.string().optional(),
+        fork: z.string().optional(),
+      }),
+    );
+    const key = draftKey(userKey, target?.original, target?.fork);
+    const saved = loadView(key, builder);
+    if (
+      !saved ||
+      saved.original !== target?.original ||
+      saved.fork !== target?.fork
+    )
+      return false;
+    const original = data.algos.find(
+      (a) => a.id === saved.original && a.mine && a.revision === saved.revision,
+    );
+    if (
+      (saved.original && !original) ||
+      (saved.fork && !data.algos.some((a) => a.id === saved.fork))
+    )
+      return false;
+    if (forward) {
+      if (
+        history.state?.unfeedDraft !== key ||
+        history.state?.unfeedRoute !== route
+      )
+        return false;
+    } else if (
+      (page === "Discover" && !history.state?.unfeedEditor) ||
+      loadView("route." + userKey, readerRoute) !== route
+    )
+      return false;
+    pendingRead.current?.abort();
+    ++seq.current;
+    loadingNow(false);
+    edit({ ...saved, original });
+    show(saved.initial);
+    wait(true);
+    set((prev) =>
+      prev
+        ? {
+            ...prev,
+            items: [],
+            graph: undefined,
+            signals: undefined,
+            links: undefined,
+          }
+        : prev,
+    );
+    return true;
+  }
+  useLayoutEffect(() => {
+    function pop() {
+      if (window.history.state?.unfeedEditor && returnToDraft.current(true))
+        return;
+      const q = new URLSearchParams(location.search),
+        i = q.get("feed") || "",
+        v = q.get("view") || "";
+      // Native anchors move within the tour without a directory fetch or a jump to the top.
+      if (!i && (!v || v === "Discover") && document.querySelector(".front"))
+        return;
+      latestNavigate.current(
+        i
+          ? "Feed"
+          : ["Login", "Setup", "Join", "People", "Liked"].includes(v) ||
+              nav.includes(v)
+            ? v
+            : "Discover",
+        i,
+        false,
+      );
+    }
+    if (!initialData) pop();
+    else {
+      const order = restoreReader(page, id);
+      if (
+        !restoreEditor() &&
+        (order !== "personal" || currentChannel.current)
+      ) {
+        markLoaded("");
+        read(page, id, null, order);
+      }
+    }
+    hydrated(true);
+    const previousRestoration = window.history.scrollRestoration;
+    window.history.scrollRestoration = "manual";
+    window.addEventListener("popstate", pop);
+    return () => {
+      window.history.scrollRestoration = previousRestoration;
+      window.removeEventListener("popstate", pop);
+      pendingRead.current?.abort();
+    };
+  }, []);
+  useEffect(() => {
+    let version = data?.syncVersion;
+    let disposed = false;
+    let polling = false;
+    const timer = setInterval(() => {
+      if (
+        document.hidden ||
+        polling ||
+        mutation.current ||
+        pendingSettings.current ||
+        editor ||
+        loading ||
+        !(id || page === "Home" || page === "Liked")
+      )
+        return;
+      if (!data) {
+        read();
+        return;
+      }
+      const current = seq.current;
+      polling = true;
+      api({
+        op: "read",
+        ifVersion: version,
+        id: id || undefined,
+        home: page === "Home" || page === "Liked",
+        likedOnly: page === "Liked",
+        order: sort,
+        channel: currentChannel.current,
+      })
+        .then((next: State | { unchanged: true; syncVersion: string }) => {
+          if (disposed || current !== seq.current || "unchanged" in next)
+            return;
+          version = next.syncVersion;
+          views.clear();
+          const ids = new Set(data.items.map((r) => r.post.id));
+          const fresh = next.items.filter((r) => !ids.has(r.post.id)).length;
+          countNew(fresh);
+          if (
+            next.handle === data.handle &&
+            next.friendRequests !== data.friendRequests
+          )
+            set((prev) =>
+              prev && prev.handle === next.handle
+                ? { ...prev, friendRequests: next.friendRequests }
+                : prev,
+            );
+          if (id && !next.algos.some((a) => a.id === id)) set(next);
+          else if (
+            data.items.some(
+              (r) => !next.items.some((x) => x.post.id === r.post.id),
+            )
+          )
+            set({
+              ...next,
+              // The visible subset must never validate as a complete result.
+              syncVersion: undefined,
+              items: data.items.flatMap((r) =>
+                next.items.filter((x) => x.post.id === r.post.id),
+              ),
+              links: next.links?.filter(
+                (e) => ids.has(e.from) && ids.has(e.to),
+              ),
+              graph: Object.fromEntries(
+                Object.entries(next.graph ?? {}).map(([id, row]) => [
+                  id,
+                  row.filter((x) => ids.has(x)),
+                ]),
+              ),
+            });
+        })
+        .catch(() => {
+          if (!disposed && current === seq.current)
+            fail("Could not check for updates.");
+        })
+        .finally(() => {
+          polling = false;
+        });
+    }, 120000);
+    return () => {
+      disposed = true;
+      clearInterval(timer);
+    };
+  }, [page, id, editor, data, sort, loading]);
+  useEffect(() => {
+    if (notice) {
+      const t = setTimeout(() => say(""), 3000);
+      return () => clearTimeout(t);
+    }
+  }, [notice]);
+  async function settings(
+    patch: Omit<Partial<Pref>, "theme"> & { theme?: Theme | null },
+    msg = "",
+  ) {
+    if (pendingSettings.current || busy) return;
+    const visual = "theme" in patch;
+    fail("");
+    lock(true);
+    setPendingGain(patch.influence);
+    const before = seq.current;
+    views.clear();
+    const reader = patch.language
+      ? {
+          id: id || undefined,
+          likedOnly: page === "Liked",
+          channel: currentChannel.current,
+          order: sort,
+        }
+      : undefined;
+    setPendingLanguage(patch.language);
+    const save = api({ op: "settings", patch, reader });
+    pendingSettings.current = save;
+    try {
+      const { updated, reader: filtered } = (await save) as {
+        updated: Pref;
+        reader?: State;
+      };
+      views.clear();
+      if (!visual)
+        revisionChannel.current?.postMessage(
+          filtered ? "language" : "invalidate",
+        );
+      if (
+        filtered &&
+        before === seq.current &&
+        route === currentRoute.current
+      ) {
+        countNew(0);
+        more(20);
+        set(filtered);
+        return;
+      }
+      set((prev) => (prev ? { ...prev, prefs: updated } : prev));
+      if (visual) {
+        revisionChannel.current?.postMessage("applied");
+        storeView("studio." + userKey, undefined);
+        previewTheme(undefined);
+        displayGrid(undefined);
+        building(false);
+      }
+      if (route === currentRoute.current) {
+        if (patch.tuning) openAdvanced(undefined);
+        else personalize(undefined);
+        if (
+          currentChannel.current &&
+          updated.platforms &&
+          !updated.platforms.includes(currentChannel.current)
+        ) {
+          currentChannel.current = undefined;
+          filterBy("All");
+        }
+        if (before === seq.current && (!visual || loading))
+          read(page, id, preview, sort);
+        say(msg);
+      }
+    } catch (e) {
+      fail((e as Error).message);
+    } finally {
+      pendingSettings.current = null;
+      setPendingGain(undefined);
+      setPendingLanguage(undefined);
+      lock(false);
+    }
+  }
+  const [publishedFeed, publishedNow] = useState("");
+  async function act(body: object, msg = "", open = false) {
+    if (busy) return;
+    lock(true);
+    views.clear();
+    const whenStarted = seq.current;
+    const optimistic =
+      data && pendingReaction(body) ? reflect(data.history, body) : undefined;
+    if (optimistic)
+      set((prev) => (prev ? { ...prev, history: optimistic } : prev));
+    const saving = api(body);
+    mutation.current = saving;
+    try {
+      const r = await saving;
+      views.clear();
+      revisionChannel.current?.postMessage("invalidate");
+      if (open && editor && "op" in body && body.op === "save")
+        storeView(
+          draftKey(userKey, editor.original?.id, editor.fork),
+          undefined,
+        );
+      if (route !== currentRoute.current) return;
+      if ("op" in body && body.op === "save") renameFeed(undefined);
+      if ("op" in body && body.op === "delete") navigate("My feeds");
+      else if (open) {
+        if (
+          "op" in body &&
+          body.op === "save" &&
+          "publish" in body &&
+          body.publish
+        )
+          publishedNow(r.id);
+        navigate("Feed", r.id);
+      } else {
+        personalize(undefined);
+        if (whenStarted === seq.current)
+          read(
+            page,
+            id,
+            preview,
+            sort,
+            false,
+            "op" in body && body.op === "react",
+          );
+      }
+      say(msg);
+    } catch (e) {
+      if (optimistic && data)
+        set((prev) =>
+          prev?.history === optimistic
+            ? { ...prev, history: data.history }
+            : prev,
+        );
+      if (route === currentRoute.current) fail((e as Error).message);
+    } finally {
+      mutation.current = null;
+      lock(false);
+    }
+  }
+  const active = data?.algos.find((a) => a.id === id);
+  const [canBack, allowBack] = useState(false);
+  const [tab, rememberTab] = useState<string>();
+  useLayoutEffect(() => {
+    allowBack(!!history.state?.unfeedFrom);
+    rememberTab(history.state?.unfeedTab ?? history.state?.unfeedFrom);
+    document.title = editor
+      ? (editor.original
+          ? "Edit feed"
+          : editor.fork
+            ? "Remix feed"
+            : "Make a feed") + " · Unfeed"
+      : pageTitle(page, active?.public ? active : undefined);
+  }, [page, id, editor, active?.public, active?.config.name]);
+  const discover = page === "Discover";
+  const special = [
+    "Login",
+    "Join",
+    "Profile",
+    "Studio",
+    "Setup",
+    "People",
+  ].includes(page);
+  const explore = page === "Explore";
+  const [advanced, building] = useState(false);
+  const [shop, openShop] = useState(false);
+  const [draftTheme, previewTheme] = useState<Theme>();
+  const [grid, displayGrid] = useState<boolean>();
+  const [search, searchFor] = useState("");
+  const userKey =
+    initialData?.handle === "guest"
+      ? "account:guest"
+      : (initialData?.handle ?? "guest");
+  const [ready, hydrated] = useState(false);
+  const [opened, openSections] = useState<string[]>([]);
+  function disclosure(name: string) {
+    return {
+      open: opened.includes(name),
+      onToggle: (event: React.SyntheticEvent<HTMLDetailsElement>) => {
+        const active = event.currentTarget.open;
+        openSections((prev) =>
+          prev.includes(name) === active
+            ? prev
+            : active
+              ? [...prev.slice(-499), name]
+              : prev.filter((x) => x !== name),
+        );
+      },
+    };
+  }
+  const viewKey = JSON.stringify([userKey, page, id]);
+  function restoreReader(p: string, i: string) {
+    const v =
+      loadView(JSON.stringify([userKey, p, i]), reader) ?? reader.parse({});
+    openSections(v.opened);
+    displayGrid(layoutOverride(v, data?.prefs));
+    sortBy(v.sort);
+    more(v.limit);
+    expandPost(v.expanded);
+    currentChannel.current = ["Home", "Feed", "Liked"].includes(p)
+      ? sources.find((s) => s === v.filter)
+      : undefined;
+    const source = currentChannel.current;
+    const allowed = data?.algos.find((a) => a.id === i)?.config.sources;
+    if (
+      source &&
+      (!availableSources(data?.coverage ?? []).includes(source) ||
+        (data?.prefs.platforms && !data.prefs.platforms.includes(source)) ||
+        (allowed && !allowed.includes(source)))
+    ) {
+      currentChannel.current = undefined;
+      filterBy("All");
+    } else filterBy(v.filter);
+    searchFor(v.search);
+    const draft = loadView("studio." + userKey, studioDraft);
+    const compatible = draft?.styleRevision === data?.prefs.styleRevision;
+    building(p === "Studio" && compatible && !!draft?.advanced);
+    previewTheme(compatible ? draft?.theme : undefined);
+    return v.sort;
+  }
+  useEffect(() => {
+    if (ready && !editor)
+      storeView(viewKey, {
+        styleRevision: data?.prefs.styleRevision,
+        opened,
+        grid,
+        sort,
+        limit,
+        expanded,
+        filter,
+        search,
+      });
+  }, [
+    ready,
+    viewKey,
+    data?.prefs.styleRevision,
+    opened,
+    grid,
+    sort,
+    limit,
+    expanded,
+    filter,
+    search,
+    editor,
+  ]);
+  useEffect(() => {
+    if (ready && page === "Studio")
+      storeView("studio." + userKey, {
+        theme: draftTheme,
+        advanced,
+        styleRevision: data?.prefs.styleRevision,
+      });
+  }, [ready, page, draftTheme, advanced, data?.prefs.styleRevision]);
+  useEffect(() => {
+    if (ready && editor) {
+      if (page === "Discover")
+        window.history.replaceState(
+          { ...window.history.state, unfeedEditor: true },
+          "",
+        );
+      storeView("editor." + userKey, {
+        original: editor.original?.id,
+        fork: editor.fork,
+      });
+      storeView("route." + userKey, JSON.stringify([page, id]));
+    }
+  }, [ready, editor, page, id]);
+  const theme = draftTheme ?? readerStyle(data?.prefs, active?.config.theme);
+  const refreshLanguage = useRef(() => {});
+  refreshLanguage.current = () => {
+    if (
+      !editor &&
+      (page === "Home" ||
+        page === "Liked" ||
+        page === "Feed" ||
+        page === "Studio")
+    )
+      read();
+  };
+  const revisionChannel = useRef<BroadcastChannel | null>(null);
+  useEffect(() => {
+    if (typeof BroadcastChannel === "undefined") return;
+    const channel = new BroadcastChannel("unfeed.styles." + userKey);
+    revisionChannel.current = channel;
+    let ignore = false;
+    channel.onmessage = async (event) => {
+      views.clear();
+      if (event.data === "invalidate") return;
+      if (event.data === "language") return refreshLanguage.current();
+      try {
+        const { prefs, handle, card } = await api({ op: "read" });
+        if (ignore || handle !== data?.handle) return;
+        if (event.data === "profile") {
+          set((v) => (v ? { ...v, prefs, card } : v));
+          return;
+        }
+        if (event.data === "collection") {
+          set((v) =>
+            v ? { ...v, prefs: { ...v.prefs, stickers: prefs.stickers } } : v,
+          );
+          return;
+        }
+        set((v) => (v ? { ...v, prefs } : v));
+        previewTheme(undefined);
+        displayGrid(undefined);
+        building(false);
+        storeView("studio." + userKey, undefined);
+      } catch {
+        if (!ignore) fail("Couldn’t sync your style. Refresh to retry.");
+      }
+    };
+    return () => {
+      ignore = true;
+      channel.close();
+      revisionChannel.current = null;
+    };
+  }, [userKey, data?.handle]);
+
+  const character = theme.mascot ? (theme.character ?? "Peek") : "Off";
+  const panels = dimensions(theme);
+  const masonry =
+    !editor &&
+    page !== "Explore" &&
+    ((page === "Studio" ? undefined : grid) ?? theme.layout === "masonry") &&
+    !theme.canvas;
+  const actions = data
+    ? { data, act, settings, busy, go: navigate }
+    : undefined;
+  const scope = editor
+    ? "preview"
+    : page === "Liked"
+      ? "personal:liked"
+      : id || "home";
+  const imported = availableSources(data?.coverage ?? []);
+  const preferenceIssue = !prefs
+    ? ""
+    : prefs.platforms && !selectionValid(prefs.platforms, imported)
+      ? imported.length
+        ? "In Sources, keep at least one source from the library."
+        : "Select a source."
+      : prefs.interests.length > 8
+        ? "Keep up to 8 interests."
+        : prefs.muted.length > 12
+          ? "Keep up to 12 mutes."
+          : [...prefs.interests, ...prefs.muted].some((t) => t.length > 50)
+            ? "Keep each interest or mute to 50 characters."
+            : "";
+  const channels = (active?.config.sources ?? imported).filter(
+    (s) =>
+      imported.includes(s) &&
+      (!data?.prefs.platforms || data.prefs.platforms.includes(s)),
+  );
+  const switcher =
+    data?.algos.filter(
+      (a) =>
+        a.mine ||
+        a.following ||
+        data.people.some((p) => p.mode === "follow" && a.curator === p.handle),
+    ) ?? [];
+
+  const liked = page === "Liked";
+  const personalTitle = (
+    <div className="personalTitle">
+      <h1>{liked ? "Liked topics" : "For you"}</h1>
+      <ChevronDown aria-hidden="true" />
+      <select
+        aria-label="Switch feed"
+        value={liked ? "Liked" : "Home"}
+        onChange={(e) => {
+          const value = e.target.value;
+          if (value === "Home" || value === "Liked") navigate(value);
+          else navigate("Feed", value);
+        }}
+      >
+        <option value="Home">For you</option>
+        <option value="Liked">Liked topics</option>
+        {switcher.map((a) => (
+          <option key={a.id} value={a.id}>
+            {libraryName(a)}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+  // Preserve the curator's title, but disambiguate identical names in navigation.
+  function libraryName(a: Algo) {
+    const same = switcher.filter(
+      (b) => b.config.name.toLowerCase() === a.config.name.toLowerCase(),
+    );
+    if (same.length < 2) return a.config.name;
+    const topic = a.config.topics[0];
+    if (topic && same.filter((b) => b.config.topics[0] === topic).length === 1)
+      return a.config.name + " · " + topic;
+    const index = same
+      .map((b) => b.id)
+      .sort()
+      .indexOf(a.id);
+    return a.config.name + " · " + (index + 1);
+  }
+  const studio = page === "Studio" && !editor;
+  const catalog = explore || page === "My feeds";
+  const designing = studio && advanced;
+  const canvas = designing
+    ? (theme.canvas ?? templates.Split)
+    : !special && !editor && !catalog
+      ? theme.canvas
+      : undefined;
+  usePositions(
+    editor
+      ? draftKey(userKey, editor.original?.id, editor.fork)
+      : viewKey + (designing ? ".canvas" : ""),
+    ready &&
+      !!data &&
+      loadedRoute === route &&
+      !(editor && waiting && !data.items.length),
+  );
+  const setCanvas = (canvas: Canvas) => previewTheme({ ...theme, canvas });
+  const previewStyle = (next: Theme) => {
+    if (
+      next.mascot &&
+      next.canvas &&
+      !next.canvas.Mascot[2] &&
+      (next.character !== theme.character || !theme.mascot)
+    ) {
+      const restored = toggle(next.canvas, "Mascot");
+      if (restored) next = { ...next, canvas: restored };
+    }
+    if (
+      next.canvas &&
+      next.mascotHeight &&
+      next.mascotHeight !== theme.mascotHeight
+    ) {
+      next = {
+        ...next,
+        canvas: mascotHeight(
+          next.canvas,
+          next.mascotHeight,
+          window.innerHeight,
+        ),
+      };
+    }
+    previewTheme(next);
+  };
+  const grip = (k: Tile) =>
+    designing && canvas ? <Handles k={k} c={canvas} set={setCanvas} /> : null;
+  function start(a?: Algo, fork = false, draft?: Config) {
+    const platforms = availableSources(data?.coverage ?? []);
+    const enabled = data?.prefs.platforms ?? platforms;
+    const saved = loadView(
+      draftKey(userKey, fork ? undefined : a?.id, fork ? a?.id : undefined),
+      builder,
+    );
+    if (
+      draft &&
+      saved &&
+      JSON.stringify(saved.initial) !== JSON.stringify(draft) &&
+      !confirm(
+        "Replace your saved draft “" +
+          saved.initial.name +
+          "” with this new mix?",
+      )
+    )
+      return;
+    const resume =
+      !draft &&
+      saved &&
+      saved.original === (fork ? undefined : a?.id) &&
+      saved.fork === (fork ? a?.id : undefined) &&
+      (!saved.original || saved.revision === a?.revision)
+        ? saved
+        : undefined;
+    if (!resume)
+      storeView(
+        "offset." +
+          draftKey(userKey, fork ? undefined : a?.id, fork ? a?.id : undefined),
+        undefined,
+      );
+    const initial =
+      draft ??
+      resume?.initial ??
+      (a
+        ? {
+            ...a.config,
+            theme: fork ? undefined : a.config.theme,
+            name: fork
+              ? a.config.name.slice(0, 49).trimEnd() + " remix"
+              : a.config.name,
+          }
+        : {
+            ...base,
+            sources: enabled.length ? enabled : base.sources,
+            name: "My mix",
+          });
+    pendingRead.current?.abort();
+    ++seq.current;
+    loadingNow(false);
+    window.history.pushState(
+      {
+        unfeedEditor: true,
+        unfeedFrom: page,
+        unfeedTab: tab,
+        unfeedRoute: route,
+        unfeedDraft: draftKey(
+          userKey,
+          fork ? undefined : a?.id,
+          fork ? a?.id : undefined,
+        ),
+      },
+      "",
+      location.pathname + location.search,
+    );
+    say("");
+    edit({
+      initial,
+      requested: !!draft || fork,
+      advanced: resume?.advanced,
+      original: fork ? undefined : a,
+      fork: fork ? a?.id : undefined,
+    });
+    show(initial);
+    fail("");
+    set((prev) =>
+      prev
+        ? {
+            ...prev,
+            items: [],
+            graph: undefined,
+            links: undefined,
+            signals: undefined,
+          }
+        : prev,
+    );
+    openMap(undefined);
+    wait(true);
+    window.scrollTo(0, 0);
+  }
+  const follow = (a: Algo) => (
+    <button
+      disabled={busy}
+      aria-label={(a.following ? "Unfollow " : "Follow ") + a.config.name}
+      className={a.following ? "selected" : ""}
+      onClick={() =>
+        act(
+          { op: "follow", id: a.id, on: !a.following },
+          a.following ? "Unfollowed" : "Added to Library",
+        )
+      }
+    >
+      {a.following ? <Check /> : <Plus />}
+      {a.following ? "Following" : "Follow"}
+    </button>
+  );
+  const link = (a: Algo) => (
+    <a
+      href={"/?feed=" + a.id}
+      onClick={(e) => {
+        if (!e.metaKey && !e.ctrlKey) {
+          e.preventDefault();
+          navigate("Feed", a.id);
+        }
+      }}
+    >
+      {a.config.name}
+    </a>
+  );
+  const list = switcher.filter(
+    (a) =>
+      filter === "All" ||
+      (filter === "Following"
+        ? a.following ||
+          (!a.mine &&
+            data?.people.some(
+              (p) => p.mode === "follow" && p.handle === a.curator,
+            ))
+        : a.mine),
+  );
+  const savedTerm =
+    page === "Saved" && !editor ? search.trim().toLowerCase() : "";
+  const [pinFilter, pinSource] = useState<Source>();
+  const selectedSource =
+    page === "Saved" &&
+    !editor &&
+    data?.items.some((r) => r.post.source === pinFilter)
+      ? pinFilter
+      : undefined;
+  const searched = savedTerm
+    ? (data?.items.filter(({ post: p }) =>
+        [p.title, p.body, p.author, p.community, p.source]
+          .join(" ")
+          .toLowerCase()
+          .includes(savedTerm),
+      ) ?? [])
+    : (data?.items ?? []);
+  const shownItems = selectedSource
+    ? searched.filter((r) => r.post.source === selectedSource)
+    : searched;
+  const onboarding = ["Setup", "Login", "Join"].includes(page) && !editor;
+  const activeNodes =
+    data &&
+    !editor &&
+    (page === "Home" || !!active || liked) &&
+    !data.prefs.paused &&
+    sort === "personal"
+      ? branches(data.items, data.prefs.interests, page === "Home")
+      : [];
+  function localLink(event: React.MouseEvent) {
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.ctrlKey ||
+      event.altKey ||
+      event.metaKey ||
+      event.shiftKey
+    )
+      return;
+    const a = (event.target as Element).closest("a");
+    if (
+      !a ||
+      a.target ||
+      a.hasAttribute("download") ||
+      (a.getAttribute("href") !== "/" &&
+        !a.getAttribute("href")?.startsWith("/?"))
+    )
+      return;
+    const url = new URL(a.href);
+    if (url.origin !== location.origin || url.hash) return;
+    const name =
+      a.getAttribute("href") === "/"
+        ? "Discover"
+        : url.searchParams.get("view");
+    const feed = url.searchParams.get("feed");
+    if (
+      !feed &&
+      (!name ||
+        ![
+          "Login",
+          "Setup",
+          "Join",
+          "People",
+          "Liked",
+          "Discover",
+          ...nav,
+        ].includes(name))
+    )
+      return;
+    event.preventDefault();
+    if (feed) navigate("Feed", feed);
+    else if (name) navigate(name);
+  }
+  const friendsButton = data?.handle && (
+    <Friends
+      key={data.handle ?? "guest"}
+      handle={data.handle}
+      incoming={data.friendRequests ?? 0}
+      go={navigate}
+      updated={(count, blocked) => {
+        if (blocked || count !== data.friendRequests) {
+          views.clear();
+          revisionChannel.current?.postMessage("invalidate");
+        }
+        if (blocked) read();
+        else
+          set((prev) =>
+            prev && prev.handle === data.handle && prev.friendRequests !== count
+              ? { ...prev, friendRequests: count }
+              : prev,
+          );
+      }}
+    />
+  );
+  const landing = discover && !editor && !!data && !error;
+  const shell = useRef<HTMLDivElement>(null);
+  // A custom Studio palette should continue into the overscroll area too.
+  useLayoutEffect(() => {
+    if (!shell.current || landing) return;
+    if (
+      (theme.skin ?? "Butter") === "Butter" &&
+      theme.accent === "butter" &&
+      !theme.tint
+    )
+      return;
+    const root = document.documentElement;
+    const bar = document.querySelector<HTMLMetaElement>(
+      'meta[name="theme-color"]',
+    );
+    const original = bar?.content;
+    const color = getComputedStyle(shell.current).backgroundColor;
+    root.style.setProperty("--page-canvas", color);
+    if (bar) bar.content = color;
+    return () => {
+      root.style.removeProperty("--page-canvas");
+      if (bar && original) bar.content = original;
+    };
+  }, [landing, theme.skin, theme.accent, theme.tint]);
+  if (landing)
+    return (
+      <>
+        <Layer items={theme.decals} />
+        <Landing
+          navigate={navigate}
+          localLink={localLink}
+          userKey={userKey}
+          day={data.day}
+          build={(rule) => start(undefined, false, rule)}
+          theme={theme}
+          join={() => navigate("Join")}
+          platforms={imported}
+          entries={data.entries ?? []}
+          studio={() => navigate("Studio")}
+          signed={!!data.handle}
+          feeds={data.algos.filter((a) => a.public)}
+          samples={data.samples}
+          library={() => navigate(data.handle ? "Home" : "Login")}
+          create={(text) => {
+            if (!text.trim()) return start();
+            const topics = split(
+              text.replace(
+                /^(show me |i want |more )?(posts |videos )?(about |on )?/i,
+                "",
+              ),
+            )
+              .map((t) => t.slice(0, 50))
+              .slice(0, 8);
+            start(undefined, false, {
+              ...base,
+              sources: imported.length ? imported : base.sources,
+              name: topics.join(", ").slice(0, 55) || "My mix",
+              topics,
+              strict: false,
+            });
+          }}
+        />
+      </>
+    );
+  return (
+    <div
+      className={
+        "shell" +
+        (onboarding ? " entryFlow" : "") +
+        (onboarding && page === "Setup" ? " firstFeed" : "") +
+        (editor ? " editing" : "") +
+        (masonry ? " tiled" : "") +
+        (catalog && !editor ? " catalog" : "") +
+        (explore && !editor ? " marketView" : "") +
+        (studio ? " studioView" : "") +
+        (special && !studio && !editor ? " standalone" : "")
+      }
+      onClick={localLink}
+      ref={shell}
+      data-skin={theme.skin ?? "Butter"}
+      data-tinted={!!theme.tint}
+      data-canvas={!!canvas}
+      data-design={designing}
+      data-resize={!canvas && (studio || (!editor && !catalog && !special))}
+      data-flip={panels.flip}
+      style={
+        {
+          ...(theme.tint
+            ? {
+                "--accent": "color-mix(in srgb, " + theme.tint + " 58%, white)",
+              }
+            : {}),
+          "--mascotHeight": (theme.mascotHeight ?? 310) + "px",
+          "--railWidth": panels.library + "vw",
+          "--library": panels.library + "%",
+          "--tools": panels.tools + "%",
+          "--textScale": panels.text / 100,
+          "--mediaSize": panels.media + "%",
+        } as React.CSSProperties
+      }
+      data-paper={theme.paper}
+      data-accent={theme.accent}
+      data-density={theme.density}
+      data-type={theme.type}
+      data-layout={theme.layout}
+    >
+      {onboarding ? (
+        <div className="entryNav">
+          <a href="/?view=Discover" className="word">
+            unfeed.
+          </a>
+          <button onClick={() => navigate("Explore")}>
+            Discover feeds <ArrowRight />
+          </button>
+        </div>
+      ) : (
+        <header>
+          {loading && (
+            <span
+              className="progressInk"
+              aria-label="Updating feed"
+              role="progressbar"
+            />
+          )}
+          <div className="bar">
+            <a href="#content" className="skipPage">
+              Skip to content
+            </a>
+            <ReaderNav
+              friends={friendsButton}
+              page={page}
+              canBack={canBack}
+              origin={tab}
+              editing={!!editor}
+              card={data?.card}
+              handle={data?.handle}
+              ready={!!data}
+              go={navigate}
+              create={() => start()}
+              preferences={() => preferences()}
+              advanced={() => openAdvanced({})}
+              graph={() => {
+                if (
+                  !editor &&
+                  !studio &&
+                  page !== "Home" &&
+                  !active &&
+                  !liked &&
+                  page !== "Saved"
+                )
+                  navigate("Home");
+                openMap("");
+              }}
+            />
+            {(!explore || editor) && <Mascot look={character} />}
+          </div>
+        </header>
+      )}
+      <Layer items={theme.decals} />
+      {shop && data && (
+        <StickerShop
+          prefs={data.prefs}
+          close={() => openShop(false)}
+          collected={(prefs) => {
+            views.clear();
+            revisionChannel.current?.postMessage("collection");
+            openShop(false);
+            set((prev) => (prev ? { ...prev, prefs } : prev));
+            storeView(
+              "studioSection." + JSON.stringify(data.handle),
+              "Stickers",
+            );
+            if (!studio) navigate("Studio");
+            if (studio && matchMedia("(max-width:740px)").matches)
+              window.scrollTo({ top: 0, behavior: "instant" });
+            say("Choose a sticker to pin");
+          }}
+        />
+      )}
+      {designing && canvas && data && (
+        <div className="canvasBar">
+          <button onClick={() => building(false)}>← Studio</button>
+          {Object.keys(templates).map((key) => (
+            <button
+              key={key}
+              onClick={() =>
+                setCanvas({
+                  ...templates[key],
+                  Mascot: canvas.Mascot[2]
+                    ? templates[key].Mascot
+                    : canvas.Mascot,
+                })
+              }
+            >
+              {key}
+            </button>
+          ))}
+          <details>
+            <summary>Blocks ▾</summary>
+            <div>
+              {tiles
+                .filter((k) => k !== "Stream")
+                .map((k) => (
+                  <button
+                    key={k}
+                    aria-pressed={!!canvas[k][2]}
+                    onClick={() => {
+                      const result = toggle(canvas, k);
+                      if (result) setCanvas(result);
+                      else say("Make a free 2 × 2 space first");
+                    }}
+                  >
+                    {canvas[k][2] ? "✓ " : "+ "}
+                    {k}
+                  </button>
+                ))}
+            </div>
+          </details>
+          {!!canvas.Mascot[2] && character !== "Off" && (
+            <label className="heightAdjust">
+              Mascot height
+              <input
+                type="range"
+                min={120}
+                max={420}
+                value={theme.mascotHeight ?? 310}
+                onChange={(e) =>
+                  previewStyle({
+                    ...theme,
+                    canvas,
+                    mascotHeight: Number(e.target.value),
+                  })
+                }
+              />
+            </label>
+          )}
+          <small>Drag labels to move · Drag borders to resize</small>
+          <button
+            className="primary"
+            disabled={busy}
+            onClick={() =>
+              settings({ theme: { ...theme, canvas } }, "Layout saved")
+            }
+          >
+            Apply layout
+          </button>
+        </div>
+      )}
+      <main id="content" tabIndex={-1}>
+        {designing && canvas && <Borders c={canvas} set={setCanvas} />}
+        {canvas && (
+          <div
+            className="canvasMascot"
+            style={layoutStyle(canvas, "Mascot")}
+            data-dock={
+              character === "Off"
+                ? "none"
+                : canvas.Mascot[0] === 0
+                  ? "left"
+                  : canvas.Mascot[0] + canvas.Mascot[2] === 12
+                    ? "right"
+                    : "inside"
+            }
+            data-floor={canvas.Mascot[1] + canvas.Mascot[3] === 12}
+          >
+            {grip("Mascot")}
+            {character !== "Off" && (
+              <div
+                className="mascotFrame"
+                data-side={
+                  canvas.Mascot[0] + canvas.Mascot[2] / 2 > 6 ? "right" : "left"
+                }
+              >
+                <Mascot look={character} mini />
+              </div>
+            )}
+            {designing && character === "Off" && "Mascot off"}
+          </div>
+        )}
+        {(!special || studio || editor) && (!explore || editor) && (
+          <div className={canvas ? "freeLibrary" : "libraryRail"}>
+            {!special || studio || editor ? (
+              <div
+                className={canvas ? "libraryRail" : "feedGroup"}
+                style={layoutStyle(canvas, "Library")}
+              >
+                {grip("Library")}
+                <h2>Library</h2>
+                {[
+                  ["Home", "For you"],
+                  ["Liked", "Liked topics"],
+                  ["Saved", "Saved posts"],
+                ].map(([v, label]) => (
+                  <button
+                    key={v}
+                    aria-pressed={page === v && !editor}
+                    onClick={() => navigate(v)}
+                  >
+                    {v === "Home" ? (
+                      <House />
+                    ) : v === "Saved" ? (
+                      <Bookmark />
+                    ) : (
+                      <Heart />
+                    )}
+                    {label}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            {!special || studio || editor ? (
+              <div
+                className={canvas ? "libraryRail feedBlock" : "feedGroup"}
+                style={layoutStyle(canvas, "Feeds")}
+              >
+                {grip("Feeds")}
+                <div className="libraryTitle">
+                  <h2>My feeds</h2>
+                  <button
+                    aria-label="New feed"
+                    title="New feed"
+                    onClick={() => start()}
+                    disabled={!!editor}
+                  >
+                    <Plus />
+                  </button>
+                </div>
+                {!switcher.length && (
+                  <button
+                    className="findFeeds"
+                    onClick={() => navigate("Explore")}
+                  >
+                    <Compass />
+                    Discover feeds
+                  </button>
+                )}
+                {switcher.map((a) => (
+                  <button
+                    key={a.id}
+                    aria-pressed={id === a.id && !editor}
+                    onClick={() => navigate("Feed", a.id)}
+                  >
+                    <FeedArt className="feedTile" feed={a} />
+                    <span>{libraryName(a)}</span>
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        )}{" "}
+        {data && !editor && (!special || designing) && !catalog && (
+          <div className="railPanel" style={layoutStyle(canvas, "Controls")}>
+            {grip("Controls")}
+            {page === "Saved" ? (
+              <div className="savedGuide">
+                <Bookmark aria-hidden="true" />
+                <h2>
+                  {data.items.length ? "Your bookmarks" : "Save for later"}
+                </h2>
+                {data.items.length ? (
+                  <>
+                    <p>Search saved posts by author, source or keyword.</p>
+                    <div className="savedSources">
+                      {Array.from(
+                        new Set(data.items.map((r) => r.post.source)),
+                      ).map((source) => (
+                        <button
+                          key={source}
+                          onClick={() => {
+                            pinSource(
+                              selectedSource === source ? undefined : source,
+                            );
+                            more(20);
+                          }}
+                          aria-pressed={selectedSource === source}
+                        >
+                          <Brand s={source} />
+                          {source}
+                          <b>
+                            {
+                              data.items.filter((r) => r.post.source === source)
+                                .length
+                            }
+                          </b>
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <p>
+                    Tap the bookmark on a post to keep it here across all your
+                    feeds.
+                  </p>
+                )}
+                <button
+                  className="mixSources"
+                  onClick={() => navigate("Explore")}
+                >
+                  <Compass />
+                  Discover feeds <ArrowRight />
+                </button>
+              </div>
+            ) : (
+              <>
+                {page === "Home" && (
+                  <button
+                    className="device"
+                    title="Choose sources"
+                    aria-label="Choose sources"
+                    onClick={() => preferences(true)}
+                  >
+                    <Deck
+                      counts={[
+                        channels.length,
+                        data.prefs.interests.length,
+                        data.prefs.muted.length,
+                      ]}
+                    />
+                  </button>
+                )}
+                <h2>
+                  {liked
+                    ? "Liked topics"
+                    : active
+                      ? "Tune this feed"
+                      : "Your mix"}
+                </h2>
+                {data.handle && page === "Home" && (
+                  <span className="ownerLine">@{data.handle}</span>
+                )}
+                {liked ? (
+                  <p>Based on your recent likes.</p>
+                ) : active?.config.description ? (
+                  <p>{active.config.description}</p>
+                ) : !imported.length ? (
+                  <p>No posts imported yet.</p>
+                ) : null}
+                <div className="topicStack">
+                  {(active?.config.topics ?? data.prefs.interests)
+                    .slice(0, 5)
+                    .map((t, i) => (
+                      <span key={i}>{t}</span>
+                    ))}
+                </div>
+                {active && (
+                  <div className="weights">
+                    {signals.map((name, i) => (
+                      <label key={name}>
+                        <span>
+                          {name}
+                          <b>{active.config.weights[i]}</b>
+                        </span>
+                        <meter
+                          min="0"
+                          max="100"
+                          value={active.config.weights[i]}
+                        />
+                      </label>
+                    ))}
+                  </div>
+                )}
+                <button
+                  className="primary"
+                  onClick={() =>
+                    active ? start(active, !active.mine) : preferences()
+                  }
+                >
+                  {active
+                    ? active.mine
+                      ? "Edit feed"
+                      : "Remix feed"
+                    : data.prefs.interests.length
+                      ? "Edit interests"
+                      : "Pick interests"}
+                  <ArrowRight />
+                </button>
+                {page === "Home" && (
+                  <button
+                    className="mixSources"
+                    onClick={() => preferences(true)}
+                  >
+                    <SlidersHorizontal /> Edit sources <ArrowRight />
+                  </button>
+                )}
+                {page === "Home" && (
+                  <div className="orderDeck">
+                    <h3>Feed order</h3>
+                    <div role="group" aria-label="Feed order">
+                      {sorts.map(([key, label]) => (
+                        <button
+                          key={key}
+                          aria-pressed={sort === key}
+                          onClick={() => chooseOrder(key)}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {!designing && (
+                  <div className="mixNote">
+                    <button className="graphAction" onClick={() => openMap("")}>
+                      <Orbit /> Explore connections <ArrowUpRight />
+                    </button>
+                    {data.prefs.paused ? (
+                      <p>Personalization paused.</p>
+                    ) : sort !== "personal" ? (
+                      <p>Switch to Ranked to use feedback.</p>
+                    ) : activeNodes.length ? (
+                      <div className="branchTease">
+                        {activeNodes
+                          .filter(
+                            (n) =>
+                              n.kind === "interest" ||
+                              n.kind === "saved" ||
+                              n.kind === "less" ||
+                              n.kind === "liked" ||
+                              n.posts.length > 1,
+                          )
+                          .slice(0, 4)
+                          .map((n) => (
+                            <button
+                              key={n.kind + n.label}
+                              onClick={() => openMap({ branch: branchId(n) })}
+                              aria-haspopup="dialog"
+                              title={"See matches for " + n.label}
+                            >
+                              <span dir="auto">{n.label}</span>
+                              <b>{n.posts.length}</b>
+                            </button>
+                          ))}
+                      </div>
+                    ) : null}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        )}
+        {data && catalog && !explore && !editor && (
+          <div className="railPanel">
+            <h2>Start a feed</h2>
+            <p>Pick topics, sources and ranking. Preview changes as you go.</p>
+            <button className="primary" onClick={() => start()}>
+              Create feed <ArrowRight />
+            </button>
+            <button onClick={() => navigate("People")}>Find curators</button>
+          </div>
+        )}
+        {rename && (
+          <RenameFeed
+            feed={rename}
+            busy={busy}
+            error={error}
+            close={() => {
+              fail("");
+              renameFeed(undefined);
+            }}
+            save={(config) =>
+              act(
+                {
+                  op: "save",
+                  id: rename.id,
+                  revision: rename.revision,
+                  config,
+                  publish: rename.public,
+                },
+                "Feed updated",
+              )
+            }
+          />
+        )}
+        {data && mapFocus !== undefined ? (
+          <VectorMap
+            key={scope}
+            samples={!!data.samples}
+            advanced={
+              page === "Home" && !editor
+                ? (topic) => openAdvanced({ topic })
+                : undefined
+            }
+            personal={
+              !editor && (page === "Home" || !!active || liked)
+                ? {
+                    nodes: activeNodes,
+                    initial:
+                      typeof mapTarget === "object"
+                        ? mapTarget.branch
+                        : undefined,
+                    paused: !!data.prefs.paused,
+                    ranked: sort === "personal",
+                    tune: () => {
+                      openMap(undefined);
+                      preferences();
+                    },
+                  }
+                : undefined
+            }
+            loading={loading}
+            items={data.items}
+            feedName={
+              preview?.name ??
+              active?.config.name ??
+              (page === "Saved"
+                ? "Saved posts"
+                : liked
+                  ? "Liked topics"
+                  : "For you")
+            }
+            links={data.links ?? []}
+            focus={mapFocus}
+            saved={data.history.saved}
+            busy={busy}
+            error={error}
+            memoryKey={
+              data.prefs.paused || editor || studio
+                ? undefined
+                : "trail." + viewKey
+            }
+            save={
+              editor || studio || page === "Saved"
+                ? undefined
+                : (post, on) =>
+                    void act({
+                      op: "react",
+                      kind: "saved",
+                      id: post,
+                      on,
+                      scope,
+                    })
+            }
+            close={() => openMap(undefined)}
+            read={(i) => {
+              if (savedTerm) searchFor("");
+              if (selectedSource) pinSource(undefined);
+              jump.current = data.items[i].post.id;
+              more((v) => Math.max(v, i + 1));
+              openMap(undefined);
+            }}
+          />
+        ) : null}
+        {rankPanel && data && (
+          <Advanced
+            prefs={data.prefs}
+            sources={imported}
+            topic={rankPanel.topic}
+            busy={busy}
+            error={error}
+            close={() => openAdvanced(undefined)}
+            commit={(mix) => void settings(mix, "Ranking saved")}
+          />
+        )}
+        {error && !rename && !prefs && (
+          <div className="readerNotice" role="alert">
+            {error} <button onClick={() => read()}>Retry</button>
+          </div>
+        )}
+        {notice && (
+          <div className="readerNotice" role="status">
+            {notice}{" "}
+            {notice === "Post hidden" && undo && (
+              <button
+                style={{ color: "#111" }}
+                onClick={() =>
+                  act(
+                    { op: "react", kind: "hidden", scope, id: undo, on: false },
+                    "Restored",
+                  )
+                }
+              >
+                Undo
+              </button>
+            )}
+          </div>
+        )}
+        {!data && !error && <p>Loading feeds…</p>}
+        {prefs && (
+          <dialog
+            className="editPrefs"
+            aria-label="Personal preferences"
+            ref={(el) => {
+              if (el && !el.open) el.showModal();
+            }}
+            onCancel={() => personalize(undefined)}
+          >
+            <div className="row">
+              <h2>Your mix</h2>
+              <Deck
+                counts={[
+                  (prefs.platforms ?? sources).filter((s) =>
+                    imported.includes(s),
+                  ).length,
+                  prefs.interests.length,
+                  prefs.muted.length,
+                ]}
+              />
+              <button aria-label="Close" onClick={() => personalize(undefined)}>
+                <X />
+              </button>
+            </div>
+            <div className="mixModes">
+              <button
+                aria-pressed={!sourceMode}
+                onClick={() => setSourceMode(false)}
+              >
+                Interests & mutes
+              </button>
+              <button
+                aria-pressed={sourceMode}
+                onClick={() => setSourceMode(true)}
+              >
+                Sources
+              </button>
+              <button onClick={() => openAdvanced({})}>Advanced</button>
+            </div>
+            <div
+              className="preferenceFields"
+              key={sourceMode ? "sources" : "interests"}
+            >
+              {sourceMode ? (
+                <SourcePicker
+                  showIssue={false}
+                  value={prefs.platforms ?? [...sources]}
+                  imported={imported}
+                  change={(platforms) => personalize({ ...prefs, platforms })}
+                />
+              ) : (
+                <>
+                  <p>Only you can see these settings.</p>
+                  <Terms
+                    name="Interests"
+                    values={prefs.interests}
+                    change={(interests) => personalize({ ...prefs, interests })}
+                  />
+                  <Terms
+                    name="Mute words or authors"
+                    values={prefs.muted}
+                    change={(muted) => personalize({ ...prefs, muted })}
+                  />
+                  <small>
+                    Separate with commas. Up to 8 interests and 12 mutes, 50
+                    characters each.
+                  </small>
+                </>
+              )}
+            </div>
+            {(preferenceIssue || error) && (
+              <small
+                className="preferenceIssue"
+                role="alert"
+                id="preferenceIssue"
+              >
+                {preferenceIssue || error}
+              </small>
+            )}
+            <button
+              className="primary"
+              disabled={busy || !!preferenceIssue}
+              aria-describedby={
+                preferenceIssue || error ? "preferenceIssue" : undefined
+              }
+              onClick={() =>
+                settings(
+                  {
+                    interests: prefs.interests,
+                    muted: prefs.muted,
+                    platforms: prefs.platforms,
+                  },
+                  "Preferences saved",
+                )
+              }
+            >
+              Save preferences
+            </button>
+          </dialog>
+        )}
+        {actions &&
+          !editor &&
+          special &&
+          (page === "Setup" ? (
+            <Setup
+              key={userKey}
+              data={actions.data}
+              userKey={userKey}
+              look={character}
+              skip={() => navigate("Home")}
+              generate={() => {
+                if (currentRoute.current !== route) return;
+                views.clear();
+                const run = new FeedRun();
+                if (data?.samples === false) run.begin(window.mindcase);
+                navigate("Home");
+                onboardingRead.current = { id: seq.current, run };
+              }}
+            />
+          ) : page === "People" ? (
+            <People {...actions} />
+          ) : page === "Studio" ? (
+            designing ? null : (
+              <Studio
+                {...actions}
+                browse={() => openShop(true)}
+                advanced={() => {
+                  building(true);
+                  window.scrollTo(0, 0);
+                }}
+                t={theme}
+                dirty={!!draftTheme}
+                reset={() => previewTheme(undefined)}
+                preview={previewStyle}
+              />
+            )
+          ) : page === "Profile" ? (
+            <Profile
+              {...actions}
+              onSaved={({ card, prefs }) => {
+                views.clear();
+                set((v) =>
+                  v && v.handle === data?.handle ? { ...v, card, prefs } : v,
+                );
+                revisionChannel.current?.postMessage("profile");
+              }}
+            />
+          ) : (
+            <div className="entryStage">
+              <div className="entryArt">
+                <Computer look={character} />
+              </div>
+              <Login
+                key={page}
+                register={page === "Join"}
+                clerk={clerkEnabled}
+                google={googleEnabled}
+                failed={loginFailed}
+              />
+            </div>
+          ))}
+        {data && explore && !editor && (
+          <Market
+            entries={data.entries ?? []}
+            day={data.day}
+            interests={data.prefs.paused ? [] : data.prefs.interests}
+            character={character}
+            key={userKey}
+            algos={data.algos}
+            imported={imported}
+            search={search}
+            filter={filter}
+            searchFor={searchFor}
+            filterBy={filterBy}
+            memoryKey={"market." + userKey}
+            samples={data.samples}
+            loading={loading}
+            go={navigate}
+            follow={follow}
+            remix={(a) => start(a, true)}
+            edit={(a) => start(a)}
+            create={(term, s) =>
+              term
+                ? start(undefined, false, {
+                    ...base,
+                    name: term,
+                    topics: [term],
+                    sources: s
+                      ? [s]
+                      : imported.length
+                        ? imported
+                        : base.sources,
+                  })
+                : start()
+            }
+          />
+        )}
+        {data && page === "My feeds" && !editor && (
+          <div className="directory">
+            <div className="row title">
+              <h1>Library</h1>
+              <div className="filters" role="group" aria-label="Show feeds">
+                {["All", "Created", "Following"].map((s) => (
+                  <button
+                    key={s}
+                    className={filter === s ? "active" : ""}
+                    aria-pressed={filter === s}
+                    onClick={() => filterBy(s)}
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="grid">
+              {list.map((a) => (
+                <article key={a.id}>
+                  <a
+                    aria-label={"Read " + a.config.name}
+                    href={"/?feed=" + a.id}
+                    className="cover sleeveArt"
+                    data-tile={a.config.art % 4}
+                  >
+                    <FeedArt feed={a} />
+                  </a>
+                  <div className="copy">
+                    <h3>{link(a)}</h3>
+                    <small>
+                      {a.mine
+                        ? "By you"
+                        : a.curator
+                          ? "By " +
+                            (a.curator === "Unfeed"
+                              ? "Unfeed"
+                              : "@" + a.curator)
+                          : "Guest curator"}{" "}
+                      · {a.public ? "Public" : "Private"}
+                    </small>
+                    <p>
+                      {a.config.description ||
+                        a.config.topics.join(" · ") ||
+                        "A custom mix from the shared library."}
+                    </p>
+                    <div className="row">
+                      <div className="brands">
+                        {a.config.sources.slice(0, 4).map((s) => (
+                          <Brand s={s} key={s} />
+                        ))}
+                        {a.config.sources.length > 4 && (
+                          <small title={a.config.sources.join(", ")}>
+                            +{a.config.sources.length - 4}
+                          </small>
+                        )}
+                        {a.followers > 0 && (
+                          <small>
+                            <Users />
+                            {short(a.followers)}
+                          </small>
+                        )}
+                      </div>
+                      {a.mine ? (
+                        <div className="ownerTools">
+                          <button
+                            aria-label={
+                              "Rename or change cover for " + a.config.name
+                            }
+                            title="Name & cover"
+                            onClick={() => {
+                              fail("");
+                              renameFeed(a);
+                            }}
+                          >
+                            <Pencil />
+                          </button>
+                          <button onClick={() => start(a)}>
+                            <SlidersHorizontal />
+                            Edit
+                          </button>
+                        </div>
+                      ) : (
+                        follow(a)
+                      )}
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+            {!list.length && (
+              <div className="directoryEmpty">
+                <p>
+                  {filter === "Following"
+                    ? "Follow a feed to keep it here."
+                    : filter === "Created"
+                      ? "Feeds you make will appear here."
+                      : "Your own feeds and feeds you follow live here."}
+                </p>
+                {filter !== "Following" && (
+                  <button className="primary" onClick={() => start()}>
+                    <Plus />
+                    Make a feed
+                  </button>
+                )}
+                <button onClick={() => navigate("Explore")}>
+                  Discover feeds <ArrowRight />
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+        {data && ((!catalog && !special) || editor || studio) && (
+          <div className={editor ? "split" : ""}>
+            {editor && (
+              <Editor
+                suggested={orbitTopics(
+                  data.algos,
+                  data.entries ?? [],
+                  data.day,
+                )}
+                requested={editor.requested}
+                previewed={preview}
+                items={data.items}
+                pending={waiting || loading}
+                previewError={!!error}
+                previous={
+                  editor.original?.config ??
+                  data.algos.find((a) => a.id === editor.fork)?.config
+                }
+                curator={data.handle ? "@" + data.handle : "Guest curator"}
+                samples={data.samples}
+                coverage={data.coverage}
+                memoryKey={draftKey(userKey, editor.original?.id, editor.fork)}
+                busy={busy}
+                published={!!editor.original?.public}
+                restore={{
+                  advanced: editor.advanced,
+                  original: editor.original?.id,
+                  revision: editor.original?.revision,
+                  fork: editor.fork,
+                }}
+                style={theme}
+                onPreview={(c, rerank) => {
+                  show(c);
+                  if (rerank) read("Feed", "", c);
+                }}
+                key={editor.fork || editor.original?.id || "new"}
+                initial={editor.initial}
+                cancel={(discard) => {
+                  if (discard)
+                    storeView(
+                      draftKey(userKey, editor.original?.id, editor.fork),
+                      undefined,
+                    );
+                  if (history.state?.unfeedEditor && history.state?.unfeedFrom)
+                    history.back();
+                  else navigate(page, id, false);
+                  if (!discard) say("Draft kept in this tab");
+                }}
+                save={(config, publish) =>
+                  act(
+                    {
+                      op: "save",
+                      config,
+                      publish,
+                      parent: editor.fork,
+                      id: editor.original?.id,
+                      revision: editor.original?.revision,
+                    },
+                    publish ? "Published" : "Saved privately",
+                    true,
+                  )
+                }
+              />
+            )}
+            <section
+              id="readerPreview"
+              tabIndex={editor || studio ? -1 : undefined}
+              className="stream"
+              style={layoutStyle(canvas, "Stream")}
+            >
+              {grip("Stream")}
+              {studio && !canvas && (
+                <Dividers theme={theme} change={previewTheme} />
+              )}
+
+              {editor ? (
+                <div className="liveHead">
+                  <h2>Live preview</h2>
+                  <button
+                    className="backToRules"
+                    onClick={() => {
+                      const rules = document.getElementById("editRules");
+                      rules?.scrollIntoView({ block: "start" });
+                      rules?.focus({ preventScroll: true });
+                    }}
+                  >
+                    Edit rules
+                  </button>
+                  {preview && (
+                    <img
+                      width={42}
+                      height={42}
+                      className="liveCover"
+                      src={coverUrl(preview)}
+                      alt=""
+                    />
+                  )}
+                  <em>{preview?.name}</em>
+                  <small aria-live="polite">
+                    {waiting ? "Updating…" : data.items.length + " posts"}
+                  </small>
+                </div>
+              ) : studio ? (
+                <div className="previewTools">
+                  <h1>Preview</h1>
+                  <button
+                    className="jumpPreview"
+                    onClick={() => {
+                      const target = document.getElementById("studioControls");
+                      target?.scrollIntoView({ block: "start" });
+                      target?.focus({ preventScroll: true });
+                    }}
+                  >
+                    <Palette /> Studio
+                  </button>
+                </div>
+              ) : liked ? (
+                <>
+                  <div className="row">
+                    {personalTitle}
+                    {refresh}
+                  </div>
+                  <p>Based on your likes across feeds</p>
+                </>
+              ) : page === "Saved" ? (
+                <div className="keptHead">
+                  <h1>Saved posts</h1>
+                  {selectedSource && (
+                    <button
+                      className="pinFilter"
+                      onClick={() => pinSource(undefined)}
+                    >
+                      {" "}
+                      {selectedSource} ×
+                    </button>
+                  )}
+                  {!!data.items.length && (
+                    <label>
+                      <Search />
+                      <input
+                        type="search"
+                        autoComplete="off"
+                        name="saved"
+                        aria-label="Search bookmarks"
+                        placeholder="Find a saved post…"
+                        value={search}
+                        onChange={(e) => {
+                          searchFor(e.target.value);
+                          more(20);
+                        }}
+                      />
+                    </label>
+                  )}
+                </div>
+              ) : page === "Home" ? (
+                <>
+                  <div className="row">
+                    {personalTitle}
+                    {!data.samples && !!data.items.length && (
+                      <Edition
+                        key={viewKey + filter + data.day + !!data.prefs.paused}
+                        storageKey={
+                          data.prefs.paused
+                            ? undefined
+                            : "edition." + viewKey + "." + filter
+                        }
+                        day={data.day ?? 0}
+                        items={data.items}
+                        saved={data.history.saved}
+                        save={(post, on) =>
+                          void act({
+                            op: "react",
+                            kind: "saved",
+                            id: post,
+                            on,
+                            scope,
+                          })
+                        }
+                        busy={busy || loading}
+                        fail={error}
+                      />
+                    )}
+                    {refresh}
+                    <button
+                      className="mobileTune"
+                      title="Your mix"
+                      aria-label="Your mix"
+                      onClick={() => preferences()}
+                    >
+                      <SlidersHorizontal />
+                      <span>Your mix</span>
+                    </button>
+                  </div>
+                </>
+              ) : active ? (
+                <>
+                  {active.public && publishedFeed === active.id && (
+                    <div className="publishNote">
+                      Published in Discover{" "}
+                      <button
+                        onClick={() => {
+                          const key = JSON.stringify([userKey, "Explore", ""]);
+                          storeView(key, undefined);
+                          storeView("offset." + key, undefined);
+                          storeView("market." + userKey, {
+                            order: "Community first",
+                            selection: active.id,
+                          });
+                          publishedNow("");
+                          navigate("Explore");
+                        }}
+                      >
+                        View listing <ArrowRight />
+                      </button>
+                    </div>
+                  )}
+                  <div className="feedTitle">
+                    <FeedArt feed={active} />
+                    <h1>{active.config.name}</h1>
+                    {active.mine && (
+                      <button
+                        className="renameButton"
+                        onClick={() => {
+                          fail("");
+                          renameFeed(active);
+                        }}
+                        title="Name & cover"
+                        aria-label="Rename or change cover"
+                      >
+                        <Pencil />
+                      </button>
+                    )}
+                  </div>
+                  <p className="description">
+                    {active.public
+                      ? feedSummary(active)
+                      : active.config.description}
+                  </p>
+                  <small className="credit">
+                    {active.mine
+                      ? "By you"
+                      : active.curator
+                        ? active.curator === "Unfeed"
+                          ? "By Unfeed"
+                          : "By @" + active.curator
+                        : "Guest curator"}{" "}
+                    · v{active.revision}
+                  </small>
+                  {active.parent && (
+                    <a className="lineage" href={"/?feed=" + active.parent}>
+                      Remixed from{" "}
+                      {data.algos.find((a) => a.id === active.parent)?.config
+                        .name || "another feed"}{" "}
+                      ↗
+                    </a>
+                  )}
+                  <div className="tools">
+                    {active.mine ? (
+                      <button onClick={() => start(active)}>
+                        <SlidersHorizontal />
+                        Edit
+                      </button>
+                    ) : (
+                      follow(active)
+                    )}
+                    <button onClick={() => start(active, true)}>
+                      <GitFork />
+                      Remix
+                    </button>
+                    {active.public ? (
+                      <button
+                        className="shareFeed"
+                        aria-label="Share feed"
+                        onClick={async () => {
+                          try {
+                            const url =
+                              location.origin +
+                              "/?feed=" +
+                              encodeURIComponent(active.id) +
+                              "&via=share";
+                            if (
+                              navigator.share &&
+                              matchMedia("(pointer:coarse)").matches
+                            ) {
+                              await navigator.share({
+                                title: active.config.name,
+                                text:
+                                  "Explore " +
+                                  active.config.name +
+                                  " on Unfeed",
+                                url,
+                              });
+                              metric("share");
+                              return;
+                            }
+                            await navigator.clipboard.writeText(url);
+                            metric("share");
+                            say("Link copied");
+                          } catch (e) {
+                            if (e instanceof Error && e.name === "AbortError")
+                              return;
+                            window.prompt("Copy feed link", location.href);
+                          }
+                        }}
+                      >
+                        <Link2 />
+                        <span>Share feed</span>
+                      </button>
+                    ) : (
+                      <small>Private</small>
+                    )}
+                    {refresh}
+                  </div>
+                </>
+              ) : (
+                <h2>{loading ? "Opening feed…" : "Feed unavailable"}</h2>
+              )}
+              {data.samples && (
+                <aside>
+                  <Info />
+                  Mindcase samples · Offline library
+                </aside>
+              )}
+              {!editor && (page === "Home" || liked || active) && (
+                <div className="readerTools">
+                  <div className="readerBar" data-simple={channels.length <= 3}>
+                    {channels.length || filter !== "All" ? (
+                      <>
+                        <div
+                          className="channelKeys"
+                          role="group"
+                          aria-label="Sources"
+                        >
+                          <button
+                            aria-pressed={filter === "All"}
+                            onClick={() => chooseChannel("All")}
+                          >
+                            All
+                          </button>
+                          {channels.map((s) => (
+                            <button
+                              key={s}
+                              aria-pressed={filter === s}
+                              onClick={() => chooseChannel(s)}
+                              aria-label={s}
+                              title={s}
+                            >
+                              <Brand s={s} />
+                              <span className="channelLabel">{s}</span>
+                            </button>
+                          ))}
+                        </div>
+                        <label className="platformFilter">
+                          <span aria-hidden="true">
+                            {(filter === "All"
+                              ? channels.slice(0, 3)
+                              : channels.filter((s) => s === filter)
+                            ).map((s) => (
+                              <Brand key={s} s={s} />
+                            ))}
+                          </span>
+                          <span>
+                            {filter === "All" ? "All sources" : filter}
+                          </span>
+                          <ChevronDown />
+                          <select
+                            value={filter}
+                            aria-label="Filter by platform"
+                            onChange={(e) =>
+                              chooseChannel(e.currentTarget.value)
+                            }
+                          >
+                            <option value="All">All sources</option>
+                            {channels.map((s) => (
+                              <option key={s} value={s}>
+                                {s}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      </>
+                    ) : null}
+                    {page === "Home" && (
+                      <button
+                        className="addChannels"
+                        onClick={() => preferences(true)}
+                        aria-label="Manage platforms"
+                        title="Manage platforms"
+                      >
+                        <Plus />
+                      </button>
+                    )}
+                    <div className="sorter">
+                      {!canvas && (
+                        <button
+                          aria-label={masonry ? "Show stream" : "Show masonry"}
+                          title={masonry ? "Show stream" : "Show masonry"}
+                          onClick={() => displayGrid(!masonry)}
+                        >
+                          {masonry ? <List /> : <LayoutGrid />}
+                        </button>
+                      )}
+                      <select
+                        className="compactSort"
+                        value={sort}
+                        aria-label="Sort posts"
+                        onChange={(e) => chooseOrder(e.target.value)}
+                      >
+                        {sorts.map(([s, label]) => (
+                          <option key={s} value={s}>
+                            {label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                  <LanguagePicker
+                    available={data.languages ?? []}
+                    value={pendingLanguage ?? data.prefs.language ?? "all"}
+                    disabled={busy || loading}
+                    pending={!!pendingLanguage}
+                    choose={(language) => settings({ language })}
+                  />
+                </div>
+              )}
+              {!studio && (page !== "Saved" || editor) && (
+                <details className="feedInfo" {...disclosure("insights")}>
+                  <summary
+                    aria-label={editor ? "Sources & dates" : "Feed details"}
+                    title={editor ? "Sources & dates" : "Feed details"}
+                  >
+                    <Info aria-hidden="true" />
+                    <span>{editor ? "Sources & dates" : "Details"}</span>
+                    <ChevronDown aria-hidden="true" />
+                  </summary>
+                  <div className="insights">
+                    {active && !editor && (
+                      <details className="rules" {...disclosure("algorithm")}>
+                        <summary>
+                          Feed rules <ChevronDown />
+                        </summary>
+
+                        {active.config.description && (
+                          <p className="mobileBlurb">
+                            {active.config.description}
+                          </p>
+                        )}
+                        <p>
+                          {active.config.format && active.config.format + " · "}
+                          {active.config.sources.length === sources.length
+                            ? "All " + sources.length + " sources"
+                            : active.config.sources.join(", ")}{" "}
+                          · {active.config.topics.join(", ") || "All topics"} ·{" "}
+                          {active.config.strict
+                            ? "Exact topics"
+                            : "Open discovery"}
+                        </p>
+                        <p>
+                          {signals
+                            .map((s, i) => s + " " + active.config.weights[i])
+                            .join(" · ")}{" "}
+                          · Diversity {active.config.diversity}
+                        </p>
+                        <p>
+                          Required ·{" "}
+                          {active.config.required.join(", ") || "None"} ·
+                          Excluded ·{" "}
+                          {active.config.exclude.join(", ") || "None"} ·{" "}
+                          {active.config.windowHours
+                            ? active.config.windowHours + " hours"
+                            : "Any time"}
+                        </p>
+                        {active.mine ? (
+                          <>
+                            <div className="tools">
+                              {data.versions.map((v) => (
+                                <button
+                                  key={v.revision}
+                                  onClick={() => start(active, false, v.config)}
+                                >
+                                  Restore v{v.revision} in editor
+                                </button>
+                              ))}
+                            </div>
+                            <button
+                              onClick={() => {
+                                if (
+                                  confirm("Delete this feed and its versions?")
+                                )
+                                  act(
+                                    { op: "delete", id: active.id },
+                                    "Deleted",
+                                  );
+                              }}
+                            >
+                              Delete feed
+                            </button>
+                          </>
+                        ) : (
+                          <button onClick={() => report(active.id)}>
+                            Report feed
+                          </button>
+                        )}
+                      </details>
+                    )}
+
+                    {!editor && (page === "Home" || liked || active) && (
+                      <details className="memory" {...disclosure("signals")}>
+                        <summary>
+                          Personalization{" "}
+                          <span className="gainValue">
+                            {data.prefs.paused
+                              ? "Paused"
+                              : sort !== "personal"
+                                ? "Ranked only"
+                                : {
+                                    light: "Light",
+                                    balanced: "Balanced",
+                                    strong: "Strong",
+                                  }[
+                                    pendingGain ??
+                                      data.prefs.influence ??
+                                      "balanced"
+                                  ]}
+                          </span>{" "}
+                          <ChevronDown />
+                        </summary>
+                        <p>
+                          {data.prefs.paused
+                            ? "Personalization paused"
+                            : data.history.liked.length +
+                              " liked · " +
+                              data.history.less?.length +
+                              " less · " +
+                              data.history.hidden.length +
+                              " hidden"}
+                        </p>
+                        {!data.prefs.paused && (
+                          <>
+                            <p>
+                              {sort !== "personal"
+                                ? "Feedback applies when you sort by Ranked."
+                                : "How much should likes, saves and “Less” affect ranking?"}
+                            </p>
+                            <div
+                              className="gain"
+                              role="group"
+                              aria-label="Feedback influence"
+                            >
+                              {(["light", "balanced", "strong"] as const).map(
+                                (influence) => (
+                                  <button
+                                    key={influence}
+                                    disabled={busy}
+                                    aria-pressed={
+                                      (pendingGain ??
+                                        data.prefs.influence ??
+                                        "balanced") === influence
+                                    }
+                                    onClick={() =>
+                                      settings(
+                                        { influence },
+                                        "Personalization saved",
+                                      )
+                                    }
+                                  >
+                                    {(pendingGain ??
+                                      data.prefs.influence ??
+                                      "balanced") === influence && <Check />}
+                                    {influence[0].toUpperCase() +
+                                      influence.slice(1)}
+                                  </button>
+                                ),
+                              )}
+                            </div>
+                            <p className="influenceHint">
+                              {
+                                {
+                                  light:
+                                    "Light gives feedback half its usual weight.",
+                                  balanced:
+                                    "Balanced uses the standard feedback weight.",
+                                  strong:
+                                    "Strong gives feedback 1.65× its usual weight.",
+                                }[
+                                  pendingGain ??
+                                    data.prefs.influence ??
+                                    "balanced"
+                                ]
+                              }
+                            </p>
+                            {!!data.signals?.length && (
+                              <p>
+                                {data.signals
+                                  .map(
+                                    (v) =>
+                                      (v.strength > 0 ? "More " : "Less ") +
+                                      v.topic,
+                                  )
+                                  .join(" · ")}
+                              </p>
+                            )}
+                          </>
+                        )}
+                        <button
+                          disabled={busy}
+                          onClick={() =>
+                            settings(
+                              { paused: !data.prefs.paused },
+                              "Personalization saved",
+                            )
+                          }
+                        >
+                          {data.prefs.paused ? "Resume" : "Pause"}{" "}
+                          personalization
+                        </button>{" "}
+                        <button
+                          onClick={() => {
+                            if (
+                              confirm(
+                                "Reset this feed’s feedback? Bookmarks stay saved.",
+                              )
+                            )
+                              act({ op: "reset", scope }, "Reset");
+                          }}
+                        >
+                          Reset this feed
+                        </button>
+                      </details>
+                    )}
+                    {!data.samples && page !== "Saved" && (
+                      <div className="stats">
+                        <small className="coverage">
+                          {(
+                            preview ||
+                            active?.config || {
+                              ...base,
+                              sources: data.prefs.platforms ?? imported,
+                            }
+                          ).sources
+                            .filter((s) => imported.includes(s))
+                            .map(
+                              (s) =>
+                                s +
+                                " " +
+                                data.items.filter((r) => r.post.source === s)
+                                  .length,
+                            )
+                            .join(" · ") || "0"}{" "}
+                          matches · Last library import{" "}
+                          {data.coverage
+                            .map((c) => c.fetched)
+                            .sort()
+                            .at(-1)
+                            ?.slice(0, 16)
+                            .replace("T", " ")}{" "}
+                          UTC. Refresh checks the shared library.
+                        </small>
+                      </div>
+                    )}
+                  </div>
+                  {!editor && !studio && active?.public && (
+                    <div className="learnFeed">
+                      <a href="/guides/how-feed-ranking-works">
+                        How ranking works
+                      </a>
+                      <a href="/?view=Explore">Discover more feeds</a>
+                    </div>
+                  )}
+                </details>
+              )}
+              {!!incoming && (
+                <button
+                  className="freshPill"
+                  onClick={(e) => {
+                    e.currentTarget.closest(".stream")?.scrollTo(0, 0);
+                    window.scrollTo(0, 0);
+                    read();
+                  }}
+                >
+                  ↑ {incoming} new matches
+                </button>
+              )}
+              <div className="entries" aria-busy={waiting || loading}>
+                {(() => {
+                  const render = (r: Ranked) => {
+                    const x = r.post;
+                    const whyKey = "why:" + x.id;
+                    const explain = opened.includes(whyKey);
+                    const body = excerpt(x.body);
+                    const shortBody =
+                      body.length > 360 && !expanded.includes(x.id)
+                        ? body.slice(0, 360) + "…"
+                        : body;
+                    function reaction(
+                      kind: "liked" | "hidden" | "saved" | "less",
+                      label: string,
+                      Icon: typeof Heart,
+                    ) {
+                      const on = data!.history[kind]?.includes(x.id);
+                      return (
+                        <button
+                          aria-label={label}
+                          disabled={busy}
+                          title={label}
+                          aria-pressed={on}
+                          onClick={(e) => {
+                            const menu = e.currentTarget.closest("details");
+                            if (menu) menu.open = false;
+                            if (kind === "hidden") remember(x.id);
+                            return act(
+                              { op: "react", kind, scope, id: x.id, on: !on },
+                              kind === "hidden" ? "Post hidden" : "",
+                            );
+                          }}
+                        >
+                          <Icon fill={on ? "currentColor" : "none"} />
+                          {(kind === "less" || kind === "hidden") && label}
+                        </button>
+                      );
+                    }
+                    function openedOriginal() {
+                      if (!editor && !data!.prefs.paused && page !== "Saved")
+                        metric("open");
+                    }
+                    const thumbnail = !data.samples ? postImage(x) : undefined;
+                    return (
+                      <section className="post" data-post={x.id} key={x.id}>
+                        <div className="by">
+                          <Brand s={x.source} />
+                          <b dir="auto">{x.community || x.author}</b>
+                          {x.community && <small dir="auto">{x.author}</small>}
+                          <time>
+                            {new Date(x.date).toLocaleDateString("en", {
+                              month: "short",
+                              day: "numeric",
+                              year: "numeric",
+                              timeZone: "UTC",
+                            })}
+                          </time>
+                          <a
+                            className="sourceDoor"
+                            aria-label={"Open on " + x.source}
+                            title={"Open on " + x.source}
+                            href={x.url}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            <ExternalLink />
+                          </a>
+                        </div>
+                        {!data.samples && x.media && (
+                          <PostMedia post={x} onOpen={openedOriginal} />
+                        )}
+                        <a
+                          onClick={openedOriginal}
+                          href={x.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          {thumbnail && (
+                            <img
+                              width={480}
+                              height={360}
+                              className="thumb"
+                              loading="lazy"
+                              referrerPolicy="no-referrer"
+                              alt=""
+                              src={thumbnail}
+                              onError={(e) => (e.currentTarget.hidden = true)}
+                            />
+                          )}
+                          <h3
+                            dir="auto"
+                            className={x.title ? "headline" : "bodyCopy"}
+                          >
+                            {x.title || shortBody}
+                          </h3>
+                          {x.title && body && <p dir="auto">{shortBody}</p>}
+                          {(x.media?.kind === "article" ||
+                            x.media?.kind === "repository") && (
+                            <span className="readOriginal">
+                              {mediaAction(x.media.kind, x.source)}{" "}
+                              <ExternalLink size={14} />
+                            </span>
+                          )}
+                        </a>
+                        {body.length > 360 && (
+                          <button
+                            className="expand"
+                            aria-expanded={expanded.includes(x.id)}
+                            onClick={() =>
+                              expandPost((prev) =>
+                                prev.includes(x.id)
+                                  ? prev.filter((key) => key !== x.id)
+                                  : [...prev, x.id],
+                              )
+                            }
+                          >
+                            {expanded.includes(x.id)
+                              ? "Show less"
+                              : "Show more"}
+                          </button>
+                        )}
+                        <div className="postActions">
+                          {!editor && (
+                            <>
+                              {reaction("liked", "More like this", Heart)}
+                              {reaction("saved", "Bookmark", Bookmark)}
+                            </>
+                          )}
+                          {!!data.links?.some(
+                            (l) => l.from === x.id || l.to === x.id,
+                          ) && (
+                            <button
+                              className="wormhole"
+                              aria-label="Related posts"
+                              title="Explore related posts"
+                              onClick={() => openMap(x.id)}
+                            >
+                              <Orbit />
+                              <span>Related</span>
+                            </button>
+                          )}
+                          {r.parts && (
+                            <button
+                              className="explain"
+                              aria-label="Why this post?"
+                              title="Why this post?"
+                              aria-expanded={explain}
+                              onClick={() =>
+                                openSections((prev) =>
+                                  prev.includes(whyKey)
+                                    ? prev.filter((key) => key !== whyKey)
+                                    : [...prev.slice(-499), whyKey],
+                                )
+                              }
+                            >
+                              <Info />
+                              <span>Why?</span>
+                            </button>
+                          )}
+                          <span className="pushTools" />
+                          <button
+                            aria-label="Copy post link"
+                            title="Copy link"
+                            onClick={async () => {
+                              try {
+                                await navigator.clipboard.writeText(x.url);
+                                say("Post link copied");
+                              } catch {
+                                window.prompt("Copy post link", x.url);
+                              }
+                            }}
+                          >
+                            <Link2 />
+                          </button>
+                          {!editor && (
+                            <details
+                              className="morePost"
+                              onKeyDown={(e) => {
+                                if (e.key === "Escape") {
+                                  e.currentTarget.open = false;
+                                  e.currentTarget
+                                    .querySelector("summary")
+                                    ?.focus();
+                                }
+                              }}
+                              onBlur={(e) => {
+                                if (
+                                  e.relatedTarget &&
+                                  !e.currentTarget.contains(e.relatedTarget)
+                                )
+                                  e.currentTarget.open = false;
+                              }}
+                            >
+                              <summary
+                                title="More actions"
+                                aria-label="More post actions"
+                              >
+                                <Ellipsis />
+                              </summary>
+                              <div>
+                                {reaction("less", "Less like this", ThumbsDown)}
+                                {reaction("hidden", "Hide post", EyeOff)}
+                                <button
+                                  onClick={(e) => {
+                                    e.currentTarget.closest("details")!.open =
+                                      false;
+                                    report(x.id);
+                                  }}
+                                >
+                                  <Flag /> Report
+                                </button>
+                              </div>
+                            </details>
+                          )}
+                        </div>
+                        {r.parts && explain && (
+                          <div className="whyRank">
+                            <h4>Why this post?</h4>
+                            <p>
+                              {[
+                                ...r.hits,
+                                ...r.neighbors,
+                                ...r.interests,
+                                ...(r.evidence?.length ? [] : r.learned),
+                              ]
+                                .filter((t, i, a) => a.indexOf(t) === i)
+                                .join(" · ") ||
+                                (r.semantic || r.taste
+                                  ? "Ranked match"
+                                  : "Recent or related discovery")}
+                              {r.semantic && sort !== "latest" && r.parts[0] > 0
+                                ? " · Related to “" + r.semantic.topic + "”"
+                                : ""}
+                              {r.taste
+                                ? " · " +
+                                  (r.taste.kind === "less"
+                                    ? "Reduced by a similar post you marked Less"
+                                    : r.taste.kind === "saved"
+                                      ? "Similar to a post you saved"
+                                      : "Similar to a post you liked")
+                                : ""}
+                              {sort === "latest" && !editor
+                                ? " · Sorted by publication date"
+                                : ""}
+                              {r.sourcePenalty > 0 &&
+                              (editor || sort !== "latest")
+                                ? " · Source repetition −" +
+                                  r.sourcePenalty.toFixed(1)
+                                : ""}
+                              {r.promo && r.parts[3] > 0
+                                ? " · Promotional wording lowered quality"
+                                : ""}
+                              {r.reply &&
+                              (editor || sort !== "latest") &&
+                              r.parts[0] > 0 &&
+                              (r.hits.length > 0 ||
+                                (!r.neighbors.length && !r.semantic))
+                                ? " · Reply downweighted"
+                                : ""}
+                              {r.hits.length && !r.prominent
+                                ? " · Topic appears later"
+                                : ""}
+                              {r.down &&
+                              !r.evidence?.length &&
+                              (editor || sort === "personal")
+                                ? " · Less like this applied"
+                                : ""}
+                              {r.evidence?.length
+                                ? " · Your feedback " +
+                                  r.evidence
+                                    .map(
+                                      (e) =>
+                                        (e.strength > 0
+                                          ? "boosted "
+                                          : "reduced ") +
+                                        (e.topic.startsWith("creator:")
+                                          ? "this creator"
+                                          : e.topic),
+                                    )
+                                    .join(", ")
+                                : ""}
+                              {r.sparseEngagement && r.parts[4] > 0
+                                ? " · Engagement neutral (small sample for this source and age)"
+                                : ""}
+                              {r.author &&
+                              !r.evidence?.length &&
+                              (editor || sort === "personal")
+                                ? " · Creator you liked or saved"
+                                : ""}
+                            </p>
+                            {(x.likes > 0 || x.comments > 0) && (
+                              <p className="engagement">
+                                {x.likes > 0 && (
+                                  <span>
+                                    <Heart /> {short(x.likes)}{" "}
+                                    {x.likes === 1 ? "like" : "likes"}
+                                  </span>
+                                )}
+                                {x.comments > 0 && (
+                                  <span>
+                                    <MessageCircle /> {short(x.comments)}{" "}
+                                    {x.comments === 1 ? "comment" : "comments"}
+                                  </span>
+                                )}
+                              </p>
+                            )}
+                            <div className="tools">
+                              {!editor && (
+                                <button
+                                  style={{ width: "auto" }}
+                                  onClick={() =>
+                                    settings(
+                                      {
+                                        muted: [
+                                          ...new Set([
+                                            ...data.prefs.muted,
+                                            x.creator,
+                                          ]),
+                                        ],
+                                      },
+                                      "Muted in preferences",
+                                    )
+                                  }
+                                >
+                                  <VolumeX />
+                                  Mute author
+                                </button>
+                              )}
+                              <button
+                                style={{ width: "auto" }}
+                                onClick={() => report(x.id)}
+                              >
+                                <Flag />
+                                Report
+                              </button>
+                            </div>
+                            {signals.map((s, i) => (
+                              <div className="row" key={s}>
+                                <span>{s}</span>
+                                <meter
+                                  aria-label={s + " contribution"}
+                                  min={0}
+                                  max={Math.max(1, ...r.parts)}
+                                  value={r.parts[i]}
+                                />
+                                <b>+{r.parts[i].toFixed(1)}</b>
+                              </div>
+                            ))}
+                            {r.adjustments &&
+                              Object.entries(r.adjustments)
+                                .filter(([, v]) => v !== 0)
+                                .map(([k, v]) => (
+                                  <div className="row" key={k}>
+                                    {
+                                      {
+                                        rule: "Custom rule",
+                                        source: "Source preference",
+                                        topics: "Topic adjustment",
+                                        exploration: "Exploration",
+                                      }[k]
+                                    }
+                                    <b>
+                                      {v > 0 ? "+" : ""}
+                                      {v.toFixed(1)}
+                                    </b>
+                                  </div>
+                                ))}
+                            <div className="row">
+                              Diversity adjustment
+                              <b>−{r.penalty.toFixed(1)}</b>
+                            </div>
+                            <div className="row">
+                              Rank score
+                              <b>{(r.score - r.penalty).toFixed(1)}</b>
+                            </div>
+                          </div>
+                        )}
+                      </section>
+                    );
+                  };
+                  return shownItems.slice(0, limit).map(render);
+                })()}
+              </div>
+              {savedTerm && !!data.items.length && !shownItems.length && (
+                <div className="softEmpty">
+                  <h3>No matching bookmarks</h3>
+                  <button
+                    onClick={() => {
+                      searchFor("");
+                      pinSource(undefined);
+                    }}
+                  >
+                    Clear search
+                  </button>
+                </div>
+              )}
+              {shownItems.length > 0 && (
+                <Continue
+                  key={viewKey}
+                  limit={limit}
+                  total={shownItems.length}
+                  next={() => more(limit + 20)}
+                  explore={() => navigate("Explore")}
+                />
+              )}
+              {loading && !data.items.length && (
+                <div className="readingIn" role="status">
+                  <span className="screenReader">Loading posts…</span>
+                  <div className="postSkeleton" aria-hidden="true">
+                    <i />
+                    <i />
+                    <i />
+                    <i />
+                  </div>
+                </div>
+              )}
+              {!loading && !waiting && !editor && data.languageMiss && (
+                <div className="softEmpty">
+                  <h3>
+                    No posts in {languageName(data.prefs.language ?? "all")}
+                  </h3>
+                  <button
+                    disabled={busy}
+                    onClick={() => settings({ language: "all" })}
+                  >
+                    Show all languages
+                  </button>
+                </div>
+              )}
+              {!loading &&
+                !waiting &&
+                !data.items.length &&
+                !data.languageMiss && (
+                  <div className="softEmpty">
+                    {!editor && page === "Saved" && (
+                      <>
+                        <Bookmark />
+                        <h2>Keep the good ones.</h2>
+                      </>
+                    )}
+                    <p>
+                      {editor
+                        ? "No matching posts in the library. Try broader topics or more sources."
+                        : currentChannel.current
+                          ? "No matches on " +
+                            currentChannel.current +
+                            ". Choose All to see other platforms."
+                          : liked
+                            ? data.prefs.paused
+                              ? "Turn personalization back on in your profile to see liked topics."
+                              : "Like a post in any feed to find matching topics here. Check your platform settings if matches are missing."
+                            : page === "Saved"
+                              ? "Bookmark a post to read it here."
+                              : "No matching posts in the library. Try broader topics or more sources."}
+                    </p>
+                    {!editor && currentChannel.current ? (
+                      <button onClick={() => chooseChannel("All")}>
+                        Show all sources <ArrowRight />
+                      </button>
+                    ) : (
+                      !editor && (
+                        <button
+                          onClick={() =>
+                            page === "Saved" || liked
+                              ? navigate("Home")
+                              : preferences()
+                          }
+                        >
+                          {" "}
+                          {page === "Saved" || liked
+                            ? "Find posts"
+                            : "Edit interests"}{" "}
+                          <ArrowRight />
+                        </button>
+                      )
+                    )}
+                  </div>
+                )}
+            </section>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}

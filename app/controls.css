@@ -1,0 +1,533 @@
+/* Applied stickers occupy the same safe rectangle in every view. */
+.decals {
+  inset: 88px 22px 24px;
+  z-index: 14;
+  overflow: visible;
+  pointer-events: none;
+}
+.decals .placed:not([data-edit="true"]) {
+  pointer-events: none;
+  transition: opacity 0.14s ease;
+}
+.decals .placed:not([data-edit="true"])[data-crowded] {
+  opacity: 0.16;
+}
+@media (prefers-reduced-motion: reduce) {
+  .decals .placed:not([data-edit="true"]) {
+    transition: none;
+  }
+}
+.decals:has([data-edit="true"]) {
+  z-index: 102;
+}
+.pinShield {
+  position: fixed;
+  inset: 0;
+  z-index: 101;
+  background: #18141a35;
+  display: flex;
+  justify-content: center;
+  align-items: start;
+  padding: 8px;
+  touch-action: none;
+}
+.pinShield > div {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  background: #151415;
+  color: #fff;
+  border-radius: 30px;
+  padding: 5px 6px 5px 20px;
+  box-shadow: 0 2px 15px #10071433;
+}
+.pinShield button {
+  color: #121212;
+  border: none;
+  border-radius: 25px;
+  background: #fff1a1;
+}
+body:has(.pinShield) {
+  overflow: hidden;
+}
+@media (max-width: 740px) {
+  .decals {
+    inset: 76px 16px calc(88px + env(safe-area-inset-bottom));
+  }
+}
+.shell .feedForm .sourceOptions {
+  display: flex;
+  flex-wrap: wrap;
+}
+.shell .feedForm .moreSources {
+  border: 0;
+  margin: 4px 0 0;
+}
+.shell .feedForm .moreSources summary {
+  font-size: 13px;
+  min-height: 30px;
+  font-weight: 500;
+}
+.shell .moreSources small {
+  margin: 8px 0;
+  line-height: 1.35;
+}
+.shell .brand.Instagram {
+  background: #a63789;
+  color: white;
+}
+.shell .brand.TikTok {
+  background: #161416;
+  color: white;
+}
+.shell .coverageBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 14px;
+  align-items: center;
+  margin: 10px 0 20px;
+  font-size: 13px;
+}
+.shell .coverageBar span:first-child {
+  font-weight: 650;
+}
+.shell .coverageBar b {
+  font-variant-numeric: tabular-nums;
+}
+.shell button.createFromSearch {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-height: 42px;
+  height: auto;
+  padding-block: 6px;
+  margin-bottom: 14px;
+}
+.shell .directoryEmpty button {
+  margin-top: 10px;
+}
+.shell .editor details[open] > summary svg {
+  transform: rotate(180deg);
+}
+.shell .gainValue {
+  text-transform: capitalize;
+  border-radius: 5px;
+  background: var(--accent);
+  color: #151515;
+  padding: 3px 7px;
+  margin-left: 3px;
+}
+.shell .memory .gain {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  background: var(--paper);
+  border-radius: 12px;
+  max-width: 400px;
+}
+.shell .memory .gain button {
+  font: inherit;
+  font-weight: 570;
+  font-size: 14px;
+  line-height: 1.2;
+  min-height: 38px;
+  padding: 5px 2px;
+  gap: 4px;
+  white-space: normal;
+}
+.shell .memory .gain button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+  opacity: 1;
+}
+.shell .memory .gain button[aria-pressed="true"]:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+.shell .gain button svg {
+  width: 15px;
+}
+.shell .memory .influenceHint {
+  font-size: 13px;
+  margin: 5px 0 12px;
+}
+.shell .bar nav button.navGraph {
+  gap: 5px;
+}
+.shell .bar nav .navGraph svg {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+}
+@media (min-width: 741px) and (max-width: 1110px) {
+  .shell .bar nav button.navGraph svg {
+    display: none;
+  }
+  .shell .bar nav {
+    gap: 2px;
+  }
+  .shell .bar .make span {
+    display: none;
+  }
+  .shell .bar nav button {
+    padding-inline: 5px;
+  }
+}
+@media (max-width: 740px) {
+  .shell[data-skin] .bar nav button {
+    width: 16.666%;
+    font-size: clamp(10px, 2.9vw, 13px);
+    gap: 4px;
+    letter-spacing: -0.02em;
+  }
+  .shell[data-skin="Butter"] .bar nav button {
+    font-size: clamp(12px, 3.6vw, 17px);
+  }
+  .shell .bar nav button.navGraph svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+@media (max-width: 500px) {
+  .shell .memory .gain button {
+    font-size: 12px;
+  }
+}
+/* Studio uses the real stream for previews and keeps Apply in view. */
+.shell.studioView main .space.studioPanel {
+  --gutter: clamp(12px, 1.2vw, 19px);
+  display: block;
+  container-type: inline-size;
+  padding: 0 var(--gutter) 18px;
+  border-radius: 18px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--surface-rule);
+  min-width: 0;
+}
+.shell .studioPanel .studioBar {
+  position: sticky;
+  top: 0;
+  background: var(--paper);
+  z-index: 11;
+  padding: 14px 0 10px;
+}
+.shell .studioHead,
+.shell .styleReset {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.shell.studioView .studioPanel .studioHead h1 {
+  margin: 0 auto 0 0;
+  font-size: var(--section);
+  line-height: 1.1;
+}
+.shell .studioPanel .studioHead button {
+  margin: 0;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 14px;
+  width: auto;
+  text-transform: none;
+  font-family: inherit;
+  letter-spacing: 0;
+  font-size: 14px;
+  font-weight: 650;
+  border-radius: 9px;
+  border: none;
+}
+.shell .studioPanel .studioHead .primary {
+  color: var(--paper);
+  background: var(--ink);
+}
+.shell .studioPanel .studioHead .primary:disabled {
+  opacity: 1;
+  background: var(--surface-rule);
+  color: var(--ink);
+}
+.shell .studioPanel .studioHead .undoStyle {
+  padding: 6px;
+}
+.shell .studioPanel .studioHead .undoStyle svg {
+  width: 16px;
+}
+.shell .studioTabs,
+.shell .studioChoices > div {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 11px;
+  background: #2414280b;
+}
+.shell .studioTabs {
+  margin-top: 14px;
+}
+.shell .studioPanel :is(.studioTabs, .studioChoices, .character) button {
+  flex: 1;
+  min-width: 0;
+  height: 35px;
+  min-height: 0;
+  gap: 4px;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 560;
+  letter-spacing: -0.02em;
+  padding: 0 3px;
+  text-transform: none;
+}
+.shell .studioPanel :is(.studioTabs, .studioChoices, .character) button:hover {
+  background: #2018290e;
+}
+.shell
+  .studioPanel
+  :is(.studioTabs, .studioChoices, .character)
+  button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.shell .studioTabs button svg {
+  width: 15px;
+}
+.shell .studioPanel .tuneSection:not([hidden]) {
+  display: grid;
+  gap: 17px;
+  padding-top: 6px;
+}
+.shell .studioPanel .tuneSection[hidden] {
+  display: none;
+}
+.shell .studioPanel fieldset {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+  margin: 0;
+}
+.shell .studioPanel :is(legend, .character b, .tray b, .mascotScale) {
+  font-family: inherit;
+  font-weight: 630;
+  font-size: 14px;
+  padding: 0;
+  letter-spacing: -0.02em;
+  text-transform: none;
+}
+.shell .studioPanel legend {
+  margin-bottom: 7px;
+}
+.shell .lookTiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.shell .studioPanel .lookTiles button {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #1d121521;
+  border-radius: 12px;
+  height: 69px;
+  font-size: 23px;
+  padding: 0;
+  justify-content: flex-start;
+  align-items: end;
+  color: #171717;
+  background: #fff1a1;
+  letter-spacing: -0.03em;
+  text-transform: none;
+}
+.shell .lookTiles button span {
+  margin: 0 0 9px 10px;
+  line-height: 1;
+  position: relative;
+  z-index: 1;
+}
+.shell .lookTiles button[data-look="Butter"] span {
+  font: 700 26px/1 Barlow;
+  text-transform: uppercase;
+  transform: rotate(-4deg);
+}
+.shell .lookTiles button[data-look="Butter"]:before {
+  content: "";
+  position: absolute;
+  background: #161516;
+  width: 43px;
+  height: 28px;
+  top: -6px;
+  right: -9px;
+  border-radius: 60%;
+  transform: rotate(23deg);
+}
+.shell .studioPanel .lookTiles button[data-look="Mixtape"] {
+  background:
+    repeating-linear-gradient(0deg, #9b65dc25 0 1px, transparent 1px 10px),
+    repeating-linear-gradient(90deg, #9b65dc25 0 1px, transparent 1px 10px),
+    #f4deff;
+  font: 400 21px/1 Lilita;
+}
+.shell .studioPanel .lookTiles button[data-look="Carbon"] {
+  background: #232222;
+  color: #ff905e;
+  font: 650 22px/1 var(--grotesk);
+  letter-spacing: -0.055em;
+}
+.shell .studioPanel .lookTiles button[data-look="Paper"] {
+  background: #f8f6ed;
+  font: 560 23px/1 var(--serif);
+  letter-spacing: -0.05em;
+}
+.shell .studioPanel .lookTiles button[aria-pressed="true"] {
+  outline: 2px solid #171717;
+  outline-offset: 1px;
+}
+.shell .studioPanel .lookTiles svg {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  background: #141414;
+  color: white;
+  padding: 3px;
+  border-radius: 50%;
+  stroke-width: 3;
+}
+.shell .studioPanel .pigment > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.shell .studioPanel .pigment button,
+.shell .studioPanel .tintPicker {
+  flex: 0 1 34px;
+  aspect-ratio: 1;
+  height: auto;
+  width: auto;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--surface-rule);
+  border-radius: 50%;
+  padding: 0;
+  position: relative;
+  margin: 0;
+  min-width: 0;
+}
+.shell .studioPanel .tintPicker {
+  overflow: hidden;
+  background: conic-gradient(#ff92b6, #fff092, #adf3dc, #a3bfff, #ff92b6);
+}
+.shell .studioPanel .tintPicker input[type="color"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.shell .studioPanel .pigment button:is([aria-pressed="true"], :hover),
+.shell .tintPicker:focus-within {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+.shell .studioPanel :is(.boost, .tray, .character) {
+  margin: 0;
+  padding: 0;
+  border: none;
+  gap: 10px;
+}
+.shell .studioPanel .boost label {
+  grid-template-columns: 65px minmax(0, 1fr) 37px;
+  margin: 0;
+  font-weight: 520;
+}
+.shell .studioPanel .boost input[type="range"],
+.shell .studioPanel .tray input[type="range"],
+.shell .studioPanel .mascotScale input[type="range"] {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  height: 24px;
+  accent-color: var(--ink);
+}
+.shell .studioPanel .character {
+  gap: 2px;
+}
+.shell .studioPanel .character b {
+  flex-basis: 100%;
+  margin-bottom: 7px;
+}
+.shell .studioPanel .mascotScale span {
+  float: right;
+}
+.shell .studioPanel .tray .pack {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.shell .studioPanel .tray .pack button {
+  min-width: 0;
+  border-radius: 10px;
+}
+.shell .studioPanel .styleReset {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.shell .studioPanel .styleReset button {
+  font: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding: 0;
+  border: 0;
+  height: 28px;
+  background: none;
+}
+@container (max-width:288px) {
+  .shell .studioTabs svg {
+    display: none;
+  }
+  .shell .studioPanel :is(.studioTabs, .studioChoices, .character) button {
+    font-size: 12px;
+  }
+  .shell .studioPanel .lookTiles button span {
+    font-size: 19px;
+    margin-left: 7px;
+  }
+}
+@media (max-width: 740px) {
+  .shell.studioView main .space.studioPanel {
+    max-width: 600px;
+    margin: 0 auto;
+    overflow: visible;
+  }
+  .shell.studioView .studioPanel .studioBar {
+    top: 56px;
+  }
+  .shell .studioPanel .lookTiles button {
+    height: 60px;
+  }
+  .shell .studioPanel .tuneSection:not([hidden]) {
+    gap: 13px;
+  }
+}
+.shell:is([data-skin="Paper"], [data-skin="Carbon"])
+  .studioPanel
+  .studioChoices
+  button[aria-pressed="true"],
+.shell[data-skin] .stream .sorter button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--ink);
+}
+.shell[data-skin="Paper"][data-tinted="true"],
+.shell[data-skin="Paper"]:not([data-accent="butter"]) {
+  background: color-mix(in srgb, var(--accent) 44%, white);
+}
+.shell[data-skin="Carbon"][data-tinted="true"],
+.shell[data-skin="Carbon"]:not([data-accent="butter"]) {
+  --active: var(--accent);
+  background: color-mix(in srgb, var(--accent) 20%, #0d0c0e);
+}
+.shell[data-skin="Carbon"] .bar button.make {
+  background: var(--active);
+}

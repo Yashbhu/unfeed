@@ -1,0 +1,22 @@
+{
+  "X": ["pbs.twimg.com"],
+  "Reddit": ["i.redd.it", "preview.redd.it"],
+  "YouTube": ["i.ytimg.com"],
+  "Pinterest": ["i.pinimg.com"],
+  "Instagram": ["*.cdninstagram.com", "*.fbcdn.net"],
+  "Facebook": ["*.fbcdn.net"],
+  "Threads": ["*.cdninstagram.com", "*.fbcdn.net"],
+  "LinkedIn": ["media.licdn.com"],
+  "TikTok": ["*.tiktokcdn.com", "*.tiktokcdn-us.com", "*.tiktokcdn-eu.com"],
+  "Lemon8": ["*.tiktokcdn.com", "*.tiktokcdn-us.com"],
+  "Bilibili": ["*.hdslb.com"],
+  "Rumble": ["*.rumble.cloud"],
+  "Naver": ["postfiles.pstatic.net"],
+  "WeChat": ["mmbiz.qpic.cn"],
+  "Douyin": ["*.douyinpic.com"],
+  "Xigua": ["*.douyinpic.com"],
+  "Pipixia": ["*.byteimg.com"],
+  "Kuaishou": ["*.kwimgs.com"],
+  "Youku": ["*.ykimg.com"],
+  "Weibo": ["*.sinaimg.cn"]
+}

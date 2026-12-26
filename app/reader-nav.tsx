@@ -1,0 +1,214 @@
+import { PeekingPlanet } from "./planets";
+import { Portrait } from "./portrait";
+import type { Card } from "../lib/profile";
+import { useRef } from "react";
+import {
+  ArrowLeft,
+  Bookmark,
+  Compass,
+  House,
+  Layers,
+  Menu,
+  Network,
+  Palette,
+  Plus,
+  ChartNoAxesColumn,
+  SlidersHorizontal,
+  UserRound,
+  Users,
+  X,
+  ArrowUpRight,
+  Heart,
+} from "lucide-react";
+
+const destinations = [
+  ["Home", "Home", House],
+  ["Explore", "Discover", Compass],
+  ["Create", "Create", Plus],
+  ["Saved", "Saved", Bookmark],
+  ["My feeds", "Library", Layers],
+] as const;
+export function ReaderNav({
+  friends,
+  page,
+  canBack,
+  origin,
+  editing,
+  ready,
+  handle,
+  card,
+  go,
+  create,
+  preferences,
+  advanced,
+  graph,
+}: {
+  friends: React.ReactNode;
+  page: string;
+  canBack: boolean;
+  origin?: string;
+  editing: boolean;
+  ready: boolean;
+  card?: Card | null;
+  handle?: string | null;
+  go: (page: string) => void;
+  create: () => void;
+  advanced?: () => void;
+  preferences: () => void;
+  graph: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  // Signed-in readers are redirected from / to their feed. The wordmark
+  // always opens the landing page, including in a new tab.
+  const landing = ready && !handle ? "/" : "/?view=Discover";
+  const selected = editing
+    ? "Create"
+    : page === "Feed" &&
+        origin &&
+        ["My feeds", "Explore", "Saved"].includes(origin)
+      ? origin
+      : page === "Liked" || page === "Feed"
+        ? "Home"
+        : page;
+  const detail =
+    ["Feed", "People", "Profile", "Studio", "Liked"].includes(page) && !editing;
+  const back = () => (canBack ? history.back() : go("Home"));
+  const visit = (name: string) => () => go(name);
+  const rows = [
+    [
+      handle ? "Profile · @" + handle : "Guest profile",
+      UserRound,
+      visit("Profile"),
+    ],
+    ["Feed preferences", SlidersHorizontal, preferences],
+    ["Advanced ranking", ChartNoAxesColumn, advanced ?? preferences],
+    ["Studio", Palette, visit("Studio")],
+    [
+      editing || page === "Saved" ? "Post connections" : "Your graph",
+      Network,
+      graph,
+    ],
+    ["Liked topics", Heart, visit("Liked")],
+    ["Curators", Users, visit("People")],
+  ] as const;
+  return (
+    <>
+      {detail && (
+        <button
+          className="readerBack"
+          aria-label={canBack ? "Back" : "Back to home"}
+          onClick={back}
+        >
+          <ArrowLeft />
+        </button>
+      )}
+      <a href={landing} className="word">
+        unfeed.
+      </a>
+      <nav aria-label="Main">
+        {destinations.map(([route, label, Icon]) => (
+          <button
+            key={route}
+            className={
+              route + " tabItem" + (selected === route ? " current" : "")
+            }
+            aria-current={selected === route ? "page" : undefined}
+            disabled={route === "Create" && (!ready || editing)}
+            aria-label={route === "Create" ? "Create feed" : label}
+            onClick={route === "Create" ? create : visit(route)}
+          >
+            <Icon aria-hidden />
+            {label}
+          </button>
+        ))}
+      </nav>
+      <button
+        className="primary make"
+        aria-label="Create feed"
+        title="Make a feed"
+        disabled={!ready || editing}
+        onClick={create}
+      >
+        <Plus aria-hidden />
+        <span>Create</span>
+      </button>
+      {!editing && ["Home", "Feed", "Saved", "Liked"].includes(page) && (
+        <button
+          className="navGraph"
+          disabled={!ready}
+          aria-label="Open graph"
+          title="Explore your graph"
+          aria-haspopup="dialog"
+          onClick={graph}
+        >
+          <PeekingPlanet />
+          <span>Graph</span>
+        </button>
+      )}
+      <button
+        className="navStudio"
+        aria-label="Studio"
+        title="Studio"
+        aria-current={!editing && page === "Studio" ? "page" : undefined}
+        onClick={visit("Studio")}
+      >
+        <Palette aria-hidden />
+      </button>
+      {handle && friends}
+      {!handle && ready && (
+        <button className="signin" onClick={visit("Login")}>
+          Sign in
+        </button>
+      )}
+      <button
+        className="openMenu"
+        disabled={!ready}
+        title="Menu"
+        aria-label="Menu"
+        aria-haspopup="dialog"
+        onClick={() => dialog.current?.showModal()}
+      >
+        {handle ? <Portrait card={card} handle={handle} /> : <Menu />}
+      </button>
+      <dialog
+        ref={dialog}
+        className="appMenu"
+        aria-label="Menu"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) dialog.current?.close();
+        }}
+      >
+        <div>
+          <div className="menuTitle">
+            Menu
+            <button
+              aria-label="Close menu"
+              onClick={() => dialog.current?.close()}
+            >
+              <X />
+            </button>
+          </div>
+          {rows.map(([label, Icon, action]) => (
+            <button
+              key={label}
+              className={Icon === Palette ? "menuStudio" : undefined}
+              onClick={() => {
+                dialog.current?.close();
+                action();
+              }}
+            >
+              <Icon />
+              {label}
+            </button>
+          ))}
+          <div className="menuFoot">
+            <a href={landing} onClick={() => dialog.current?.close()}>
+              About Unfeed <ArrowUpRight />
+            </a>
+            <a href="/privacy">Privacy</a>
+          </div>
+        </div>
+      </dialog>
+    </>
+  );
+}

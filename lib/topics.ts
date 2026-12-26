@@ -1,0 +1,158 @@
+import type { Post } from "./content";
+import { features } from "./vectors";
+
+type Example = Pick<
+  Post,
+  "id" | "title" | "body" | "community" | "source" | "creator"
+>;
+export const tokens = (t: string) =>
+  t.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const clean = (s: string) => s.replace(/https?:\/\/\S+|@\w+/gu, " ");
+
+// A compound, plural or hashtag can be a useful lexical variant of any topic.
+// Only surface variants with actual matches. No topic dictionary or model call.
+export function expand(terms: string[]) {
+  const keys = new Set<string>();
+  for (const t of terms) {
+    const words = tokens(t);
+    const term = words.join(" ");
+    if (words.length > 1) keys.add(words.join(""));
+    if (/^[a-z ]{4,}s$/.test(term) && !/(ss|us|is)$/.test(term))
+      keys.add(term.slice(0, -1));
+    else if (/^[a-z ]{4,}$/.test(term)) keys.add(term + "s");
+  }
+  return [...keys].filter((k) => !terms.some((t) => k === t.toLowerCase()));
+}
+export function topicKeys(p: Post) {
+  const score = features(p);
+  const labels = new Map<string, number>();
+  for (const [key, w] of score) {
+    if (key.length > 45 || !tokens(key).length) continue;
+    labels.set(key, w);
+  }
+  for (const tag of clean(p.title + " " + p.body).match(
+    /#[\p{L}\p{N}_]{3,35}/gu,
+  ) ?? [])
+    labels.set(tag.slice(1).toLowerCase(), 4);
+  if (p.community) labels.set(p.community.replace(/^r\//, "").toLowerCase(), 3);
+  const best: string[] = [];
+  for (const [key] of [...labels].sort((a, b) => b[1] - a[1])) {
+    if (best.some((k) => k.split(" ").includes(key))) continue;
+    best.push(key);
+    if (best.length === 5) break;
+  }
+  return best.map(capitalize);
+}
+export function likedTopics(posts: Post[]) {
+  const topics = new Set<string>();
+  // Give each recent post one turn before filling the remaining slots.
+  const rows = posts.slice(0, 50).map((p) => {
+    const keys = topicKeys(p);
+    return [
+      ...keys,
+      ...expand(keys),
+      ...keys.flatMap(tokens).filter((w) => w.length >= 4),
+    ];
+  });
+  for (let i = 0; i < 25; i++)
+    for (const row of rows) {
+      if (row[i]) topics.add(row[i].toLowerCase());
+      if (topics.size >= 60) return [...topics];
+    }
+  return [...topics];
+}
+
+// Prefer repeated phrases, tags and communities, and avoid near-identical groups.
+export function topicGroups(posts: Example[], limit = 12) {
+  type Topic = {
+    label: string;
+    ids: Set<string>;
+    creators: Set<string>;
+    platforms: Set<Post["source"]>;
+    salience: number;
+  };
+  const counts = new Map<string, Topic>();
+  for (const post of posts) {
+    const body = clean(post.title + " " + post.body);
+    const named = new Map(
+      (body.match(/[\p{L}\p{N}]+/gu) ?? [])
+        .filter((t) => /^\p{Lu}/u.test(t))
+        .map((t) => [t.toLowerCase(), t]),
+    );
+    const tags = new Set(
+      (body.match(/#[\p{L}\p{N}_]{3,35}/gu) ?? []).map((t) =>
+        t.slice(1).toLowerCase(),
+      ),
+    );
+    const community = post.community.replace(/^r\//, "");
+    const words = features(post);
+    const text = " " + tokens(body + " " + community).join(" ") + " ";
+    for (const [term, w] of words) {
+      if (
+        /\b(thank|thanks|people|use|ever|since|top|best|free|change|played)\b/i.test(
+          term,
+        ) ||
+        !text.includes(" " + term + " ")
+      )
+        continue;
+      if (term.length > 40 || !/^[\p{L}\p{N} ]+$/u.test(term)) continue;
+      const tag = tags.has(term) || term === community.toLowerCase();
+      const phrase = term.includes(" ");
+      const label =
+        term === community.toLowerCase()
+          ? community
+          : term
+              .split(" ")
+              .map((t, i) => {
+                const n = named.get(t);
+                return n && (n.length <= 3 || /[a-z][A-Z]/.test(n))
+                  ? n
+                  : i
+                    ? t
+                    : capitalize(t);
+              })
+              .join(" ");
+      const c = counts.get(term) ?? {
+        label,
+        ids: new Set<string>(),
+        creators: new Set<string>(),
+        platforms: new Set<Post["source"]>(),
+        salience: 0,
+      };
+      if (/[a-z][A-Z]|^[A-Z]{2,3}$/.test(label)) c.label = label;
+      c.ids.add(post.id);
+      c.creators.add(post.creator);
+      c.platforms.add(post.source);
+      c.salience += w * (tag ? 3 : phrase ? 2 : named.has(term) ? 1.6 : 0.7);
+      counts.set(term, c);
+    }
+  }
+  const chosen: Topic[] = [];
+  const score = (c: Topic) =>
+    (c.salience * (1 + 0.4 * c.platforms.size)) / Math.sqrt(c.ids.size);
+  for (const topic of [...counts.values()]
+    .filter((c) => c.ids.size >= 2 && c.creators.size >= 2)
+    .sort((a, b) => score(b) - score(a) || a.label.localeCompare(b.label))) {
+    if (
+      chosen.some(
+        (c) =>
+          c.label.toLowerCase().replace(/s$/, "") ===
+            topic.label.toLowerCase().replace(/s$/, "") ||
+          [...topic.ids].filter((x) => c.ids.has(x)).length >=
+            0.75 * Math.min(c.ids.size, topic.ids.size),
+      )
+    )
+      continue;
+    chosen.push(topic);
+    if (chosen.length === limit) break;
+  }
+  return chosen;
+}
+export function discoverTopics(posts: Example[], limit = 12) {
+  return topicGroups(posts, limit).map((c) => ({
+    label: c.label,
+    total: c.ids.size,
+    platforms: [...c.platforms].sort(),
+  }));
+}

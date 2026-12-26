@@ -1,0 +1,1014 @@
+/* Reader. Keep Studio's palette, density, type scale and resizable columns. */
+.shell[data-skin="Butter"][data-accent="butter"]:not([data-tinted="true"]) {
+  --accent: var(--butter-yellow);
+  --ink: #161419;
+  --muted: #655f58;
+  background: var(--accent);
+}
+.shell[data-skin="Butter"] {
+  --heading: clamp(37px, 3.3vw, 53px);
+  --section: clamp(24px, 2.1vw, 34px);
+}
+.shell[data-skin="Butter"] > header,
+.shell[data-skin="Butter"] > header .bar {
+  background: var(--accent);
+  border: none;
+}
+.shell[data-skin="Butter"] .bar button:is(.make, .signin),
+.shell[data-skin="Butter"] .bar nav button,
+.shell[data-skin="Butter"] .libraryRail button:not(.tileMove) {
+  font-family: Geist, Arial, sans-serif;
+  letter-spacing: -0.03em;
+  font-weight: 630;
+}
+.shell[data-skin="Butter"] .bar button.signin {
+  border: 1.6px solid var(--ink);
+  border-radius: 30px;
+}
+.shell[data-skin="Butter"] .bar nav button.current {
+  border-radius: 40px;
+  box-shadow: none;
+  clip-path: none;
+  transform: none;
+}
+.shell[data-skin="Butter"] .bar button.make {
+  background: #161419;
+  color: #fffdf2;
+  border-radius: 30px;
+  clip-path: none;
+}
+.shell[data-skin="Butter"] .bar button.make:after {
+  display: none;
+}
+.shell[data-skin="Butter"]:not([data-canvas="true"]) .stream,
+.shell.entryFlow[data-skin="Butter"] .entryStage .space,
+.shell[data-skin="Butter"] dialog.editPrefs {
+  border: 1.7px solid var(--ink);
+  box-shadow: 0 3px 0 var(--ink);
+  border-radius: 23px;
+}
+.shell[data-skin="Butter"][data-paper="cream"] {
+  --paper: #fffdf5;
+}
+.shell[data-skin="Butter"] .libraryRail .feedGroup button:not(.tileMove),
+.shell[data-skin="Butter"] .libraryRail.feedBlock button:not(.tileMove) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 12px;
+  font-size: 16px;
+  transform: none;
+  clip-path: none;
+}
+.shell .libraryRail .feedGroup button svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.shell[data-skin="Butter"] .libraryRail button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--accent);
+}
+.shell[data-skin="Butter"]
+  .libraryRail
+  button:not([aria-pressed="true"]):hover {
+  background: #fff9;
+}
+.shell[data-skin] .libraryRail .libraryTitle button {
+  width: 34px;
+  min-height: 34px;
+  height: 34px;
+  justify-content: center;
+  padding: 0;
+}
+.shell[data-skin="Butter"] .libraryRail .feedGroup + .feedGroup {
+  margin-top: 21px;
+  padding-top: 19px;
+}
+.shell[data-skin="Butter"] .libraryRail h2 {
+  margin-bottom: 12px;
+}
+.shell .railPanel button.device {
+  width: 100%;
+  background: none;
+  padding: 0;
+  display: block;
+  border: none;
+  min-height: 0;
+  height: auto;
+  margin: 0 0 10px;
+}
+.shell .device svg.mixDeck {
+  width: 100%;
+  height: auto;
+  max-height: min(190px, 22dvh);
+  display: block;
+  transition: transform 0.24s ease;
+}
+.shell .device:hover svg.mixDeck {
+  transform: translateY(-3px) rotate(2deg);
+}
+.shell .mixDeck .deckSwitch {
+  transition: transform 0.3s;
+}
+.shell .railPanel .ownerLine {
+  display: block;
+  font-size: 14px;
+  font-weight: 610;
+  margin-top: 2px;
+}
+.shell .railPanel > p,
+.shell .railPanel .mixNote p {
+  font-size: 15px;
+  font-weight: 465;
+  line-height: 1.45;
+  letter-spacing: -0.016em;
+  margin: 9px 0 14px;
+}
+.shell .railPanel .topicStack:empty {
+  display: none;
+}
+.shell[data-skin] .railPanel button.mixSources,
+.shell[data-skin] .railPanel .mixNote button.graphAction,
+.shell[data-skin="Butter"] .railPanel button.primary {
+  width: 100%;
+  border: none;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  border-radius: 14px;
+  min-height: 45px;
+  margin: 7px 0;
+  font:
+    650 15px/1.2 Geist,
+    sans-serif;
+  letter-spacing: -0.023em;
+  text-transform: none;
+  clip-path: none;
+}
+.shell[data-skin] .railPanel button.mixSources {
+  background: transparent;
+  border: 1.5px solid currentColor;
+  color: inherit;
+}
+.shell .railPanel :is(.graphAction, .primary, .mixSources) svg:last-child {
+  margin-left: auto;
+  width: 18px;
+}
+.shell[data-skin] .railPanel .mixNote button.graphAction {
+  padding: 0;
+  min-height: 32px;
+  font-size: 18px;
+  justify-content: flex-start;
+  color: inherit;
+}
+.shell .railPanel .mixNote {
+  margin-top: 21px;
+  padding-top: 14px;
+}
+.shell .railPanel :is(.mixSources, .primary):hover {
+  box-shadow: 0 3px var(--ink);
+  transform: translateY(-2px);
+}
+.shell[data-skin] .stream .readerBar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 10px 0 8px;
+  border: none;
+  margin: 0;
+}
+
+.shell[data-skin] .stream .readerBar button {
+  border-radius: 40px;
+  min-height: 34px;
+  padding: 6px 11px;
+  font:
+    600 14px/1.15 Geist,
+    sans-serif;
+  letter-spacing: -0.025em;
+  text-transform: none;
+  border: none;
+}
+.shell .stream .readerBar button.addChannels {
+  border: 1px solid var(--surface-rule);
+  width: 32px;
+  min-height: 32px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.shell .stream .readerBar .sorter {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  gap: 2px;
+}
+
+.shell .stream .readerBar .sorter select.compactSort {
+  display: block;
+  color: inherit;
+  background: transparent;
+  border: none;
+  font:
+    600 14px Geist,
+    sans-serif;
+  letter-spacing: -0.02em;
+  max-width: 112px;
+  min-height: 34px;
+  padding: 0 2px;
+}
+.shell .stream .insights {
+  border-top: none;
+  border-bottom: 1px solid var(--surface-rule);
+  padding: 0 0 11px;
+  gap: 12px;
+}
+.shell .stream .insights details summary {
+  font-weight: 540;
+  font-size: 13px;
+}
+.shell .stream .post .by .brand,
+.shell .sourcePicker .brand,
+.shell .sourceOptions .brand {
+  width: 26px;
+  height: 26px;
+  min-width: 26px;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  color: white;
+  border-radius: 50%;
+  font:
+    750 14px/1 Geist,
+    sans-serif;
+  letter-spacing: -0.04em;
+}
+.shell .brand svg {
+  width: 76%;
+  height: 76%;
+  stroke: none;
+}
+.shell .stream .post .by {
+  gap: 8px;
+}
+.shell .stream .post .by b {
+  font-size: 15px;
+  font-weight: 690;
+  letter-spacing: -0.022em;
+}
+.shell .stream .post .by :is(time, small) {
+  font-size: 13px;
+  font-weight: 470;
+}
+.shell .stream .post .bodyCopy {
+  font-weight: 480;
+  line-height: 1.48;
+  letter-spacing: -0.015em;
+}
+.shell .stream .post .headline {
+  line-height: 1.21;
+  letter-spacing: -0.032em;
+}
+.shell .stream .post .postLinks :is(a, button, summary),
+.shell .stream .entries .post details summary {
+  font-size: 13px;
+  font-weight: 565;
+}
+.shell .stream .post .postLinks .permalinks :is(a, button) {
+  text-decoration: none;
+  border-bottom: none;
+}
+.shell .stream .post .postLinks .permalinks :is(a, button):hover {
+  text-decoration: underline;
+}
+.shell .stream .post .postLinks {
+  margin-top: 0;
+  gap: 6px 15px;
+}
+.shell .stream .post .tools button {
+  border-radius: 50%;
+}
+.shell .stream .post .tools button:hover {
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+.shell .stream {
+  container: reader / inline-size;
+}
+@container reader (min-width:460px) {
+  .shell:not(.tiled) .stream .post > a:has(.thumb:not([hidden])) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(
+        25%,
+        calc(var(--mediaSize, 76%) * 0.5),
+        48%
+      );
+    gap: 9px 16px;
+    align-items: center;
+    margin: 12px 0 5px;
+  }
+  .shell:not(.tiled) .stream .post > a:has(.thumb:not([hidden])) .thumb {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    align-self: start;
+    aspect-ratio: 16/9;
+    object-fit: cover;
+    width: 100%;
+    height: auto;
+    margin: 0;
+    border-radius: 11px;
+  }
+  .shell:not(.tiled) .stream .post > a:has(.thumb:not([hidden])) :is(h3, p) {
+    grid-column: 1;
+    margin: 0;
+  }
+  .shell .stream .post:has(.postLinks) {
+    display: flow-root;
+  }
+  .shell .stream .post .postLinks {
+    float: left;
+    margin-right: 15px;
+    min-height: 32px;
+    display: flex;
+    align-items: center;
+  }
+  .shell .stream .post > details:not([open]) {
+    min-height: 32px;
+    display: flex;
+    align-items: center;
+    margin: 0;
+  }
+  .shell .stream .post > details[open] {
+    clear: both;
+  }
+}
+.shell dialog.editPrefs {
+  width: min(495px, calc(100% - 28px));
+  padding: 26px;
+}
+.shell .editPrefs::backdrop {
+  background: #18151b59;
+  backdrop-filter: blur(4px);
+}
+.shell .editPrefs .mixModes {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr;
+  gap: 3px;
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  padding: 4px;
+  border-radius: 30px;
+  margin: 14px 0 22px;
+}
+.shell .editPrefs .mixModes button {
+  min-height: 38px;
+  letter-spacing: -0.025em;
+  border: 0;
+  padding: 5px;
+  border-radius: 30px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.shell .editPrefs .mixModes button[aria-pressed="true"] {
+  background: var(--active);
+  color: var(--selected);
+}
+.shell .editPrefs button.primary {
+  margin-top: 18px;
+  border-radius: 36px;
+  font:
+    650 16px Geist,
+    sans-serif;
+}
+.shell .sourcePicker {
+  display: grid;
+  gap: 20px;
+}
+.shell .sourcePicker strong {
+  font-weight: 690;
+  letter-spacing: -0.02em;
+  font-size: 17px;
+}
+.shell :is(.editPrefs, .entryStage .space) .sourcePicker p {
+  font-size: 14px;
+  font-weight: 460;
+  line-height: 1.35;
+  margin: 4px 0;
+  color: var(--muted);
+}
+.shell .sourcePicker [role="group"] > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.shell .sourcePicker button {
+  border-radius: 40px;
+  border: 1.5px solid var(--surface-rule);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 10px;
+  min-height: 42px;
+  color: inherit;
+  font:
+    595 14px/1 Geist,
+    sans-serif;
+  letter-spacing: -0.025em;
+}
+.shell .sourcePicker button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--accent) 40%, var(--paper));
+  border-color: currentColor;
+}
+.shell .sourcePicker button > svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 2.3;
+}
+.shell :is(.sourcePicker, .sourceOptions) .brand {
+  width: 22px;
+  min-width: 22px;
+  height: 22px;
+  font-size: 12px;
+}
+.shell .feedForm .sourceOptions button {
+  flex: 1 0 max-content;
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
+  min-height: 36px;
+  padding: 5px 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+/* Animation lives inside the library's footprint. Neither the board nor its
+   shadow intercept a pointer or move the document. */
+.shell {
+  --ride: min(
+    calc(var(--railWidth) * 0.93),
+    calc(var(--mascotHeight) * 0.88),
+    35dvh
+  );
+}
+.shell .riderLane {
+  display: block;
+  width: var(--ride);
+  aspect-ratio: 300 / 224;
+  pointer-events: none;
+  position: fixed;
+  left: 2.4vw;
+  bottom: 3dvh;
+}
+.shell .riderLane .riderStage,
+.shell .riderLane .littleRider {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.shell .riderLane .riderRun {
+  position: absolute;
+  display: block;
+  width: 67%;
+  aspect-ratio: 210/206;
+  left: 5%;
+  bottom: 12%;
+}
+.shell .riderLane .littleRider {
+  overflow: visible;
+}
+.shell .riderRun {
+  animation: roll 11s ease-in-out infinite;
+}
+.shell .riderJelly {
+  transform-origin: 105px 160px;
+  animation: jelly 5.5s ease-in-out infinite;
+}
+.shell .littleRider:not([data-tracking]) .followEye {
+  animation: peekAround 8s ease-in-out infinite;
+}
+@keyframes roll {
+  0%,
+  20%,
+  100% {
+    transform: translate(0%, 1%);
+  }
+  44%,
+  70% {
+    transform: translate(34%, -5%);
+  }
+  95% {
+    transform: translate(0%, 1%);
+  }
+}
+@keyframes jelly {
+  0%,
+  32%,
+  100% {
+    transform: scale(1);
+  }
+  39%,
+  87% {
+    transform: scale(1.07, 0.92);
+  }
+  49%,
+  94% {
+    transform: scale(0.96, 1.06);
+  }
+  65% {
+    transform: scale(1);
+  }
+}
+@keyframes peekAround {
+  0%,
+  32%,
+  95%,
+  100% {
+    transform: translate(3px, 0);
+  }
+  42%,
+  53% {
+    transform: translate(-4px, 1px);
+  }
+  64%,
+  82% {
+    transform: translate(4px, -3px);
+  }
+}
+@media (min-width: 741px) {
+  .shell[data-flip="true"] .riderLane {
+    left: auto;
+    right: 2.4vw;
+  }
+  .shell:is(.standalone, .marketView, [data-canvas="true"]) .bar .riderLane {
+    display: none;
+  }
+  .shell[data-canvas="false"]:not(.standalone):has(.riderLane) .libraryRail {
+    max-height: calc(96dvh - 106px - var(--ride) * 0.75);
+  }
+  .shell[data-skin="Butter"] .bar nav button {
+    padding-inline: clamp(6px, 0.84vw, 16px);
+  }
+  .shell[data-skin="Butter"] .bar button.make {
+    padding: 9px 14px;
+  }
+}
+@media (max-width: 980px) and (min-width: 741px) {
+  .shell[data-skin="Butter"] .bar button.make {
+    padding: 6px;
+  }
+  .shell[data-skin="Butter"] .libraryRail .feedGroup button:not(.tileMove) {
+    font-size: 14px;
+    gap: 6px;
+    padding-inline: 6px;
+  }
+  .shell .railPanel > p,
+  .shell .railPanel .mixNote p {
+    font-size: 14px;
+  }
+}
+@media (max-width: 740px) {
+  .shell[data-skin="Butter"] .bar button.make {
+    width: 36px;
+    border-radius: 50%;
+    padding: 0;
+    justify-content: center;
+    min-height: 36px;
+  }
+  .shell .bar .riderLane {
+    position: relative;
+    inset: auto;
+    order: -1;
+    width: 48px;
+    aspect-ratio: 1;
+    flex: none;
+    margin-right: -5px;
+  }
+  .shell .riderLane .riderStage {
+    display: none;
+  }
+  .shell .riderLane .riderRun {
+    width: 88%;
+    bottom: 5%;
+    left: 0;
+    animation-name: shortRoll;
+  }
+  .shell .bar .word {
+    margin-right: auto;
+  }
+  .shell[data-skin="Butter"] .bar nav button.current {
+    border-radius: 16px;
+  }
+  .shell[data-skin="Butter"]:not([data-canvas="true"]) .stream {
+    border-radius: 19px 19px 0 0;
+    box-shadow: none;
+    border-width: 1.5px 0 0;
+  }
+
+  .shell[data-skin] .stream .readerBar button {
+    font-size: 13px;
+    padding: 6px 8px;
+  }
+  .shell .stream .readerBar .sorter select.compactSort {
+    font-size: 13px;
+  }
+  .shell .stream .readerBar button.addChannels {
+    width: 30px;
+    min-height: 30px;
+    padding: 0;
+  }
+  .shell .editPrefs .mixModes button {
+    font-size: 14px;
+  }
+  .shell .sourcePicker button {
+    gap: 5px;
+    padding: 6px 9px;
+  }
+  .shell dialog.editPrefs {
+    padding: 19px;
+  }
+  .shell .stream .insights {
+    gap: 10px;
+  }
+  .shell .stream .post .by {
+    gap: 5px;
+  }
+}
+@keyframes shortRoll {
+  0%,
+  20%,
+  100% {
+    transform: translateX(0);
+  }
+  50%,
+  70% {
+    transform: translateX(19%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shell .riderLane :is(.riderRun, .riderJelly, .followEye),
+  .shell .device svg.mixDeck,
+  .shell .mixDeck .deckSwitch {
+    animation: none;
+    transition: none;
+  }
+}
+.shell .editPrefs .mixDeck {
+  width: 95px;
+  height: 60px;
+  margin: -10px auto -5px 0;
+}
+.shell .editPrefs .row {
+  gap: 14px;
+}
+.shell .editPrefs button[aria-label="Close"] {
+  margin-left: auto;
+}
+.shell .stream .platformFilter {
+  display: flex;
+  position: relative;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font:
+    625 14px/1 Geist,
+    sans-serif;
+  letter-spacing: -0.02em;
+  min-height: 38px;
+  margin: 0;
+  border-radius: 36px;
+  padding: 0 4px 0 0;
+}
+.shell .stream .platformFilter:focus-within {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.shell .stream .platformFilter > span:first-child {
+  display: inline-flex;
+  align-items: center;
+}
+.shell .stream .platformFilter .brand {
+  display: inline-grid;
+  place-items: center;
+  color: #fff;
+  border-radius: 50%;
+  border: 2px solid var(--paper);
+  width: 27px;
+  height: 27px;
+  min-width: 0;
+  font:
+    700 12px/1 Geist,
+    sans-serif;
+}
+.shell .stream .platformFilter .brand + .brand {
+  margin-left: -7px;
+}
+.shell .stream .platformFilter select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+}
+.shell .stream .platformFilter > svg {
+  width: 15px;
+}
+.shell .stream .platformFilter:hover span:nth-child(2) {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.shell .stream .readerBar .sorter button:first-child {
+  width: 32px;
+  justify-content: center;
+  padding: 0;
+}
+.shell .stream .insights {
+  padding-bottom: 7px;
+  border: 0;
+}
+.shell .stream .readerBar {
+  padding: 6px 0 5px;
+}
+.shell .stream .insights :is(.memory, .stats):not([open]) {
+  margin: 0;
+}
+.shell[data-skin="Butter"] .stream .post .by .brand {
+  width: 29px;
+  height: 29px;
+}
+.shell .stream .post .by .brand svg {
+  width: 19px;
+  height: 19px;
+}
+.shell .railPanel:not(.freeControls):has(.device) {
+  gap: 0;
+  padding-inline: clamp(2px, 1vw, 19px);
+}
+.shell .railPanel:has(.device) h2 {
+  margin-bottom: 0;
+}
+.shell .railPanel:has(.device) .ownerLine {
+  margin: 4px 0 8px;
+}
+.shell .railPanel .mixNote button.graphAction {
+  margin: 0;
+}
+.shell[data-skin="Butter"] .railPanel button.primary {
+  transform: none;
+}
+.shell[data-skin="Butter"] .libraryRail .feedGroup .libraryTitle {
+  border-top: 1px solid var(--surface-rule);
+  margin-top: 17px;
+  padding-top: 17px;
+}
+@media (min-width: 741px) {
+  .shell[data-skin="Butter"][data-canvas="false"]:not(.standalone) main {
+    padding-top: 14px;
+  }
+  .shell .railPanel:has(.device) {
+    padding-top: 0;
+  }
+}
+@media (max-width: 740px) {
+  .shell .bar .riderLane {
+    margin-right: 1px;
+    width: 44px;
+  }
+  .shell .stream .readerBar .sorter {
+    gap: 0;
+  }
+  .shell .stream .readerBar .sorter select.compactSort {
+    width: 82px;
+    padding: 0;
+  }
+  .shell .stream .platformFilter {
+    gap: 4px;
+    font-size: 13px;
+  }
+  .shell .stream .platformFilter .brand {
+    width: 24px;
+    height: 24px;
+  }
+  .shell .stream .readerBar {
+    gap: 2px;
+  }
+  .shell .stream .insights details summary {
+    font-size: 12px;
+  }
+  .shell .stream .post .postLinks {
+    gap: 6px 14px;
+  }
+}
+@container reader (max-width:330px) {
+  .shell .stream .platformFilter > span:first-child,
+  .shell .stream .readerBar .addChannels {
+    display: none;
+  }
+}
+.shell .stream .personalTitle {
+  display: flex;
+  align-items: center;
+  position: relative;
+  gap: 5px;
+}
+.shell .personalTitle > :is(svg, select) {
+  display: none;
+}
+.shell .entryArt .riderLane {
+  position: absolute;
+  inset: 15% 100% auto auto;
+  width: min(24vw, calc((100vw - 596px) / 2), 375px);
+}
+@media (max-width: 940px) {
+  .shell .entryArt .riderLane {
+    width: 106px;
+    inset: -78px auto auto 12px;
+    aspect-ratio: 300 / 224;
+  }
+  .shell.entryFlow .entryNav {
+    padding-bottom: 56px;
+  }
+}
+@media (max-width: 740px) {
+  .shell .stream .personalTitle svg {
+    display: block;
+    width: 19px;
+    height: 19px;
+  }
+  .shell .stream .personalTitle select {
+    display: block;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .shell .stream .personalTitle:focus-within {
+    outline: 2px solid currentColor;
+    outline-offset: 4px;
+    border-radius: 6px;
+  }
+  .shell .stream .row button.mobileTune {
+    border-radius: 32px;
+    background: var(--active);
+    color: var(--selected);
+    border: none;
+    padding-inline: 13px;
+  }
+  .shell .entryArt .riderLane .riderRun {
+    width: 74%;
+    left: 4%;
+    bottom: 0;
+    animation-name: roll;
+  }
+  .shell .stream .insights {
+    padding-bottom: 2px;
+  }
+  .shell .stream .post .postLinks {
+    display: flex;
+    justify-content: flex-start;
+  }
+  .shell .stream .post .postLinks .permalinks {
+    gap: 12px;
+  }
+}
+
+/* Keep both the exit and the save action available while editing long lists. */
+.shell dialog.editPrefs[open] {
+  display: flex;
+  flex-direction: column;
+  max-height: min(92dvh, calc(100dvh - 18px));
+  overflow: hidden;
+}
+.shell .editPrefs > :is(.row, .mixModes, button.primary) {
+  flex: none;
+}
+.shell .editPrefs .preferenceFields {
+  overflow-y: auto;
+  min-height: 0;
+  overscroll-behavior: contain;
+  padding: 5px;
+  margin: -5px;
+  scroll-padding-block: 6px;
+}
+.shell .editPrefs .preferenceFields > p:first-child {
+  margin-top: 0;
+}
+.shell .editPrefs .preferenceFields > small {
+  display: block;
+  margin-bottom: 0;
+}
+.shell .editPrefs .row h2 {
+  white-space: nowrap;
+}
+.shell .editPrefs .mixDeck {
+  min-width: 0;
+}
+.shell .editPrefs input {
+  font-size: 16px;
+}
+@media (max-width: 370px), (max-height: 640px) {
+  .shell dialog.editPrefs {
+    padding: 14px 16px;
+  }
+  .shell .editPrefs .mixDeck {
+    display: none;
+  }
+  .shell .editPrefs .mixModes {
+    margin: 9px 0 13px;
+  }
+  .shell .editPrefs label,
+  .shell .editPrefs button.primary {
+    margin-top: 10px;
+  }
+  .shell .editPrefs h2 {
+    font-size: 26px;
+  }
+}
+@media (max-height: 380px) {
+  .shell dialog.editPrefs[open] {
+    display: block;
+    overflow: auto;
+  }
+}
+.shell .editPrefs .preferenceIssue {
+  margin: 10px 0 0;
+  flex: none;
+  font-weight: 600;
+}
+
+.shell .sourcePicker {
+  gap: 14px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.shell .sourcePicker .sourceSummary {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  flex-wrap: wrap;
+}
+.shell .sourcePicker :is(.sourceSummary button, button.sourceExpand) {
+  background: none;
+  color: inherit;
+  padding: 4px 0;
+  width: fit-content;
+  min-height: 36px;
+  border: 0;
+  border-radius: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.shell .sourcePicker button.sourceExpand[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.shell .sourcePicker .sourceFind {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--paper);
+  padding-inline: 10px;
+  border: 1px solid var(--surface-rule);
+  border-radius: 12px;
+}
+.shell .sourcePicker .sourceFind svg {
+  width: 18px;
+  flex-shrink: 0;
+}
+.shell .sourcePicker .sourceFind input[type="search"] {
+  min-width: 0;
+  width: 100%;
+  padding: 10px 0;
+  font:
+    500 16px/1.3 Geist,
+    sans-serif;
+  background: none;
+  border: 0;
+  color: inherit;
+  margin: 0;
+}
+.shell .feedForm .sourcePicker p {
+  font:
+    460 14px/1.35 Geist,
+    sans-serif;
+  margin: 4px 0;
+  color: var(--muted);
+}
+.shell .sourcePicker [role="group"] button {
+  max-width: 100%;
+  min-height: 42px;
+}
+.shell .sourcePicker [role="group"] button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--accent) 40%, var(--paper));
+  color: var(--ink);
+}

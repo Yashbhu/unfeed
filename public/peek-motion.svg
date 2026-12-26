@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 210">
+  
+  <g fill="#fcefae">
+    <ellipse cx="162" cy="84" rx="21.5" ry="10" transform="rotate(-12 162 84)"/>
+    <ellipse cx="269" cy="64.5" rx="19.5" ry="9" transform="rotate(-12 269 64.5)"/>
+  </g>
+  
+  <defs>
+    <g id="grip" fill="#fcefae" stroke="#110f10" stroke-width="2.6" stroke-linejoin="round">
+      <path d="M281 23Q282 29 274 29L265 27Q258 25 261 19L277 15Z"/>
+      <path d="M281 14Q282 21 275 21L261 18Q254 16 258 10L277 6Z"/>
+      <path d="M281 5Q281 0 274 1L259 5Q251 8 256 14Q258 16 265 14L277 11Q281 10 281 5Z"/>
+    </g>
+  </defs>
+  <use href="#grip" transform="translate(0 176)"/>
+  <use href="#grip" transform="translate(0 33) scale(1 -1)"/>
+</svg>

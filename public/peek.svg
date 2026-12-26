@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 210" fill="#110f10">
+<title>Peek's curious cat</title>
+<path d="M280 19Q265 15 248 20L221 3Q217 1 216 7L210 27Q189 33 173 45L130 26Q125 24 126 31L133 81C108 123 129 153 178 166Q199 183 238 189L280 192Z"/>
+<g fill="none" stroke="#110f10" stroke-width="3" stroke-linecap="round">
+<path d="M142 112L116 109M143 121L115 128M254 94L279 85M255 102L279 104"/>
+</g>
+<g transform="rotate(-11 216 107)" fill="#fcefae">
+<path d="M209 102Q216 99 223 102L216 109Z"/>
+<path d="M195 114Q207 124 216 108Q224 123 237 114" fill="none" stroke="#fcefae" stroke-width="3.5" stroke-linecap="round"/>
+</g>
+<path d="M164 160Q213 180 280 150" fill="none" stroke="#c28fff" stroke-width="7"/>
+<path d="M212 163L217 173L228 174L220 182L222 193L212 188L202 193L204 182L196 174L207 173Z" fill="#ffdf57" stroke="#110f10" stroke-width="3"/>
+</svg>

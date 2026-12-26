@@ -1,0 +1,1486 @@
+{
+  "twitter/tweets": {
+    "group": "twitter",
+    "slug": "tweets",
+    "price_per_record": 0.0004,
+    "billing_model": "per_record",
+    "parameters": {
+      "maxResults": {
+        "type": "integer",
+        "required": false,
+        "primary": true,
+        "limit": "results"
+      },
+      "query": {
+        "type": "string",
+        "required": false
+      }
+    },
+    "input_modes": [
+      {
+        "id": "inputs",
+        "fields": [
+          "inputs"
+        ],
+        "optional": [
+          "maxResults",
+          "dateFrom",
+          "dateTo"
+        ]
+      },
+      {
+        "id": "search",
+        "fields": [
+          "query"
+        ],
+        "optional": [
+          "maxResults",
+          "dateFrom",
+          "dateTo"
+        ],
+        "flat": true,
+        "price_per_page": 0.003
+      }
+    ],
+    "output_schema": [
+      {
+        "apiField": "tweetUrl"
+      },
+      {
+        "apiField": "tweetId"
+      },
+      {
+        "apiField": "tweetText"
+      },
+      {
+        "apiField": "postedDate"
+      },
+      {
+        "apiField": "author"
+      }
+    ]
+  },
+  "reddit/posts": {
+    "group": "reddit",
+    "slug": "posts",
+    "price_per_record": 0.005,
+    "billing_model": "per_record",
+    "parameters": {
+      "keyword": {
+        "type": "string",
+        "required": false,
+        "primary": true
+      },
+      "maxResults": {
+        "type": "integer",
+        "required": false,
+        "primary": true,
+        "limit": "results"
+      },
+      "sortBy": {
+        "type": "string",
+        "required": false
+      },
+      "timeRange": {
+        "type": "string",
+        "required": false
+      }
+    },
+    "input_modes": [
+      {
+        "id": "default",
+        "fields": [],
+        "optional": [
+          "urls",
+          "keyword",
+          "maxResults",
+          "sortBy",
+          "timeRange"
+        ],
+        "flat": true,
+        "price_per_page": 0.0005
+      }
+    ],
+    "output_schema": [
+      {
+        "apiField": "redditUrl"
+      },
+      {
+        "apiField": "redditId"
+      },
+      {
+        "apiField": "title"
+      },
+      {
+        "apiField": "subreddit"
+      },
+      {
+        "apiField": "author"
+      },
+      {
+        "apiField": "over18"
+      },
+      {
+        "apiField": "posted"
+      }
+    ]
+  },
+  "youtube/videos": {
+    "group": "youtube",
+    "slug": "videos",
+    "price_per_record": 0.0005,
+    "billing_model": "per_record",
+    "parameters": {
+      "query": {
+        "type": "string",
+        "required": false,
+        "primary": true
+      },
+      "maxResults": {
+        "type": "integer",
+        "required": false,
+        "limit": "results"
+      },
+      "onlyVideosNewerThan": {
+        "type": "date",
+        "required": false
+      }
+    },
+    "input_modes": [
+      {
+        "id": "search",
+        "fields": [
+          "query"
+        ],
+        "optional": [
+          "maxResults",
+          "onlyVideosNewerThan"
+        ]
+      },
+      {
+        "id": "channel",
+        "fields": [
+          "channelUrl"
+        ],
+        "optional": [
+          "contentType",
+          "maxResults",
+          "onlyVideosNewerThan"
+        ]
+      },
+      {
+        "id": "urls",
+        "fields": [
+          "urls"
+        ],
+        "optional": []
+      }
+    ],
+    "output_schema": [
+      {
+        "apiField": "title"
+      },
+      {
+        "apiField": "videoUrl"
+      },
+      {
+        "apiField": "published"
+      },
+      {
+        "apiField": "channel"
+      },
+      {
+        "apiField": "channelId"
+      }
+    ]
+  },
+  "instagram/posts": {
+    "group": "instagram",
+    "slug": "posts",
+    "price_per_record": 0.002,
+    "billing_model": "per_record",
+    "parameters": {
+      "hashtags": {
+        "type": "string",
+        "required": false,
+        "primary": true
+      },
+      "maxResults": {
+        "type": "integer",
+        "required": false,
+        "limit": "results"
+      }
+    },
+    "input_modes": [
+      {
+        "id": "handle",
+        "fields": [
+          "handles"
+        ],
+        "optional": [
+          "tab",
+          "maxResults",
+          "onlyPostsNewerThan"
+        ],
+        "flat": true,
+        "price_per_page": 0.003
+      },
+      {
+        "id": "post-urls",
+        "fields": [
+          "postUrls"
+        ],
+        "flat": true,
+        "price_per_page": 0.003
+      },
+      {
+        "id": "hashtag",
+        "fields": [
+          "hashtags"
+        ],
+        "optional": [
+          "maxResults",
+          "onlyPostsNewerThan"
+        ],
+        "flat": true,
+        "price_per_page": 0.003
+      },
+      {
+        "id": "keyword",
+        "fields": [
+          "query"
+        ],
+        "optional": [
+          "maxPages"
+        ],
+        "flat": true,
+        "price_per_page": 0.003
+      }
+    ],
+    "output_schema": [
+      {
+        "apiField": "postUrl"
+      },
+      {
+        "apiField": "caption"
+      },
+      {
+        "apiField": "posted"
+      },
+      {
+        "apiField": "authorUsername"
+      },
+      {
+        "apiField": "authorProfileUrl"
+      }
+    ]
+  },
+  "tiktok/posts": {
+    "group": "tiktok",
+    "slug": "posts",
+    "price_per_record": 0.002,
+    "billing_model": "per_record",
+    "parameters": {
+      "searchQueries": {
+        "type": "string",
+        "required": false,
+        "primary": true
+      },
+      "resultsPerPage": {
+        "type": "integer",
+        "required": false,
+        "limit": "results",
+        "min": 1
+      }
+    },
+    "input_modes": [
+      {
+        "id": "profile",
+        "fields": [
+          "profiles"
+        ],
+        "optional": [
+          "resultsPerPage"
+        ]
+      },
+      {
+        "id": "hashtag",
+        "fields": [
+          "hashtags"
+        ],
+        "optional": [
+          "resultsPerPage"
+        ]
+      },
+      {
+        "id": "keyword",
+        "fields": [
+          "searchQueries"
+        ],
+        "optional": [
+          "resultsPerPage"
+        ]
+      },
+      {
+        "id": "video_url",
+        "fields": [
+          "postURLs"
+        ],
+        "optional": []
+      },
+      {
+        "id": "by_sound",
+        "fields": [
+          "musics"
+        ],
+        "optional": [
+          "resultsPerPage"
+        ]
+      }
+    ],
+    "output_schema": [
+      {
+        "apiField": "postUrl"
+      },
+      {
+        "apiField": "author"
+      },
+      {
+        "apiField": "caption"
+      },
+      {
+        "apiField": "postedDate"
+      }
+    ]
+  },
+  "linkedin/posts": {
+    "group": "linkedin",
+    "slug": "posts",
+    "price_per_record": 0.002,
+    "billing_model": "per_record",
+    "parameters": {
+      "queries": {
+        "type": "string",
+        "required": false,
+        "primary": true
+      },
+      "maxResults": {
+        "type": "integer",
+        "required": false,
+        "primary": true,
+        "limit": "results"
+      },
+      "sortBy": {
+        "type": "string",
+        "required": false
+      }
+    },
+    "input_modes": [
+      {
+        "id": "urls",
+        "fields": [
+          "urls"
+        ],
+        "optional": [
+          "includeQuotePosts",
+          "includeReposts"
+        ],
+        "flat": true,
+        "price_per_page": 0.001
+      },
+      {
+        "id": "search",
+        "fields": [
+          "queries"
+        ],
+        "optional": [
+          "sortBy",
+          "authors",
+          "mentioning",
+          "authorIndustry",
+          "contentType"
+        ],
+        "flat": true,
+        "price_per_page": 0.001
+      }
+    ],
+    "output_schema": [
+      {
+        "apiField": "postUrl"
+      },
+      {
+        "apiField": "postId"
+      },
+      {
+        "apiField": "postText"
+      },
+      {
+        "apiField": "authorName"
+      },
+      {
+        "apiField": "authorUrl"
+      },
+      {
+        "apiField": "postedDate"
+      }
+    ]
+  },
+  "threads/posts": {
+    "group": "threads",
+    "slug": "posts",
+    "price_per_record": 0.0025,
+    "billing_model": "per_record",
+    "parameters": {
+      "queries": {
+        "type": "array",
+        "required": false,
+        "items": {
+          "type": "string"
+        }
+      },
+      "maxResults": {
+        "type": "integer",
+        "required": false,
+        "limit": "results"
+      }
+    },
+    "input_modes": [
+      {
+        "id": "handle",
+        "fields": [
+          "handles"
+        ],
+        "optional": [
+          "postedAfter",
+          "postedBefore",
+          "maxResults"
+        ]
+      },
+      {
+        "id": "search",
+        "fields": [
+          "queries"
+        ],
+        "optional": [
+          "postedAfter",
+          "postedBefore",
+          "maxResults"
+        ]
+      }
+    ],
+    "output_schema": [
+      {
+        "apiField": "postUrl"
+      },
+      {
+        "apiField": "text"
+      },
+      {
+        "apiField": "posted"
+      },
+      {
+        "apiField": "authorUsername"
+      }
+    ]
+  },
+  "medium/posts": {
+    "group": "medium",
+    "slug": "posts",
+    "price_per_record": 0.002,
+    "billing_model": "per_record",
+    "parameters": {
+      "queries": {
+        "type": "array",
+        "required": false,
+        "items": {
+          "type": "string"
+        }
+      },
+      "maxResults": {
+        "type": "integer",
+        "required": false,
+        "limit": "results"
+      }
+    },
+    "input_modes": [
+      {
+        "id": "search",
+        "fields": [
+          "queries"
+        ],
+        "optional": [
+          "language",
+          "minClaps",
+          "publishedAfter",
+          "publishedBefore",
+          "maxResults"
+        ]
+      },
+      {
+        "id": "tag",
+        "fields": [
+          "tags"
+        ],
+        "optional": [
+          "tagSort",
+          "language",
+          "minClaps",
+          "publishedAfter",
+          "publishedBefore",
+          "maxResults"
+        ]
+      }
+    ],
+    "output_schema": [
+      {
+        "apiField": "postId"
+      },
+      {
+        "apiField": "postUrl"
+      },
+      {
+        "apiField": "title"
+      },
+      {
+        "apiField": "authorName"
+      },
+      {
+        "apiField": "authorHandle"
+      },
+      {
+        "apiField": "postedDate"
+      },
+      {
+        "apiField": "memberOnly"
+      }
+    ]
+  },
+  "hackernews/stories": {
+    "group": "hackernews",
+    "slug": "stories",
+    "price_per_record": 0.01,
+    "billing_model": "per_record",
+    "parameters": {
+      "query": {
+        "type": "string",
+        "required": false,
+        "primary": true
+      },
+      "sortBy": {
+        "type": "string",
+        "required": false
+      },
+      "maxResults": {
+        "type": "integer",
+        "required": false,
+        "limit": "results",
+        "max": 500
+      }
+    },
+    "input_modes": null,
+    "output_schema": [
+      {
+        "apiField": "hnId"
+      },
+      {
+        "apiField": "hnUrl"
+      },
+      {
+        "apiField": "title"
+      },
+      {
+        "apiField": "author"
+      },
+      {
+        "apiField": "posted"
+      }
+    ]
+  },
+  "telegram/search": {
+    "group": "telegram",
+    "slug": "search",
+    "price_per_record": 0.0065,
+    "billing_model": "per_record",
+    "parameters": {
+      "queries": {
+        "type": "array",
+        "required": true,
+        "primary": true,
+        "items": {
+          "type": "string"
+        }
+      },
+      "maxResults": {
+        "type": "integer",
+        "required": false,
+        "limit": "results"
+      }
+    },
+    "input_modes": null,
+    "output_schema": [
+      {
+        "apiField": "postUrl"
+      },
+      {
+        "apiField": "postId"
+      },
+      {
+        "apiField": "channelHandle"
+      },
+      {
+        "apiField": "postedAt"
+      },
+      {
+        "apiField": "text"
+      }
+    ]
+  },
+  "web/search": {
+    "group": "web",
+    "slug": "search",
+    "price_per_record": 0.001,
+    "billing_model": "per_record",
+    "parameters": {
+      "query": {
+        "type": "array",
+        "required": true,
+        "primary": true,
+        "items": {
+          "type": "string"
+        }
+      },
+      "maxResults": {
+        "type": "integer",
+        "required": false,
+        "limit": "results",
+        "min": 0,
+        "max": 20
+      },
+      "includeDomains": {
+        "type": "array",
+        "required": false,
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "input_modes": null,
+    "output_schema": [
+      {
+        "apiField": "title"
+      },
+      {
+        "apiField": "url"
+      },
+      {
+        "apiField": "domain"
+      },
+      {
+        "apiField": "publishedDate"
+      }
+    ]
+  },
+  "facebook/posts-search": {
+    "group": "facebook",
+    "slug": "posts-search",
+    "price_per_record": 0.005,
+    "billing_model": "per_record",
+    "parameters": {
+      "queries": {
+        "type": "array",
+        "required": true,
+        "primary": true,
+        "items": {
+          "type": "string"
+        }
+      },
+      "maxResults": {
+        "type": "integer",
+        "required": false,
+        "limit": "results",
+        "max": 1000
+      },
+      "sortBy": {
+        "type": "string",
+        "required": false
+      }
+    },
+    "input_modes": null,
+    "output_schema": [
+      {
+        "apiField": "postId"
+      },
+      {
+        "apiField": "postUrl"
+      },
+      {
+        "apiField": "postedAt"
+      },
+      {
+        "apiField": "text"
+      },
+      {
+        "apiField": "author"
+      }
+    ]
+  },
+  "pinterest/posts": {
+    "group": "pinterest",
+    "slug": "posts",
+    "price_per_record": 0.0035,
+    "billing_model": "per_record",
+    "parameters": {
+      "query": {
+        "type": "string",
+        "required": false
+      },
+      "maxResults": {
+        "type": "integer",
+        "required": false,
+        "limit": "results"
+      }
+    },
+    "input_modes": [
+      {
+        "id": "search",
+        "fields": [
+          "query"
+        ],
+        "optional": [
+          "maxResults"
+        ]
+      },
+      {
+        "id": "urls",
+        "fields": [
+          "urls"
+        ],
+        "optional": [
+          "maxResults"
+        ]
+      }
+    ],
+    "output_schema": [
+      {
+        "apiField": "pinUrl"
+      },
+      {
+        "apiField": "pinId"
+      },
+      {
+        "apiField": "title"
+      },
+      {
+        "apiField": "description"
+      },
+      {
+        "apiField": "altText"
+      },
+      {
+        "apiField": "created"
+      },
+      {
+        "apiField": "pinner"
+      }
+    ]
+  },
+  "lemon8/posts": {
+    "group": "lemon8",
+    "slug": "posts",
+    "price_per_record": 0.0045,
+    "billing_model": "per_record",
+    "parameters": {
+      "queries": {
+        "type": "array",
+        "required": false,
+        "items": {
+          "type": "string"
+        }
+      },
+      "maxResults": {
+        "type": "integer",
+        "required": false,
+        "limit": "results"
+      }
+    },
+    "input_modes": [
+      {
+        "id": "search",
+        "fields": [
+          "queries"
+        ],
+        "optional": [
+          "country",
+          "maxResults"
+        ]
+      },
+      {
+        "id": "hashtag",
+        "fields": [
+          "hashtags"
+        ],
+        "optional": [
+          "country",
+          "maxResults"
+        ]
+      }
+    ],
+    "output_schema": [
+      {
+        "apiField": "postUrl"
+      },
+      {
+        "apiField": "postId"
+      },
+      {
+        "apiField": "title"
+      },
+      {
+        "apiField": "caption"
+      },
+      {
+        "apiField": "posted"
+      },
+      {
+        "apiField": "authorUsername"
+      }
+    ]
+  },
+  "rumble/videos": {
+    "group": "rumble",
+    "slug": "videos",
+    "price_per_record": 0.003,
+    "billing_model": "per_record",
+    "parameters": {
+      "queries": {
+        "type": "array",
+        "required": false,
+        "items": {
+          "type": "string"
+        }
+      },
+      "maxResults": {
+        "type": "integer",
+        "required": false,
+        "limit": "results"
+      },
+      "sortBy": {
+        "type": "string",
+        "required": false
+      }
+    },
+    "input_modes": [
+      {
+        "id": "search",
+        "fields": [
+          "queries"
+        ],
+        "optional": [
+          "maxResults",
+          "sortBy",
+          "uploadDate",
+          "duration"
+        ]
+      },
+      {
+        "id": "channelUrl",
+        "fields": [
+          "channelUrls"
+        ],
+        "optional": [
+          "maxResults",
+          "sortBy",
+          "uploadDate",
+          "duration"
+        ]
+      }
+    ],
+    "output_schema": [
+      {
+        "apiField": "videoId"
+      },
+      {
+        "apiField": "title"
+      },
+      {
+        "apiField": "videoUrl"
+      },
+      {
+        "apiField": "published"
+      },
+      {
+        "apiField": "channel"
+      },
+      {
+        "apiField": "channelId"
+      }
+    ]
+  },
+  "naver/blogs": {
+    "group": "naver",
+    "slug": "blogs",
+    "price_per_record": 0.003,
+    "billing_model": "per_record",
+    "parameters": {
+      "queries": {
+        "type": "array",
+        "required": true,
+        "primary": true,
+        "items": {
+          "type": "string"
+        }
+      },
+      "maxResults": {
+        "type": "integer",
+        "required": false,
+        "limit": "results"
+      }
+    },
+    "input_modes": null,
+    "output_schema": [
+      {
+        "apiField": "postUrl"
+      },
+      {
+        "apiField": "postId"
+      },
+      {
+        "apiField": "blogId"
+      },
+      {
+        "apiField": "title"
+      },
+      {
+        "apiField": "authorName"
+      },
+      {
+        "apiField": "posted"
+      }
+    ]
+  },
+  "github/repositories": {
+    "group": "github",
+    "slug": "repositories",
+    "price_per_record": 0.0015,
+    "billing_model": "per_record",
+    "parameters": {
+      "query": {
+        "type": "string",
+        "required": true,
+        "primary": true
+      },
+      "maxResults": {
+        "type": "integer",
+        "required": false,
+        "limit": "results",
+        "max": 1000
+      }
+    },
+    "input_modes": null,
+    "output_schema": [
+      {
+        "apiField": "repoId"
+      },
+      {
+        "apiField": "fullName"
+      },
+      {
+        "apiField": "url"
+      },
+      {
+        "apiField": "owner"
+      },
+      {
+        "apiField": "createdAt"
+      }
+    ]
+  },
+  "google/news": {
+    "group": "google",
+    "slug": "news",
+    "price_per_record": 0.002,
+    "billing_model": "per_record",
+    "parameters": {
+      "query": {
+        "type": "string",
+        "required": true,
+        "primary": true
+      },
+      "maxResults": {
+        "type": "integer",
+        "required": false,
+        "primary": true,
+        "limit": "results"
+      }
+    },
+    "input_modes": null,
+    "output_schema": [
+      {
+        "apiField": "title"
+      },
+      {
+        "apiField": "source"
+      },
+      {
+        "apiField": "articleUrl"
+      },
+      {
+        "apiField": "publishedAt"
+      }
+    ]
+  },
+  "news/mentions": {
+    "group": "news",
+    "slug": "mentions",
+    "price_per_record": 0.0045,
+    "billing_model": "per_record",
+    "parameters": {
+      "query": {
+        "type": "array",
+        "required": true,
+        "primary": true,
+        "items": {
+          "type": "string"
+        }
+      },
+      "maxResults": {
+        "type": "integer",
+        "required": false,
+        "limit": "results",
+        "max": 100
+      }
+    },
+    "input_modes": null,
+    "output_schema": [
+      {
+        "apiField": "title"
+      },
+      {
+        "apiField": "url"
+      },
+      {
+        "apiField": "publishedAt"
+      },
+      {
+        "apiField": "siteName"
+      }
+    ]
+  },
+  "crypto/news": {
+    "group": "crypto",
+    "slug": "news",
+    "price_per_record": 0.0045,
+    "billing_model": "per_record",
+    "parameters": {
+      "query": {
+        "type": "string",
+        "required": true,
+        "primary": true
+      },
+      "maxResults": {
+        "type": "integer",
+        "required": false,
+        "limit": "results",
+        "max": 100
+      }
+    },
+    "input_modes": [
+      {
+        "id": "search",
+        "fields": [
+          "query"
+        ],
+        "optional": [
+          "maxResults"
+        ]
+      }
+    ],
+    "output_schema": [
+      {
+        "apiField": "articleId"
+      },
+      {
+        "apiField": "title"
+      },
+      {
+        "apiField": "source"
+      },
+      {
+        "apiField": "url"
+      },
+      {
+        "apiField": "publishedAt"
+      }
+    ]
+  },
+  "bilibili/posts": {
+    "group": "bilibili",
+    "slug": "posts",
+    "price_per_record": 0.0105,
+    "billing_model": "per_record",
+    "parameters": {
+      "queries": {
+        "type": "array",
+        "required": false,
+        "items": {
+          "type": "string"
+        }
+      },
+      "sortBy": {
+        "type": "string",
+        "required": false
+      },
+      "maxResults": {
+        "type": "integer",
+        "required": false,
+        "limit": "results"
+      }
+    },
+    "input_modes": [
+      {
+        "id": "search",
+        "fields": [
+          "queries"
+        ],
+        "optional": [
+          "sortBy",
+          "maxResults"
+        ]
+      },
+      {
+        "id": "videos",
+        "fields": [
+          "urls"
+        ],
+        "optional": [
+          "maxResults"
+        ]
+      }
+    ],
+    "output_schema": [
+      {
+        "apiField": "videoUrl"
+      },
+      {
+        "apiField": "bvid"
+      },
+      {
+        "apiField": "title"
+      },
+      {
+        "apiField": "channel"
+      },
+      {
+        "apiField": "channelId"
+      },
+      {
+        "apiField": "published"
+      },
+      {
+        "apiField": "isPaid"
+      }
+    ]
+  },
+  "douyin/search": {
+    "group": "douyin",
+    "slug": "search",
+    "price_per_record": 0.0065,
+    "billing_model": "per_record",
+    "parameters": {
+      "queries": {
+        "type": "array",
+        "required": true,
+        "primary": true,
+        "items": {
+          "type": "string"
+        }
+      },
+      "maxResults": {
+        "type": "integer",
+        "required": false,
+        "limit": "results"
+      }
+    },
+    "input_modes": null,
+    "output_schema": [
+      {
+        "apiField": "postUrl"
+      },
+      {
+        "apiField": "caption"
+      },
+      {
+        "apiField": "author"
+      },
+      {
+        "apiField": "postedDate"
+      },
+      {
+        "apiField": "isAd"
+      }
+    ]
+  },
+  "kuaishou/posts": {
+    "group": "kuaishou",
+    "slug": "posts",
+    "price_per_record": 0.01,
+    "billing_model": "per_record",
+    "parameters": {
+      "queries": {
+        "type": "array",
+        "required": true,
+        "primary": true,
+        "items": {
+          "type": "string"
+        }
+      },
+      "maxResults": {
+        "type": "integer",
+        "required": false,
+        "limit": "results"
+      }
+    },
+    "input_modes": null,
+    "output_schema": [
+      {
+        "apiField": "postUrl"
+      },
+      {
+        "apiField": "postId"
+      },
+      {
+        "apiField": "caption"
+      },
+      {
+        "apiField": "author"
+      },
+      {
+        "apiField": "postedDate"
+      }
+    ]
+  },
+  "pipixia/posts": {
+    "group": "pipixia",
+    "slug": "posts",
+    "price_per_record": 0.0065,
+    "billing_model": "per_record",
+    "parameters": {
+      "queries": {
+        "type": "array",
+        "required": true,
+        "primary": true,
+        "items": {
+          "type": "string"
+        }
+      },
+      "maxResults": {
+        "type": "integer",
+        "required": false,
+        "limit": "results"
+      }
+    },
+    "input_modes": null,
+    "output_schema": [
+      {
+        "apiField": "postUrl"
+      },
+      {
+        "apiField": "postId"
+      },
+      {
+        "apiField": "caption"
+      },
+      {
+        "apiField": "postedDate"
+      },
+      {
+        "apiField": "author"
+      }
+    ]
+  },
+  "weibo/posts": {
+    "group": "weibo",
+    "slug": "posts",
+    "price_per_record": 0.021,
+    "billing_model": "per_record",
+    "parameters": {
+      "query": {
+        "type": "array",
+        "required": false,
+        "items": {
+          "type": "string"
+        }
+      },
+      "maxResults": {
+        "type": "integer",
+        "required": false,
+        "limit": "results"
+      }
+    },
+    "input_modes": [
+      {
+        "id": "search",
+        "fields": [
+          "query"
+        ],
+        "optional": [
+          "postedAfter",
+          "postedBefore",
+          "maxResults"
+        ]
+      },
+      {
+        "id": "userId",
+        "fields": [
+          "userIds"
+        ],
+        "optional": [
+          "postedAfter",
+          "postedBefore",
+          "maxResults"
+        ]
+      }
+    ],
+    "output_schema": [
+      {
+        "apiField": "postUrl"
+      },
+      {
+        "apiField": "postId"
+      },
+      {
+        "apiField": "text"
+      },
+      {
+        "apiField": "posted"
+      },
+      {
+        "apiField": "authorId"
+      },
+      {
+        "apiField": "authorName"
+      }
+    ]
+  },
+  "wechat/articles": {
+    "group": "wechat",
+    "slug": "articles",
+    "price_per_record": 0.0045,
+    "billing_model": "per_record",
+    "parameters": {
+      "queries": {
+        "type": "array",
+        "required": false,
+        "primary": true,
+        "items": {
+          "type": "string"
+        }
+      },
+      "maxResults": {
+        "type": "integer",
+        "required": false,
+        "limit": "results"
+      }
+    },
+    "input_modes": null,
+    "output_schema": [
+      {
+        "apiField": "articleUrl"
+      },
+      {
+        "apiField": "title"
+      },
+      {
+        "apiField": "accountId"
+      },
+      {
+        "apiField": "publishedAt"
+      },
+      {
+        "apiField": "isPaid"
+      }
+    ]
+  },
+  "xigua/posts": {
+    "group": "xigua",
+    "slug": "posts",
+    "price_per_record": 0.002,
+    "billing_model": "per_record",
+    "parameters": {
+      "queries": {
+        "type": "array",
+        "required": true,
+        "primary": true,
+        "items": {
+          "type": "string"
+        }
+      },
+      "maxResults": {
+        "type": "integer",
+        "required": false,
+        "limit": "results",
+        "max": 1000
+      }
+    },
+    "input_modes": null,
+    "output_schema": [
+      {
+        "apiField": "postUrl"
+      },
+      {
+        "apiField": "title"
+      },
+      {
+        "apiField": "author"
+      },
+      {
+        "apiField": "postedDate"
+      }
+    ]
+  },
+  "youku/videos": {
+    "group": "youku",
+    "slug": "videos",
+    "price_per_record": 0.0125,
+    "billing_model": "per_record",
+    "parameters": {
+      "queries": {
+        "type": "array",
+        "required": true,
+        "primary": true,
+        "items": {
+          "type": "string"
+        }
+      },
+      "maxResults": {
+        "type": "integer",
+        "required": false,
+        "limit": "results"
+      }
+    },
+    "input_modes": null,
+    "output_schema": [
+      {
+        "apiField": "videoId"
+      },
+      {
+        "apiField": "title"
+      },
+      {
+        "apiField": "videoUrl"
+      },
+      {
+        "apiField": "published"
+      },
+      {
+        "apiField": "paid"
+      },
+      {
+        "apiField": "channel"
+      },
+      {
+        "apiField": "channelId"
+      }
+    ]
+  }
+}

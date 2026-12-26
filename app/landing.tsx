@@ -1,0 +1,435 @@
+import { useEffect, useMemo, useState } from "react";
+import { answers } from "../lib/public-pages";
+import { HowItWorks } from "./how";
+import { FeedMap } from "./feed-map";
+import { Computer, Star } from "./net-art";
+import { Cable, Mixer, MixPreview, TopicGlobe } from "./tour";
+import { Peeker } from "./peek";
+import { builder, draftKey, loadView, storeView } from "./memory";
+import {
+  addTopics,
+  initialMix,
+  mixRule,
+  mixSchema,
+  orbitTopics,
+  starterTopics,
+  type Mix,
+} from "../lib/tour";
+import type { Source } from "../lib/content";
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpRight,
+  Dice5,
+  Shuffle,
+  Check,
+  Plus,
+  ArrowRight,
+} from "lucide-react";
+import type { Theme, Algo, Config } from "../lib/model";
+import type { Entry } from "../lib/discovery";
+
+function Mark() {
+  return (
+    <>
+      unfeed.
+      <svg viewBox="0 0 34 34" aria-hidden>
+        <path d="M13 0h8l-1 12 10-7 4 7-11 5 11 5-4 7-10-7 1 12h-8l1-12-10 7-4-7 11-5-11-5 4-7 10 7Z" />
+      </svg>
+    </>
+  );
+}
+export function Landing({
+  navigate,
+  localLink,
+  day = 0,
+  theme,
+  join,
+  platforms,
+  signed,
+  studio,
+  feeds,
+  entries,
+  samples,
+  create,
+  library,
+  build,
+  userKey,
+}: {
+  navigate: (page: string, id?: string) => void;
+  localLink: React.MouseEventHandler;
+  day?: number;
+  theme: Theme;
+  join: () => void;
+  platforms: Source[];
+  signed: boolean;
+  studio: () => void;
+  feeds: Algo[];
+  entries: Entry[];
+  samples: boolean;
+  create: (text: string) => void;
+  library: () => void;
+  build: (rule: Config) => void;
+  userKey: string;
+}) {
+  const look = theme.mascot ? (theme.character ?? "Peek") : "Off";
+  const pool = useMemo(() => feeds.filter((a) => a.public), [feeds]);
+  const suggestions = useMemo(
+    () => orbitTopics(feeds, entries, day),
+    [feeds, entries, day],
+  );
+  const [mix, setMix] = useState(initialMix);
+  const [topic, typeTopic] = useState<string>();
+  const [error, showError] = useState("");
+  const [draft, recover] = useState<string>();
+  const [tip, explain] = useState<"freshness" | "quality" | "variety">();
+  const key = "tour." + userKey;
+  useEffect(() => {
+    recover(loadView(draftKey(userKey), builder)?.initial.name);
+    setMix(loadView(key, mixSchema) ?? initialMix);
+  }, [key]);
+  function update(value: Mix) {
+    setMix(value);
+    storeView(key, value);
+    if (value.topics !== mix.topics) {
+      typeTopic(undefined);
+      showError("");
+    }
+  }
+  const rule = useMemo(() => mixRule(mix, platforms), [mix, platforms]);
+  function commitInput() {
+    if (topic === undefined) return true;
+    const result = addTopics([], topic);
+    if (!result.topics) {
+      showError(result.error);
+      document.querySelector<HTMLInputElement>("#start input")?.focus();
+      return false;
+    }
+    update({ ...mix, topics: [...result.topics] });
+    return true;
+  }
+  const starters = useMemo(
+    () => (samples ? [] : starterTopics(suggestions, entries)),
+    [samples, suggestions, entries],
+  );
+  const [startAt, rotate] = useState(0);
+  const input = topic ?? mix.topics.join(", ");
+  const parts = input.split(/[,，]/);
+  const last = (parts.pop() || "").trim().toLowerCase();
+  const typed =
+    topic !== undefined &&
+    !!last &&
+    !starters.some((t) => t.toLowerCase() === last);
+  const close = typed
+    ? starters.filter(
+        (t) =>
+          t.toLowerCase().startsWith(last) &&
+          !parts.some((p) => p.trim().toLowerCase() === t.toLowerCase()),
+      )
+    : [];
+  const picks = close.length
+    ? close
+    : [...starters.slice(startAt), ...starters.slice(0, startAt)];
+  const selected = (term: string) =>
+    input
+      .split(/[,，]/)
+      .some((t) => t.trim().toLowerCase() === term.toLowerCase());
+  function toggleTerm(term: string) {
+    const parsed = addTopics([], close.length ? parts.join(", ") : input);
+    if (!parsed.topics) return showError(parsed.error);
+    const next = selected(term)
+      ? {
+          topics: parsed.topics.filter(
+            (t) => t.toLowerCase() !== term.toLowerCase(),
+          ),
+        }
+      : addTopics([...parsed.topics], term);
+    if (!next.topics) return showError(next.error);
+    update({ ...mix, topics: [...next.topics] });
+  }
+  const account = signed ? "My feed" : "Sign in";
+  function randomFeed() {
+    const chosen = pool[Math.floor(Math.random() * pool.length)];
+    if (chosen) navigate("Feed", chosen.id);
+  }
+  return (
+    <div className="front" onClick={localLink} id="top">
+      <a className="skipPage" href="#start">
+        Skip to feed builder
+      </a>
+      <div className="frontTop">
+        <nav aria-label="Main" className="frontNav frontWidth">
+          <a href="#top" className="frontMark">
+            <Mark />
+          </a>
+          <a className="deskBrowse" href="#how">
+            How it works
+          </a>
+          <a className="deskBrowse" href="#explore">
+            Explore
+          </a>
+          {!signed && (
+            <a href="/?view=Home" className="openReader">
+              Browse feed <ArrowUpRight />
+            </a>
+          )}
+          <button className="frontLogin" onClick={library}>
+            {account}
+          </button>
+        </nav>
+        <div className="frontWidth opening">
+          <div className="manifesto">
+            <h1>
+              You’re the
+              <br />
+              <span>
+                algorithm.
+                <svg
+                  aria-hidden
+                  viewBox="0 0 500 32"
+                  preserveAspectRatio="none"
+                >
+                  <path
+                    d="M7 24Q214 -4 464 9Q502 13 481 19C354 12 223 18 111 24"
+                    fill="#ff81ac"
+                    stroke="#17141a"
+                    strokeWidth="4"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </span>
+            </h1>
+            <p>
+              Build a custom social feed across platforms. Pick the topics and
+              decide what comes first.
+            </p>
+            <form
+              className="startMix"
+              id="start"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const result = addTopics(
+                  [],
+                  String(new FormData(e.currentTarget).get("topics") ?? ""),
+                );
+                if (!result.topics) {
+                  showError(result.error);
+                  return;
+                }
+                const value = { ...mix, topics: [...result.topics] };
+                update(value);
+                build(mixRule(value, platforms));
+              }}
+            >
+              <input
+                aria-label="Topics for your feed"
+                name="topics"
+                autoComplete="off"
+                maxLength={408}
+                placeholder="What are you into?"
+                aria-describedby={error ? "topicError" : undefined}
+                aria-invalid={!!error}
+                value={input}
+                onChange={(e) => {
+                  typeTopic(e.target.value);
+                  showError("");
+                }}
+              />
+              <button>
+                Build feed <ArrowRight />
+              </button>
+            </form>
+            {error && (
+              <p role="alert" id="topicError">
+                {error}
+              </p>
+            )}
+            {!!picks.length && (
+              <div
+                className="sampleKeys"
+                role="group"
+                aria-label="Topics in the library"
+              >
+                {picks.slice(0, 3).map((term) => (
+                  <button
+                    key={term}
+                    type="button"
+                    aria-pressed={selected(term)}
+                    onClick={() => toggleTerm(term)}
+                    title={term}
+                  >
+                    {selected(term) ? <Check /> : <Plus />}
+                    <span>{term}</span>
+                  </button>
+                ))}
+                {picks.length > 3 && !close.length && (
+                  <button
+                    className="nextKeys"
+                    aria-label="Show other topics"
+                    title="Show other topics"
+                    onClick={() => rotate((startAt + 3) % starters.length)}
+                  >
+                    <Shuffle />
+                  </button>
+                )}
+              </div>
+            )}
+            <div className="launchRow">
+              <a
+                className="lightLink"
+                href="#tune"
+                onClick={(e) => {
+                  if (!commitInput()) e.preventDefault();
+                }}
+              >
+                <ArrowDown /> Try the mixer
+              </a>
+              {pool.length > 0 && (
+                <button className="lightLink" onClick={randomFeed}>
+                  <Dice5 />
+                  Surprise me
+                </button>
+              )}
+            </div>
+            {draft && (
+              <button className="resumeMix" onClick={() => create("")}>
+                Resume draft <b>{draft}</b>
+                <ArrowRight />
+              </button>
+            )}
+          </div>
+          <Computer look={look} />
+        </div>
+      </div>
+      <Cable />
+      <HowItWorks useTopics={commitInput} />
+      <section className="frontWidth tourScene" id="tune">
+        <div className="consoleWrap">
+          <svg viewBox="0 0 600 520" className="ampStars" aria-hidden>
+            <Star x={38} y={123} s={1.1} />
+            <Star x={66} y={99} s={0.56} c="#161419" />
+            <Star x={556} y={398} s={1.05} c="#fb84b3" />
+          </svg>
+          <Mixer mix={mix} update={update} explain={explain} />
+        </div>
+        <div className="sceneCopy">
+          <h2>Set the mix.</h2>
+          <p className="tuneHint" id="knobHelp" aria-live="polite">
+            {tip === "freshness"
+              ? "Turn up Freshness to bring newer posts closer to the top, even if they have fewer likes."
+              : tip === "quality"
+                ? "Turn up Quality to push sales pitches and posts packed with links further down."
+                : tip === "variety"
+                  ? "Turn up Variety to spread out similar posts and make room for more creators and sources."
+                  : "Move a slider to see how it changes your feed. The preview shows you the first post that moves."}
+          </p>
+          <MixPreview rule={rule} enabled={!samples && entries.length > 0} />
+          <a href="#topics" className="makeMix">
+            {mix.topics.length ? "Edit topics" : "Pick topics"} <ArrowDown />
+          </a>
+        </div>
+      </section>
+      <div className="crossing">
+        <Cable reverse />
+        {look !== "Off" && look !== "Skate" && (
+          <div className="roadPal">
+            <Peeker look={look} />
+          </div>
+        )}
+      </div>
+      <TopicGlobe
+        mix={mix}
+        update={update}
+        pool={suggestions}
+        submit={(value) => build(mixRule(value, platforms))}
+      />
+      <FeedMap
+        day={day}
+        feeds={pool}
+        entries={entries}
+        samples={samples}
+        create={create}
+      />
+      <section
+        id="questions"
+        className="frontWidth quickAnswers"
+        aria-labelledby="questions-title"
+      >
+        <div>
+          <h2 id="questions-title">Good to know.</h2>
+          <a className="lightLink" href="/guides">
+            Read the guides <ArrowUpRight />
+          </a>
+        </div>
+        <div>
+          {answers.map(({ q, a, guide }, index) => (
+            <details key={q} open={index === 0}>
+              <summary>
+                {q}
+                <Plus aria-hidden="true" />
+              </summary>
+              <p>{a}</p>
+              {guide && (
+                <a className="lightLink" href={"/guides/" + guide}>
+                  Read the guide <ArrowUpRight />
+                </a>
+              )}
+            </details>
+          ))}
+        </div>
+      </section>
+      <footer className="frontEnd frontWidth">
+        <div className="footLinks">
+          <div className="footerCall">
+            <h2>Make it yours.</h2>
+            <button className="makeMix" onClick={() => build(rule)}>
+              Make a feed <ArrowUpRight />
+            </button>
+          </div>
+          <div>
+            <b>Discover</b>
+            <a className="deskBrowse" href="#how">
+              How it works
+            </a>
+            <a href="/?view=Explore">Feed marketplace</a>
+            <a href="/?view=Home">{signed ? "My feed" : "Browse as a guest"}</a>
+            {pool.length > 0 && (
+              <button onClick={randomFeed}>Surprise me</button>
+            )}
+          </div>
+          <div>
+            <b>Personalize</b>
+            <a href="#questions">FAQs</a>
+            <a href="/privacy">Privacy</a>
+            <button onClick={studio}>Studio</button>
+            {!signed && (
+              <>
+                <button onClick={library}>Sign in</button>
+                <button onClick={join}>Create account</button>
+              </>
+            )}
+          </div>
+          <a className="toTop" aria-label="Back to top" href="#top">
+            <ArrowUp />
+          </a>
+        </div>
+        <a href="#top" className="endMark" aria-label="Unfeed, back to top">
+          <svg viewBox="0 0 1120 260" aria-hidden>
+            <text
+              x="-9"
+              y="238"
+              textLength="966"
+              lengthAdjust="spacingAndGlyphs"
+            >
+              unfeed.
+            </text>
+            <path
+              transform="translate(947 15) rotate(12 78 79) scale(4.6)"
+              d="M13 0h8l-1 12 10-7 4 7-11 5 11 5-4 7-10-7 1 12h-8l1-12-10 7-4-7 11-5-11-5 4-7 10 7Z"
+            />
+          </svg>
+        </a>
+      </footer>
+    </div>
+  );
+}

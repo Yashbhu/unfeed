@@ -1,0 +1,549 @@
+.shell .bar button.friendButton {
+  position: relative;
+  display: inline-flex;
+  border: 0;
+  color: inherit;
+}
+.shell .bar button.friendButton:hover,
+.friendButton[aria-expanded="true"] {
+  background: #81765721;
+}
+.friendButton b,
+.fpTabs b {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  color: #18151b;
+  background: #ff90b8;
+  border: 1px solid #18151b;
+  border-radius: 20px;
+  font:
+    bold 11px/1 system-ui,
+    sans-serif;
+}
+.friendButton b {
+  position: absolute;
+  right: -4px;
+  top: -2px;
+}
+@media (max-width: 425px) {
+  .shell .bar:has(.signin) .riderLane {
+    display: none;
+  }
+}
+@media (max-width: 365px) {
+  .shell .bar .riderLane {
+    display: none;
+  }
+  .shell .bar {
+    gap: 3px;
+    padding-inline: 8px;
+  }
+}
+
+body:has(dialog.friendsPop[open]) {
+  overflow: hidden;
+}
+dialog.friendsPop {
+  --fp-ink: #19161d;
+  --fp-paper: #fffdf5;
+  --fp-line: #25202a24;
+  position: fixed;
+  inset: var(--friends-y, 68px) var(--friends-right, 18px) auto auto;
+  margin: 0;
+  padding: 0;
+  max-width: none;
+  width: min(402px, calc(100vw - 24px));
+  height: auto;
+  background: var(--fp-paper);
+  color: var(--fp-ink);
+  border: 1.5px solid var(--fp-ink);
+  border-radius: 23px;
+  box-shadow:
+    3px 4px 0 var(--fp-ink),
+    0 18px 56px #27171e22;
+  font-family: inherit;
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+dialog.friendsPop::backdrop {
+  background: rgb(29 22 31 / 22%);
+}
+.friendsPop :is(h2, h3, ul, li, p) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.friendsPop button,
+.friendsPop a {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  font: inherit;
+  font-weight: 700;
+  background: transparent;
+  color: inherit;
+  border: none;
+  min-height: 38px;
+  border-radius: 11px;
+  padding: 0 12px;
+  text-decoration: none;
+  letter-spacing: -0.015em;
+  cursor: pointer;
+}
+.friendsPop :is(a, button):focus-visible,
+.friendButton:focus-visible {
+  outline: 3px solid #6747cf;
+  outline-offset: 2px;
+}
+.friendsPop button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+.friendsPop button:hover:not(:disabled) {
+  background-color: #1d172415;
+}
+.friendsPop :is(button, a) svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.friendsPop .fpHead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 13px 16px 12px;
+  background: #ffef91;
+  border-bottom: 1px solid var(--fp-line);
+}
+.friendsPop .fpRow,
+.fpIdentity,
+.fpFeeds,
+.fpTabs,
+.fpFoot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.friendsPop .fpRow,
+.fpFeeds {
+  flex-wrap: wrap;
+}
+.friendsPop .fpHead h2 {
+  flex: 1;
+  font:
+    400 29px/1 Lilita,
+    sans-serif;
+  letter-spacing: -0.025em;
+}
+.friendsPop button.fpIcon {
+  width: 38px;
+  flex: none;
+  padding: 0;
+}
+.friendsPop button.fpIcon svg {
+  width: 20px;
+  height: 20px;
+}
+.friendsPop .fpTabs {
+  margin-top: 8px;
+  gap: 2px;
+}
+.friendsPop .fpTabs button {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  padding: 0 4px;
+  gap: 4px;
+}
+.friendsPop .fpTabs button[aria-pressed="true"],
+.friendsPop button.fpSolid {
+  background: var(--fp-ink);
+  color: var(--fp-paper);
+}
+.friendsPop button.fpSolid {
+  padding-inline: 16px;
+  min-height: 41px;
+}
+.friendsPop button.fpSolid:hover:not(:disabled) {
+  background: #443952;
+}
+.friendsPop button.fpLight {
+  border: 1px solid #29242a42;
+  min-height: 41px;
+}
+.friendsPop h3 {
+  font-size: 17px;
+  line-height: 1.22;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
+}
+.friendsPop p {
+  font-size: 14px;
+  line-height: 1.52;
+  color: #5a535a;
+}
+.friendsPop .fpEmpty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+  padding: 3px 3px 9px;
+}
+.friendsPop .fpEmpty h3 {
+  font:
+    400 25px/1.1 Lilita,
+    sans-serif;
+  letter-spacing: -0.02em;
+}
+.friendsPop .fpEmpty p {
+  max-width: 32ch;
+  margin: -3px auto 5px;
+}
+.friendsPop .fpEmpty .fpRow {
+  justify-content: center;
+}
+.friendsPop .friendsArt {
+  width: 144px;
+  height: 78px;
+}
+.friendsPop small {
+  display: block;
+  font-size: 12px;
+  color: #615963;
+}
+.friendsPop .fpNote:not(:empty) {
+  font-weight: 650;
+  background: #f4eaff;
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  overflow-wrap: anywhere;
+}
+.friendsPop .fpNote:only-child {
+  margin: 0;
+}
+.fpIdentity strong {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+.fpAvatar {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  background: #ffb3d0;
+  border-radius: 50%;
+  font:
+    400 22px Lilita,
+    sans-serif;
+  border: 1px solid;
+}
+.fpPerson:nth-child(3n + 2) .fpAvatar {
+  background: #ceeab2;
+}
+.fpPerson:nth-child(3n + 3) .fpAvatar {
+  background: #cbbdfb;
+}
+.friendsPop .fpFeeds a {
+  background: #fff1a8;
+  min-height: 33px;
+  text-align: left;
+  justify-content: flex-start;
+  padding: 6px 10px;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  font-size: 13px;
+  border-radius: 10px;
+}
+.friendsPop .fpFeeds a:hover {
+  background: #ffe567;
+}
+.friendsPop .fpFeeds a svg {
+  width: 15px;
+  height: 15px;
+}
+@media (max-width: 470px) {
+  dialog.friendsPop {
+    inset: var(--friends-y, 62px) 10px auto;
+    width: calc(100vw - 20px);
+    max-height: calc(100dvh - var(--friends-y, 62px) - 24px);
+    border-radius: 19px;
+  }
+  .friendsPop .fpHead {
+    padding: 10px;
+  }
+  .friendsPop .fpHead h2 {
+    padding-left: 5px;
+  }
+  .friendsPop .fpTabs button {
+    font-size: 12px;
+  }
+}
+@media (max-height: 520px) {
+  dialog.friendsPop {
+    inset-block-start: 10px;
+    max-height: calc(100dvh - 24px);
+  }
+  .friendsPop .fpHead {
+    position: static;
+  }
+  .friendsPop .friendsArt {
+    display: none;
+  }
+}
+dialog.friendsPop[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  max-height: min(660px, calc(100dvh - var(--friends-y, 68px) - 48px));
+}
+.friendsPop .fpHead,
+.friendsPop .fpNote,
+.friendsPop .fpFoot {
+  flex: none;
+}
+.friendsPop .fpBody {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  max-height: 438px;
+  padding: 14px 18px 16px;
+}
+.friendsPop .fpBody:empty {
+  display: none;
+}
+.friendsPop .fpNote:not(:empty) {
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  margin: 0;
+  border-radius: 0;
+  padding: 8px 16px;
+}
+.friendsPop .fpNote .fpLight {
+  min-height: 32px;
+}
+.friendsPop .fpKicker {
+  font-size: 13px;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  margin: 0 0 4px 0;
+  color: #59505c;
+}
+.friendsPop .fpBody :is(ol, ul) + h3.fpKicker {
+  margin: 14px 0 3px;
+  padding: 0;
+  border: 0;
+}
+.friendsPop :is(ol, ul) {
+  display: block;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.friendsPop .fpPerson {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 12px 0;
+  margin: 0;
+}
+.friendsPop .fpPerson + .fpPerson {
+  margin: 0;
+  padding: 12px 0;
+  border-top: 1px solid var(--fp-line);
+}
+.fpIdentity {
+  min-width: 0;
+  gap: 9px;
+}
+.friendsPop button.fpSummary {
+  display: flex;
+  justify-content: flex-start;
+  flex: 1;
+  min-width: 0;
+  min-height: 46px;
+  padding: 0 5px 0 0;
+  text-align: left;
+  gap: 12px;
+}
+.friendsPop button.fpSummary:hover:not(:disabled) {
+  background: transparent;
+}
+.friendsPop .fpSummary:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.friendsPop .fpAvatar b {
+  position: absolute;
+  right: -4px;
+  bottom: -3px;
+  background: var(--fp-ink);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  font: 750 10px/1 system-ui;
+  border: 1px solid var(--fp-paper);
+}
+.friendsPop .fpName {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+.friendsPop .fpName strong,
+.friendsPop .fpName small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.friendsPop .fpName small {
+  font-weight: 500;
+  letter-spacing: 0;
+  font-size: 13px;
+}
+.friendsPop .fpSummary svg {
+  width: 15px;
+  height: 15px;
+  opacity: 0.7;
+}
+.friendsPop .fpSummary[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.friendsPop .fpSummary[aria-expanded="true"] .fpName strong {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.friendsPop .fpIdentity .fpAdd {
+  font-size: 13px;
+  flex: none;
+  padding: 0 12px;
+  border-radius: 30px;
+  min-height: 36px;
+}
+.friendsPop .fpAdd svg {
+  width: 16px;
+  height: 16px;
+}
+.friendsPop .fpFeeds {
+  gap: 6px;
+}
+.friendsPop .fpFeeds strong {
+  width: 100%;
+  font-size: 13px;
+}
+.friendsPop .fpFeeds span {
+  background: #f0e8fe;
+  overflow-wrap: anywhere;
+  padding: 5px 9px;
+  font-size: 13px;
+  border-radius: 9px;
+}
+.friendsPop button.fpMore {
+  width: 100%;
+  font-weight: 700;
+  min-height: 42px;
+  color: #473e4e;
+  background: #f2eddf;
+}
+.friendsPop .fpFoot {
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-top: 1px solid var(--fp-line);
+}
+.friendsPop .fpFoot button {
+  display: flex;
+  flex: 1;
+  gap: 6px;
+  text-decoration: none;
+  min-height: 40px;
+  border-radius: 12px;
+  padding: 0 4px;
+  font-size: 13px;
+}
+.friendsPop .fpFoot button[aria-pressed="true"] {
+  background: #ffef91;
+}
+.friendsPop .fpFoot b {
+  min-width: 18px;
+  height: 18px;
+  background: #fca4ce;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  padding: 0 4px;
+  font-size: 11px;
+}
+.fpSharing {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+.fpSharing h3:not(:first-child) {
+  margin-top: 7px;
+}
+@media (max-width: 470px) {
+  dialog.friendsPop[open] {
+    max-height: calc(100dvh - var(--friends-y, 62px) - 18px);
+  }
+  .friendsPop .fpBody {
+    padding: 14px;
+  }
+  .friendsPop .fpIdentity .fpLight {
+    max-width: 100px;
+    font-size: 12px;
+    line-height: 1.25;
+  }
+}
+@media (max-width: 355px) {
+  .friendsPop .fpFoot button {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .friendsPop .fpIdentity .fpAdd {
+    padding-inline: 11px;
+  }
+  .friendsPop button.fpSummary {
+    gap: 9px;
+    padding: 0;
+  }
+  .friendsPop .fpAdd svg {
+    display: none;
+  }
+}
+@media (max-height: 520px) {
+  dialog.friendsPop[open] {
+    max-height: calc(100dvh - 22px);
+  }
+  .friendsPop .fpHead {
+    padding-block: 5px;
+  }
+  .friendsPop .fpTabs {
+    margin-top: 2px;
+  }
+  .friendsPop .fpFoot {
+    padding-block: 3px;
+  }
+}

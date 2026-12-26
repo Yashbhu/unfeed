@@ -1,0 +1,1350 @@
+.front {
+  --ink: #19161d;
+  --cream: #fffdf5;
+  letter-spacing: -0.02em;
+}
+.front .frontNav {
+  gap: clamp(22px, 2.65vw, 46px);
+  font-size: clamp(16px, 1.24vw, 20px);
+}
+.front .frontNav a.openReader {
+  margin-left: clamp(0px, 1vw, 24px);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 42px;
+}
+.front .frontNav .frontLogin {
+  background: var(--ink);
+  color: var(--cream);
+  min-height: 44px;
+  padding-inline: 1.35em;
+}
+.front .frontNav .frontLogin:hover {
+  background: var(--cream);
+  color: var(--ink);
+}
+.front .frontTop {
+  grid-template-rows: auto 1fr;
+}
+.front .opening h1 {
+  line-height: 0.94;
+  letter-spacing: -0.035em;
+}
+.front .manifesto > p {
+  margin: 1.35em 0 1.16em;
+  line-height: 1.36;
+  font-weight: 490;
+  max-width: 22em;
+  letter-spacing: -0.026em;
+}
+.front .manifesto > p[role="alert"] {
+  font-size: 16px;
+  font-weight: 650;
+  margin: 1em 0 0;
+}
+.front .startMix {
+  width: min(95%, 520px);
+  background: var(--cream);
+  box-shadow: 0 4px 0 var(--ink);
+}
+.front .startMix:focus-within {
+  box-shadow:
+    0 4px 0 var(--ink),
+    0 0 0 4px var(--pink);
+}
+.front .sampleKeys {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 21px;
+  width: min(95%, 520px);
+  min-width: 0;
+}
+.front .sampleKeys button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 36px;
+  padding: 5px 12px 5px 9px;
+  color: var(--ink);
+  background: var(--pink);
+  border: 1.5px solid;
+  border-radius: 24px;
+  font-size: clamp(14px, 1.05vw, 17px);
+  font-weight: 630;
+  letter-spacing: -0.023em;
+  box-shadow: 0 2px 0 var(--ink);
+  transition: transform 0.14s;
+}
+.front .sampleKeys button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.front .sampleKeys button svg.lucide {
+  height: 1em;
+  width: 1em;
+  flex-shrink: 0;
+  stroke-width: 2.5;
+}
+.front .sampleKeys button:nth-of-type(2) {
+  background: var(--lilac);
+}
+.front .sampleKeys button:nth-of-type(3) {
+  background: var(--blue);
+}
+.front .sampleKeys button.nextKeys {
+  background: none;
+  box-shadow: none;
+  flex-shrink: 0;
+  border: none;
+  padding: 0;
+  justify-content: center;
+  width: 36px;
+  font-size: 18px;
+}
+.front .sampleKeys button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--cream);
+  border-color: var(--ink);
+  box-shadow: none;
+  transform: translateY(2px);
+}
+.front .sampleKeys button:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+.front .launchRow {
+  gap: 1.6em;
+  margin: 1em 0 0 2px;
+  font-size: clamp(15px, 1.14vw, 18px);
+}
+.front .launchRow .lightLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+}
+.front .frontWidth :is(.directoryActions, .footLinks, .sceneCopy) {
+  letter-spacing: -0.015em;
+}
+@media (hover: hover) {
+  .front .sampleKeys button:hover {
+    transform: translateY(-2px) rotate(-2deg);
+  }
+}
+@media (max-width: 900px) {
+  .front .frontNav {
+    gap: 16px;
+    font-size: 15px;
+  }
+  .front .frontNav .frontLogin {
+    min-height: 40px;
+    padding: 0 16px;
+  }
+  .front .frontNav a.openReader {
+    margin-left: 0;
+    gap: 3px;
+  }
+  .front .sampleKeys {
+    margin-top: 18px;
+    width: 100%;
+    gap: 6px;
+  }
+  .front .sampleKeys button {
+    padding-inline: 7px 9px;
+  }
+}
+@media (max-width: 740px) {
+  .front .manifesto {
+    width: 100%;
+  }
+  .front .frontNav {
+    font-size: 14px;
+    gap: 13px;
+  }
+  .front .frontNav .frontLogin {
+    min-height: 38px;
+    padding-inline: 14px;
+    font-size: inherit;
+  }
+  .front .frontNav .frontMark {
+    font-size: clamp(28px, 8.2vw, 41px);
+  }
+  .front .opening h1 {
+    font-size: clamp(54px, 15.1vw, 84px);
+  }
+  .front .manifesto > p {
+    margin: 1em auto 1.18em;
+    max-width: 21em;
+    font-size: clamp(16px, 4.4vw, 20px);
+  }
+  .front .startMix {
+    width: min(100%, 460px);
+    margin-inline: auto;
+  }
+  .front .sampleKeys,
+  .front .launchRow {
+    justify-content: center;
+    margin-inline: auto;
+    max-width: 450px;
+  }
+  .front .sampleKeys button {
+    font-size: 13px;
+    min-height: 36px;
+    gap: 2px;
+  }
+  .front .sampleKeys button.nextKeys {
+    width: 32px;
+    font-size: 16px;
+  }
+  .front .launchRow {
+    margin-top: 10px;
+  }
+  .front .opening .computer {
+    margin-top: 8px;
+  }
+}
+@media (max-width: 374px) {
+  .front .frontNav {
+    gap: 9px;
+    font-size: 13px;
+  }
+  .front .frontNav .frontLogin {
+    padding-inline: 10px;
+  }
+  .front .sampleKeys button {
+    padding-inline: 5px;
+    font-size: 12px;
+  }
+  .front .sampleKeys button:nth-child(3)[aria-pressed="false"] {
+    display: none;
+  }
+  .front .sampleKeys:has(button:nth-child(3):last-child) button:nth-child(3) {
+    display: inline-flex;
+  }
+}
+
+/* The reader and the mixer share the user's ink, paper and accent. */
+@media (max-width: 374px) {
+  .front .frontNav a.openReader {
+    white-space: nowrap;
+    font-size: 13px;
+  }
+  .front .openReader svg {
+    display: none;
+  }
+  .front .frontMark {
+    font-size: 26px;
+  }
+}
+.shell .bar button,
+.shell .stream button,
+.shell .feedForm button {
+  transition:
+    background-color 0.14s,
+    color 0.14s,
+    box-shadow 0.14s;
+}
+.shell .bar button:focus-visible,
+.shell .stream button:focus-visible,
+.shell .feedForm button:focus-visible,
+.shell .market button:focus-visible,
+.shell .railPanel button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.shell[data-skin] .stream .readerBar {
+  gap: 6px;
+  padding: 12px 0 4px;
+  align-items: center;
+}
+.shell .stream .readerBar .channelKeys {
+  display: none;
+}
+.shell .stream .readerBar[data-simple="true"] .channelKeys {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  min-width: 0;
+}
+.shell .stream .readerBar[data-simple="true"] .platformFilter {
+  display: none;
+}
+.shell[data-skin] .stream .readerBar .channelKeys button {
+  height: 37px;
+  min-height: 37px;
+  min-width: 38px;
+  padding: 4px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font:
+    620 14px/1 Geist,
+    sans-serif;
+  border-radius: 30px;
+  background: transparent;
+  color: var(--ink);
+  letter-spacing: -0.015em;
+  box-shadow: none;
+  white-space: nowrap;
+}
+.shell[data-skin] .stream .readerBar .channelKeys button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+  padding-inline: 13px;
+}
+.shell[data-skin]
+  .stream
+  .readerBar
+  .channelKeys
+  button[aria-pressed="false"]:hover {
+  background: var(--mist);
+}
+.shell .readerBar .channelKeys .brand,
+.shell .savedSources .brand {
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  color: white;
+  font:
+    700 12px/1 Geist,
+    sans-serif;
+}
+.shell .channelKeys .brand svg,
+.shell .savedSources .brand svg {
+  width: 18px;
+  height: 18px;
+}
+.shell .channelKeys button[aria-pressed="true"] .brand {
+  box-shadow: 0 0 0 1px var(--paper);
+}
+.shell[data-skin] .stream .readerBar .sorter select.compactSort {
+  min-height: 36px;
+  padding: 0 3px;
+  font-weight: 570;
+  cursor: pointer;
+}
+.shell[data-skin] .stream .readerBar button.addChannels {
+  border: 1px solid var(--surface-rule);
+  width: 32px;
+  padding: 0;
+}
+@container reader (max-width:604px) {
+  .shell[data-skin] .stream .readerBar .channelKeys .channelLabel {
+    display: none;
+  }
+  .shell[data-skin] .stream .readerBar .channelKeys button[aria-pressed] {
+    padding: 5px;
+    min-width: 36px;
+  }
+  .shell[data-skin] .stream .readerBar .channelKeys .brand {
+    width: 25px;
+    height: 25px;
+  }
+  .shell[data-skin] .stream .readerBar .channelKeys {
+    gap: 1px;
+  }
+}
+@container reader (max-width:392px) {
+  .shell[data-skin] .stream .readerBar {
+    gap: 2px;
+  }
+  .shell[data-skin] .stream .readerBar button.addChannels {
+    display: none;
+  }
+  .shell[data-skin] .stream .readerBar .sorter button:first-child {
+    width: 32px;
+    min-width: 32px;
+  }
+}
+@container reader (max-width:277px) {
+  .shell .stream .readerBar[data-simple="true"] .channelKeys {
+    display: none;
+  }
+  .shell .stream .readerBar[data-simple="true"] .platformFilter {
+    display: flex;
+  }
+  .shell[data-skin] .stream .readerBar .sorter select.compactSort {
+    font-size: 13px;
+    width: 81px;
+  }
+}
+.shell[data-skin] .stream .feedInfo {
+  margin: 0;
+  padding-block: 0 6px;
+}
+.shell[data-skin] .stream .feedInfo > summary {
+  min-height: 32px;
+  font-size: 13px;
+  font-weight: 510;
+  gap: 6px;
+}
+.shell[data-skin] .stream .feedInfo:not([open]) > summary:hover {
+  text-decoration: underline;
+}
+.shell .stream .entries .post .by b,
+.shell .stream .post .by small {
+  letter-spacing: -0.015em;
+}
+.shell .stream .entries .post .by b {
+  font-weight: 670;
+}
+.shell .stream .entries .post .by time {
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  letter-spacing: 0;
+}
+.shell .stream .entries .post .by a.sourceDoor {
+  width: 30px;
+  height: 30px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--muted);
+}
+.shell .stream .entries .post .by a.sourceDoor:is(:hover, :focus-visible) {
+  background: var(--mist);
+  color: var(--ink);
+}
+.shell .stream .entries .post a .bodyCopy,
+.shell .stream .entries .post a p {
+  line-height: 1.52;
+  letter-spacing: -0.009em;
+  font-weight: 445;
+  overflow-wrap: anywhere;
+}
+.shell .stream .entries .post a h3.headline {
+  line-height: 1.23;
+  letter-spacing: -0.027em;
+  font-weight: 680;
+  overflow-wrap: anywhere;
+}
+.shell .stream .entries .post .postActions button {
+  min-height: 36px;
+  border-radius: 30px;
+}
+.shell .stream .entries .post .postActions button[aria-pressed="true"] {
+  color: var(--ink);
+  background: var(--wash);
+}
+.shell .stream .entries .post .postActions button[aria-pressed="true"] svg {
+  fill: currentColor;
+}
+.shell
+  .stream
+  .entries
+  .post
+  .postActions
+  button[aria-pressed="true"]
+  svg.lucide-heart {
+  fill: #ff85ac;
+  stroke: var(--ink);
+}
+.shell .stream .entries .post .postActions .morePost button {
+  border-radius: 9px;
+}
+.shell .stream .entries .post .postActions button:hover {
+  background: var(--mist);
+}
+.shell .stream .post button.expand {
+  font:
+    600 14px Geist,
+    sans-serif;
+  min-height: 32px;
+  text-underline-offset: 4px;
+}
+.shell .stream .post .thumb {
+  border-radius: 13px;
+}
+.shell .railPanel .orderDeck {
+  margin: 21px 0 0;
+}
+.shell .railPanel .orderDeck h3 {
+  font:
+    650 16px/1.25 Geist,
+    sans-serif;
+  margin: 0 0 10px;
+  letter-spacing: -0.025em;
+}
+.shell .railPanel .orderDeck > div {
+  display: flex;
+  gap: 3px;
+  background: var(--mist);
+  padding: 4px;
+  border-radius: 30px;
+  flex-wrap: wrap;
+}
+.shell .railPanel .orderDeck > div button {
+  margin: 0;
+  font:
+    610 13px/1.12 Geist,
+    sans-serif;
+  color: var(--ink);
+  padding: 8px 9px;
+  border-radius: 30px;
+  min-height: 35px;
+  background: none;
+  box-shadow: none;
+  border: none;
+  letter-spacing: -0.02em;
+}
+.shell .railPanel .orderDeck > div button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.shell .railPanel .orderDeck > div button[aria-pressed="false"]:hover {
+  background: var(--wash);
+}
+.shell .railPanel .orderDeck p {
+  font:
+    450 14px/1.45 Geist,
+    sans-serif;
+  letter-spacing: -0.01em;
+  color: inherit;
+  margin: 9px 2px 6px;
+}
+.shell .railPanel .weights {
+  gap: 12px;
+}
+.shell .railPanel .weights label {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  font:
+    560 14px/1.15 Geist,
+    sans-serif;
+}
+.shell .railPanel .weights label > span {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.shell .railPanel .weights b {
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}
+.shell .railPanel .weights meter {
+  height: 9px;
+}
+.shell .railPanel .savedGuide > svg {
+  height: 60px;
+  width: 60px;
+  fill: #ff91bc;
+  stroke-width: 1.5;
+  transform: rotate(-10deg);
+  margin: 12px 0;
+}
+.shell .savedSources {
+  display: grid;
+  gap: 5px;
+  margin-block: 20px;
+}
+.shell .savedSources button,
+.shell .stream button.pinFilter {
+  border: 1px solid var(--surface-rule);
+  display: flex;
+  padding: 9px;
+  gap: 10px;
+  border-radius: 12px;
+  font:
+    580 15px/1.3 Geist,
+    sans-serif;
+  color: inherit;
+  background: transparent;
+}
+.shell .savedSources button b {
+  margin-left: auto;
+}
+.shell .savedSources button[aria-pressed="true"],
+.shell .stream button.pinFilter {
+  background: var(--paper);
+}
+@media (min-width: 1080px) {
+  .shell[data-skin="Butter"] .bar nav button {
+    font-size: 16px;
+    padding-inline: 15px;
+    font-weight: 600;
+  }
+  .shell[data-skin="Butter"] .bar nav button.current {
+    transform: rotate(-2deg);
+    background: var(--ink);
+    color: var(--paper);
+    box-shadow: 0 3px 0 #ff8fb0;
+  }
+  .shell .railPanel .device {
+    max-height: 154px;
+    margin: 0 auto 12px;
+    display: block;
+  }
+  .shell .railPanel .device svg {
+    max-height: 154px;
+  }
+}
+@media (max-width: 740px) {
+  .shell .stream .entries .post .postActions button {
+    min-height: 40px;
+  }
+  .shell .stream .entries .post .by time {
+    font-size: 12px;
+  }
+  .shell .stream .entries .post .by {
+    gap: 7px;
+  }
+  .shell .stream .entries .post .by a.sourceDoor {
+    width: 26px;
+  }
+  .shell .stream .post .postActions button[aria-label] {
+    min-width: 36px;
+  }
+}
+.shell[data-skin] .market .marketList .matchReason {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 6px 0 12px;
+  line-height: 1.4;
+}
+.shell .matchReason b {
+  font-size: 15px;
+  font-weight: 620;
+}
+.shell .matchReason span,
+.shell .rowInfo .topicExcerpt {
+  font-size: 13px;
+  letter-spacing: -0.01em;
+  color: var(--muted);
+}
+.shell[data-skin] .market .marketList .mixRow {
+  border-radius: 17px;
+  margin-block: 2px;
+}
+.shell[data-skin] .market .marketList .mixRow[data-selected="true"] {
+  background: var(--wash);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 45%, transparent);
+}
+.shell .market .marketList .mixRow .rowInfo strong {
+  font-weight: 690;
+  letter-spacing: -0.025em;
+}
+.shell .market .findMix {
+  border-radius: 24px;
+  min-height: 50px;
+}
+.shell .market .findMix:focus-within {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.shell .market .moreLibrary {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+.shell .market .moreLibrary a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.shell .market .mixRow .listen {
+  font-size: 13px;
+}
+@media (max-width: 740px) {
+  .shell .matchReason span {
+    display: none;
+  }
+  .shell .market .marketList .mixRow[data-selected="true"] {
+    box-shadow: none;
+    background: transparent;
+  }
+}
+
+/* Keep the building controls and the preview in the same document. */
+.shell.editing .split .editor.feedForm {
+  --sheet: color-mix(in srgb, var(--paper) 86%, var(--accent));
+  background: var(--sheet);
+  color: var(--ink);
+  border: 1px solid var(--surface-rule);
+  box-shadow: none;
+  gap: 15px;
+  outline: 0;
+  scroll-padding-block: 16px 140px;
+}
+.shell.editing .feedForm .editFields {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 15px;
+}
+.shell.editing .feedForm .editFields > * {
+  flex-shrink: 0;
+  min-width: 0;
+}
+.shell.editing .feedForm :is(legend, label:not(.check), summary) {
+  font-size: 14px;
+  font-weight: 635;
+  letter-spacing: -0.015em;
+}
+.shell.editing .feedForm .formHead h2 {
+  font-size: clamp(25px, 2.2vw, 36px);
+  letter-spacing: -0.025em;
+}
+.shell.editing .feedForm .formHead button {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--mist);
+  display: grid;
+  place-items: center;
+}
+.shell.editing .feedForm .formHead button:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+.shell.editing
+  .feedForm
+  :is(input:not([type="checkbox"], [type="range"], [type="file"]), textarea) {
+  font:
+    460 16px/1.36 Geist,
+    sans-serif;
+  letter-spacing: -0.01em;
+  border-radius: 12px;
+  min-height: 43px;
+  padding: 9px 11px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--surface-rule);
+  width: 100%;
+}
+.shell.editing .feedForm :is(input, textarea):focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+.shell.editing .feedForm .topicChoices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: -7px 0 0;
+}
+.shell.editing .feedForm .topicChoices button {
+  border-radius: 18px;
+  max-width: 100%;
+  padding: 6px 10px;
+  min-height: 32px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  border: none;
+  background: var(--mist);
+  font:
+    550 13px/1.25 Geist,
+    sans-serif;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+.shell.editing .feedForm .topicChoices button.toggleSuggestions {
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding-inline: 4px;
+  gap: 4px;
+}
+.shell.editing .feedForm .topicChoices button svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.shell.editing .feedForm .topicChoices button:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+.shell.editing .feedForm .topicList {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--surface-rule);
+  background: var(--paper);
+  border-radius: 16px;
+}
+.shell.editing .feedForm .topicList > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 170px;
+  overflow: auto;
+  padding: 4px;
+  margin-top: 5px;
+}
+.shell.editing .feedForm .editFields .formOptions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.shell.editing .feedForm .editFields .formOptions button {
+  min-height: 38px;
+  display: inline-flex;
+  gap: 5px;
+  justify-content: center;
+  align-items: center;
+  flex: 1 0 auto;
+  min-width: 0;
+  padding: 6px 8px;
+  font:
+    600 13px/1.2 Geist,
+    sans-serif;
+  letter-spacing: -0.015em;
+  background: var(--paper);
+  border: 1px solid var(--surface-rule);
+  border-radius: 12px;
+  color: var(--ink);
+}
+.shell.editing .feedForm .editFields .formOptions button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+.shell.editing
+  .feedForm
+  .editFields
+  .sourceOptions
+  button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--ink);
+  border-color: var(--ink);
+  opacity: 1;
+}
+.shell.editing .feedForm .sourceOptions .chosenCheck {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.6;
+}
+.shell .feedForm .sourceOptions .brand {
+  width: 19px;
+  height: 19px;
+  min-width: 19px;
+  font-size: 11px;
+}
+.shell.editing .feedForm .rankHelp {
+  display: block;
+  margin-top: 7px;
+  font:
+    460 13px/1.45 Geist,
+    sans-serif;
+  letter-spacing: -0.01em;
+  color: var(--muted);
+}
+.shell.editing .feedForm .draftChoice {
+  margin: 0;
+}
+.shell.editing .split .editor.feedForm .saveRules {
+  margin-top: auto;
+  z-index: 2;
+  background: var(--paper);
+  border-top: 1px solid var(--surface-rule);
+  border-radius: 0 0 18px 18px;
+  box-shadow: 0 -10px 24px -19px #16141966;
+}
+.shell.editing .feedForm .saveRules .matchSummary > div {
+  display: flex;
+  align-items: baseline;
+  gap: 4px 10px;
+  flex-wrap: wrap;
+}
+.shell.editing .feedForm .matchSummary strong {
+  font-size: 14px;
+  letter-spacing: -0.025em;
+}
+.shell.editing .feedForm .saveRules .tools button {
+  font:
+    630 14px/1.25 Geist,
+    sans-serif;
+  border-radius: 26px;
+  letter-spacing: -0.015em;
+  min-height: 42px;
+  text-transform: none;
+  white-space: normal;
+}
+.shell.editing .feedForm .saveRules button.reviseRules {
+  border: none;
+  background: var(--mist);
+  font-size: 13px;
+  white-space: nowrap;
+  padding: 7px;
+}
+.shell.editing .stream:focus {
+  outline: 0;
+}
+@media (min-width: 741px) {
+  .shell.editing .split .editor.feedForm {
+    --field-pad: clamp(12px, 1.3vw, 24px);
+    padding: var(--field-pad) var(--field-pad) 0;
+    max-height: calc(100dvh - 142px);
+  }
+  .shell.editing .split .editor.feedForm .saveRules {
+    position: sticky;
+    bottom: 0;
+    margin-inline: calc(-1 * var(--field-pad));
+    padding: 12px var(--field-pad) 15px;
+  }
+}
+@container (max-width:310px) {
+  .shell.editing .feedForm .sourceOptions .chosenCheck {
+    display: none;
+  }
+  .shell.editing .feedForm .editFields .formOptions button {
+    font-size: 12px;
+    gap: 4px;
+    padding-inline: 6px;
+  }
+  .shell.editing .feedForm .saveRules .tools button {
+    font-size: 13px;
+  }
+}
+@media (max-width: 740px) {
+  .shell.editing .split .editor.feedForm {
+    padding: 16px 16px 0;
+    border-radius: 20px;
+    overflow: visible;
+    margin-inline: auto;
+    scroll-margin-top: 60px;
+  }
+  .shell.editing .split .editor.feedForm .editFields {
+    padding-bottom: 8px;
+  }
+  .shell.editing .split .editor.feedForm .saveRules {
+    position: sticky;
+    bottom: calc(104px + env(safe-area-inset-bottom));
+    margin: 0 -16px;
+    padding: 10px 16px 12px;
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -6px 20px -10px #14121836;
+  }
+  .shell.editing .feedForm .matchSummary .toPosts {
+    font:
+      620 14px/1.2 Geist,
+      sans-serif;
+    display: inline-flex;
+    align-items: center;
+    color: var(--ink);
+    gap: 4px;
+    padding: 6px 11px;
+    border-radius: 24px;
+    background: var(--accent);
+  }
+  .shell.editing .feedForm .matchSummary .toPosts svg {
+    width: 16px;
+    height: 16px;
+  }
+  .shell.editing .editFields :is(input, button, summary, textarea) {
+    scroll-margin-bottom: 125px;
+  }
+  .shell.editing #readerPreview {
+    scroll-margin-top: 61px;
+  }
+  .shell.editing #readerPreview .liveHead {
+    position: sticky;
+    top: 56px;
+    background: var(--paper);
+    z-index: 2;
+  }
+  .shell.editing .feedForm .saveRules .matchSummary {
+    margin-bottom: 6px;
+  }
+}
+@media (max-height: 560px) and (max-width: 740px) {
+  .shell.editing .split .editor.feedForm .saveRules {
+    position: static;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shell button,
+  .front .sampleKeys button {
+    transition: none !important;
+  }
+}
+
+.shell .market .mixRow:before {
+  display: none;
+}
+.shell[data-skin] .market .marketList .mixRow {
+  border-radius: 0;
+  padding: 0 6px;
+}
+.shell[data-skin] .market .marketList .mixRow:hover {
+  background: var(--mist);
+}
+@media (min-width: 821px) {
+  .shell[data-skin] .market .marketList .mixRow[data-selected="true"] {
+    border-radius: 14px;
+    box-shadow: none;
+    border-color: transparent;
+    padding-inline: 12px;
+    margin-inline: -6px;
+    background: color-mix(in srgb, var(--accent) 58%, var(--paper));
+  }
+}
+@media (max-width: 820px) {
+  .shell[data-skin] .market .marketList .mixRow[data-selected="true"] {
+    box-shadow: none;
+    background: transparent;
+  }
+  .shell .market .marketList .mixRow span.listen {
+    display: none;
+  }
+}
+@media (max-width: 364px) {
+  .shell .market .marketTitle h1 {
+    font-size: 29px;
+  }
+  .shell .market .marketTitle button {
+    font-size: 12px;
+    padding: 6px;
+  }
+  .shell .market .marketTitle .browseFromMarket span {
+    display: none;
+  }
+  .shell .market .marketTitle .browseFromMarket svg {
+    display: block;
+  }
+  .shell[data-skin] .stream .readerBar .sorter select.compactSort {
+    font-size: 13px;
+  }
+  .shell[data-skin] .bar nav button {
+    font-size: 11px;
+    min-width: 0;
+    padding-inline: 2px;
+  }
+  .shell .bar nav button svg {
+    height: 18px;
+    width: 18px;
+  }
+}
+.shell .railPanel .orderDeck > div {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-items: stretch;
+  border-radius: 18px;
+}
+.shell .railPanel .orderDeck > div button {
+  font-size: clamp(12px, 0.98vw, 15px);
+  padding-inline: 2px;
+  white-space: normal;
+  min-width: 0;
+  line-height: 1.25;
+}
+.shell .railPanel .weights label span b {
+  font-weight: 540;
+}
+.shell .feedForm .topicField > label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 6px;
+}
+.shell .feedForm .topicField label span {
+  font:
+    510 12px Geist,
+    sans-serif;
+  color: var(--muted);
+}
+.shell .feedForm .termInput {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-height: 46px;
+  border: 1px solid var(--surface-rule);
+  border-radius: 12px;
+  background: var(--paper);
+  padding: 6px;
+  cursor: text;
+}
+.shell .feedForm .termInput:focus-within {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+.shell.editing .split .feedForm .termInput input#ruleTopics {
+  border: none;
+  outline: none;
+  box-shadow: none;
+  background: none;
+  flex: 1 0 105px;
+  min-width: 0;
+  min-height: 31px;
+  padding: 0 5px;
+  width: auto;
+  height: 31px;
+  max-width: 100%;
+  font-size: 16px;
+}
+.shell.editing .split .feedForm .termInput input#ruleTopics:disabled {
+  display: none;
+}
+.shell .feedForm .termInput button.removeTerm {
+  border-radius: 16px;
+  border: none;
+  background: var(--wash);
+  color: var(--ink);
+  font:
+    620 14px/1.2 Geist,
+    sans-serif;
+  letter-spacing: -0.01em;
+  display: inline-flex;
+  max-width: 100%;
+  gap: 6px;
+  min-height: 32px;
+  padding: 6px 9px;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+.shell .feedForm .termInput button.removeTerm:hover {
+  background: var(--mist);
+}
+.shell .feedForm .termInput button.removeTerm svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+.shell .jumpPreview {
+  display: none;
+}
+.shell .entryStage .login .passwordField {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+.shell .entryStage .login .passwordField label {
+  margin: 0;
+  display: block;
+}
+.shell .entryStage .login .passwordField > div {
+  position: relative;
+}
+.shell.entryFlow .entryStage .login .passwordField input#accountSecret {
+  padding-right: 48px;
+  margin: 0;
+  width: 100%;
+}
+.shell .entryStage .login .passwordField button {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  inset: 0 0 0 auto;
+  margin: auto 4px;
+  background: transparent;
+  border: 0;
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  border-radius: 50%;
+  padding: 0;
+  color: var(--ink);
+}
+.shell .entryStage .login .passwordField button:hover {
+  background: var(--mist);
+}
+.shell .entryStage .login .passwordField button svg {
+  width: 20px;
+  height: 20px;
+}
+.shell .entryStage .login .primary {
+  margin: 4px 0;
+}
+.shell .entryStage .login .problem {
+  font-size: 14px;
+  font-weight: 570;
+}
+.shell.entryFlow .entryStage .space.login input:not([type="checkbox"]) {
+  border-radius: 13px;
+}
+.shell.entryFlow .entryStage .space :is(.primary, .picks button):focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+.shell.entryFlow .entryStage .space .picks button {
+  border-radius: 26px;
+}
+.shell .studioPanel .studioTabs button {
+  border-radius: 14px;
+}
+.shell .studioPanel .studioHead .primary {
+  border-radius: 30px;
+  font-weight: 600;
+}
+.shell .studioPanel .lookTiles button {
+  border-radius: 16px;
+  transition: transform 0.15s;
+}
+@media (hover: hover) {
+  .shell .studioPanel .lookTiles button:hover {
+    transform: translateY(-2px);
+  }
+}
+.shell.studioView .previewTools h1 {
+  margin: 0;
+}
+@media (max-width: 740px) {
+  .shell.studioView .previewTools {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .shell.studioView .previewTools h1 {
+    font-size: 29px;
+    margin: 0;
+  }
+  .shell.studioView .previewTools button.jumpPreview,
+  .shell.studioView .studioPanel button.jumpPreview {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: var(--mist);
+    border: none;
+    border-radius: 22px;
+    min-height: 38px;
+    color: var(--ink);
+    padding: 6px 11px;
+    font:
+      610 14px Geist,
+      sans-serif;
+  }
+  .shell.studioView .studioPanel .studioHead button.jumpPreview {
+    padding: 0 10px;
+    min-width: 38px;
+    border-radius: 22px;
+    font-size: 13px;
+  }
+  .shell.studioView .studioPanel button.jumpPreview svg {
+    width: 18px;
+    height: 18px;
+  }
+  .shell.studioView :is(#studioControls, #readerPreview) {
+    scroll-margin-top: 62px;
+    outline: 0;
+  }
+  .shell.editing #readerPreview .liveHead {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    min-height: 56px;
+    padding: 6px 0 10px;
+    flex-wrap: nowrap;
+  }
+  .shell.editing #readerPreview .liveHead .liveCover,
+  .shell.editing #readerPreview .liveHead em {
+    display: none;
+  }
+  .shell.editing #readerPreview .liveHead h2 {
+    font-size: clamp(20px, 5.4vw, 25px);
+  }
+  .shell.editing #readerPreview .liveHead button.backToRules {
+    margin: 0;
+    white-space: nowrap;
+    order: 3;
+  }
+  .shell.editing #readerPreview .liveHead small {
+    margin: 0;
+    font-size: 13px;
+  }
+}
+
+.shell[data-skin="Carbon"] .wallLane .wallSprite {
+  filter: drop-shadow(1px 0 0 #ffeed0) drop-shadow(0 1px 0 #ffeed0)
+    drop-shadow(0 -1px 0 #ffeed0);
+}
+.shell .railPanel .orderDeck button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+.shell .termInput button svg {
+  pointer-events: none;
+}
+.shell .feedForm .topicChoices button {
+  scroll-margin-block: 130px;
+}
+@media (min-width: 1080px) {
+  .shell[data-canvas="false"]:has(.orderDeck)
+    .stream
+    .readerBar
+    .sorter
+    select.compactSort {
+    display: none;
+  }
+}
+@media (max-width: 740px) {
+  .shell.studioView .studioPanel .studioBar {
+    position: sticky;
+    top: 56px;
+  }
+  .shell.studioView .studioPanel .tuneSection :is(button, input) {
+    scroll-margin-top: 202px;
+  }
+  .shell.editing .bar button.make:disabled {
+    visibility: hidden;
+  }
+  .shell .stream .entries .post .postActions button[aria-label] {
+    min-height: 40px;
+  }
+}
+@media (max-height: 630px) and (max-width: 740px) {
+  .shell.studioView .studioPanel .studioBar {
+    position: static;
+  }
+}
+@media (max-width: 364px) {
+  .shell[data-skin]
+    .stream
+    .readerBar[data-simple="true"]
+    .channelKeys
+    button[aria-pressed] {
+    min-width: 34px;
+    min-height: 35px;
+    padding: 2px;
+  }
+  .shell[data-skin] .stream .readerBar .sorter select.compactSort {
+    width: 84px;
+  }
+  .shell[data-skin] .stream .readerBar .sorter button:first-child {
+    min-width: 28px;
+    width: 28px;
+    padding-inline: 0;
+  }
+  .shell[data-skin] .bar nav button[class] {
+    font-size: 11px;
+    letter-spacing: -0.02em;
+  }
+}
+
+@media (max-width: 740px) {
+  .front .frontNav {
+    gap: clamp(13px, 3vw, 20px);
+  }
+  .front .frontNav a.openReader {
+    white-space: nowrap;
+    margin-left: 0;
+  }
+}
+@media (max-width: 425px) {
+  .front .frontNav a.openReader {
+    font-size: 13px;
+  }
+  .front .frontNav .openReader svg {
+    display: none;
+  }
+  .front .frontNav .frontLogin {
+    padding-inline: 11px;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 365px) {
+  .front .frontNav .frontMark {
+    font-size: 25px;
+  }
+}

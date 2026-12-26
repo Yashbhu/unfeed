@@ -1,0 +1,661 @@
+import { useState, useEffect, useRef } from "react";
+import { ChevronDown, X, ArrowDown } from "lucide-react";
+import { feedIssue } from "../lib/feed-issue";
+import { Recipe } from "./recipe";
+import { FeedRun } from "../lib/feed-run";
+import { formats } from "../lib/media";
+import { rankingKey, changedRules } from "../lib/market";
+import type { Ranked } from "../lib/rank";
+import { coverUrl, base, signals, type Config, type Theme } from "../lib/model";
+import { availableSources, type Coverage } from "../lib/platforms";
+import { storeView } from "./memory";
+import { FeedIdentity } from "./feed-identity";
+const split = (v: string) =>
+  v
+    .split(",")
+    .map((x) => x.trim())
+    .filter(Boolean);
+import { Brand, SourcePicker } from "./source-picker";
+export { Brand };
+export function Terms({
+  name,
+  values,
+  change,
+}: {
+  name: string;
+  values: string[];
+  change: (v: string[]) => void;
+}) {
+  const [raw, type] = useState(values.join(", "));
+  useEffect(() => {
+    if (JSON.stringify(split(raw)) !== JSON.stringify(values))
+      type(values.join(", "));
+  }, [values]);
+  return (
+    <label>
+      {name}
+      <input
+        value={raw}
+        name={name}
+        autoComplete="off"
+        placeholder={
+          name === "Topics"
+            ? "Add topics, separated by commas…"
+            : "Words or phrases…"
+        }
+        onChange={(e) => {
+          type(e.target.value);
+          change(split(e.target.value));
+        }}
+      />
+    </label>
+  );
+}
+
+const presets: { label: string; weights: Config["weights"] }[] = [
+  { label: "Balanced", weights: base.weights },
+  { label: "Fresh first", weights: [45, 100, 10, 15, 5] },
+  { label: "Popular", weights: [60, 25, 10, 30, 100] },
+];
+
+export function Editor({
+  previous,
+  requested = false,
+  previewed,
+  items = [],
+  pending,
+  previewError,
+  curator = "Guest curator",
+  suggested = [],
+  samples,
+  coverage,
+  busy,
+  published,
+  initial,
+  restore,
+  memoryKey,
+  style,
+  save,
+  cancel,
+  onPreview,
+}: {
+  previous?: Config;
+  requested?: boolean;
+  previewed?: Config;
+  items?: Ranked[];
+  pending?: boolean;
+  previewError?: boolean;
+  curator?: string;
+  suggested?: string[];
+  samples?: boolean;
+  coverage: Coverage[];
+  busy: boolean;
+  published: boolean;
+  initial: Config;
+  restore: {
+    advanced?: boolean;
+    original?: string;
+    revision?: number;
+    fork?: string;
+  };
+  memoryKey: string;
+  style: Theme;
+  onPreview: (c: Config, rerank: boolean) => void;
+  save: (config: Config, pub: boolean) => void;
+  cancel: (discard: boolean) => void;
+}) {
+  const [c, set] = useState(initial);
+  const live = availableSources(coverage);
+  const [advanced, expand] = useState(restore.advanced ?? false);
+  const [uploading, upload] = useState(false);
+  const update = (patch: Partial<Config>) =>
+    set((prev) => ({ ...prev, ...patch }));
+  const problem = feedIssue(c);
+  const valid = !problem;
+  useEffect(() => {
+    if (valid) storeView(memoryKey, { ...restore, initial: c, advanced });
+  }, [c, valid, advanced, memoryKey]);
+  const [run] = useState(() => new FeedRun());
+  const priorRules = useRef("");
+  useEffect(() => {
+    if (!valid) return;
+    const key = rankingKey(c);
+    const rerank = key !== priorRules.current;
+    const timer = setTimeout(
+      () => {
+        // Default and restored previews are passive. A submitted mix,
+        // explicit remix or manual rule change begins a run.
+        if (rerank && !samples && (requested || key !== rankingKey(initial)))
+          run.begin(window.mindcase);
+        priorRules.current = key;
+        onPreview(c, rerank);
+      },
+      rerank && priorRules.current ? 155 : 0,
+    );
+    return () => clearTimeout(timer);
+  }, [c, valid]);
+  const review = useRef<HTMLDialogElement>(null);
+  const current =
+    valid && !pending && !!previewed && rankingKey(c) === rankingKey(previewed);
+  useEffect(() => {
+    if (current && !previewError && samples === false)
+      run.result(samples, items.length);
+  }, [current, previewError, samples, items, run]);
+  const changes = previous ? changedRules(previous, c) : [];
+  const counts = c.sources
+    .map((s) => [s, items.filter((r) => r.post.source === s).length] as const)
+    .filter(([, n]) => n)
+    .map(([s, n]) => s + " " + n)
+    .join(" · ");
+  const [allTopics, showTopics] = useState(false);
+  // Include the unfinished term in the live preview. Enter or a comma
+  // turns it into a removable chip without starting another feed build.
+  const [writing, write] = useState("");
+  const entered =
+    writing.trim() && writing.trim() === c.topics.at(-1)
+      ? c.topics.slice(0, -1)
+      : c.topics;
+  function changeTopics(topics: string[]) {
+    update({ topics, strict: !!topics.length && c.strict });
+  }
+  function includeTopic(t: string) {
+    write("");
+    changeTopics([...c.topics, t]);
+  }
+  const [topicQuery, findTopic] = useState("");
+  const preset = presets.find((p) =>
+    p.weights.every((w, i) => w === c.weights[i]),
+  );
+  const rankHelp =
+    preset?.label === "Fresh first"
+      ? "Give newer posts a bigger boost."
+      : preset?.label === "Popular"
+        ? "Give engagement more weight within each source."
+        : preset
+          ? "Balance topic matches, freshness and personal taste."
+          : "Using your custom weights from Advanced settings.";
+
+  const choices = [...new Set(suggested)].filter(
+    (t) =>
+      !c.topics.some((v) => v.toLowerCase() === t.toLowerCase()) &&
+      !c.exclude.includes(t),
+  );
+  const title = restore?.fork
+    ? "Remix feed"
+    : restore?.original
+      ? "Edit feed"
+      : "Make a feed";
+  return (
+    <div className="editor feedForm" id="editRules" tabIndex={-1}>
+      <div className="editFields">
+        <div className="row formHead">
+          <h2>{title}</h2>
+          <button
+            onClick={() => {
+              if (valid) cancel(false);
+              else if (
+                confirm(
+                  "Close without saving these incomplete changes? Your last valid draft will stay in this tab.",
+                )
+              )
+                cancel(false);
+            }}
+            aria-label="Close"
+            title={valid ? "Close and keep draft" : "Close editor"}
+          >
+            <X />
+          </button>
+        </div>
+
+        {previous && restore.fork && (
+          <div className="mixOrigin">
+            Based on <b>{previous.name}</b>. Your copy saves separately.
+          </div>
+        )}
+        <FeedIdentity
+          compact
+          config={c}
+          change={update}
+          uploading={uploading}
+          setUploading={upload}
+        />
+        <div className="topicField">
+          <label htmlFor="ruleTopics">
+            Topics <span>{c.topics.length} / 8</span>
+          </label>
+          <div
+            className="termInput"
+            onClick={(e) => {
+              if (e.target === e.currentTarget)
+                document.getElementById("ruleTopics")?.focus();
+            }}
+          >
+            {entered.map((t, i) => (
+              <button
+                type="button"
+                key={i}
+                className="removeTerm"
+                aria-label={"Remove " + t}
+                onClick={() => {
+                  changeTopics(c.topics.filter((_, j) => j !== i));
+                }}
+              >
+                {t}
+                <X />
+              </button>
+            ))}
+            <input
+              id="ruleTopics"
+              aria-invalid={
+                c.topics.some((t) => t.length > 50) || c.topics.length > 8
+              }
+              aria-describedby={!valid ? "ruleIssue" : undefined}
+              aria-label="Topics"
+              autoComplete="off"
+              name="Topics"
+              placeholder={
+                entered.length
+                  ? "Add another…"
+                  : "Type a topic, then press Enter"
+              }
+              value={writing}
+              disabled={entered.length >= 8}
+              onChange={(e) => {
+                const parts = e.target.value.split(/[,，]/);
+                write(parts.at(-1) || "");
+                changeTopics([
+                  ...entered,
+                  ...parts.map((t) => t.trim()).filter(Boolean),
+                ]);
+              }}
+              onKeyDown={(e) => {
+                if (e.nativeEvent.isComposing) return;
+                if (e.key === "Enter" && writing.trim()) {
+                  e.preventDefault();
+                  write("");
+                } else if (
+                  e.key === "Backspace" &&
+                  !writing &&
+                  entered.length
+                ) {
+                  e.preventDefault();
+                  write(entered[entered.length - 1]);
+                }
+              }}
+              onBlur={(e) => {
+                if (
+                  !(e.relatedTarget instanceof Element) ||
+                  !e.relatedTarget.closest(".topicChoices,.termInput")
+                )
+                  write("");
+              }}
+            />
+          </div>
+        </div>
+        {choices.length > 0 && c.topics.length < 8 && (
+          <div
+            className="topicChoices"
+            role="group"
+            aria-label="Topics in the library"
+          >
+            {!allTopics &&
+              c.topics.length < 8 &&
+              choices.slice(0, 3).map((t) => (
+                <button key={t} onClick={() => includeTopic(t)}>
+                  + {t}
+                </button>
+              ))}
+            {c.topics.length < 8 && (allTopics || choices.length > 3) && (
+              <button
+                className="toggleSuggestions"
+                aria-expanded={allTopics}
+                onClick={() => {
+                  showTopics(!allTopics);
+                  findTopic("");
+                }}
+              >
+                {allTopics ? "Close picker" : "Browse topics"} <ChevronDown />
+              </button>
+            )}
+            {allTopics && c.topics.length < 8 && (
+              <div className="topicList">
+                <input
+                  type="search"
+                  value={topicQuery}
+                  aria-label="Find a topic"
+                  placeholder="Filter suggestions…"
+                  autoComplete="off"
+                  onChange={(e) => findTopic(e.target.value)}
+                />
+                <div>
+                  {choices
+                    .filter((t) =>
+                      t.toLowerCase().includes(topicQuery.trim().toLowerCase()),
+                    )
+                    .map((t) => (
+                      <button
+                        key={t}
+                        onClick={() => {
+                          includeTopic(t);
+                          findTopic("");
+                        }}
+                      >
+                        + {t}
+                      </button>
+                    ))}
+                  {!choices.some((t) =>
+                    t.toLowerCase().includes(topicQuery.trim().toLowerCase()),
+                  ) && (
+                    <small>
+                      No suggestions. You can type your own in Topics.
+                    </small>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+        <fieldset>
+          <legend>Sources</legend>
+          <SourcePicker
+            value={c.sources}
+            imported={live}
+            change={(sources) => update({ sources })}
+            showIssue={false}
+          />
+        </fieldset>
+        <label>
+          Post format
+          <select
+            value={c.format ?? ""}
+            onChange={(e) =>
+              update({
+                format: (e.target.value || undefined) as Config["format"],
+              })
+            }
+          >
+            <option value="">All formats</option>
+            {formats.map((f) => (
+              <option key={f}>{f}</option>
+            ))}
+          </select>
+        </label>
+        <fieldset>
+          <legend>Ranking</legend>
+          <div className="formOptions">
+            {presets.map(({ label, weights }) => (
+              <button
+                key={label}
+                aria-pressed={weights.every((w, i) => w === c.weights[i])}
+                onClick={() => update({ weights })}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <small className="rankHelp" aria-live="polite">
+            {rankHelp}
+          </small>
+        </fieldset>
+        <details open={advanced} onToggle={(e) => expand(e.currentTarget.open)}>
+          <summary>
+            {c.exclude.length
+              ? "Advanced · " + c.exclude.length + " excluded"
+              : "Advanced settings"}{" "}
+            <ChevronDown aria-hidden="true" />
+          </summary>
+          <div className="manualRules">
+            {" "}
+            <Terms
+              name="Exclude"
+              values={c.exclude}
+              change={(exclude) => update({ exclude })}
+            />
+            <label>
+              Description
+              <textarea
+                rows={2}
+                value={c.description}
+                maxLength={160}
+                onChange={(e) => update({ description: e.target.value })}
+              />
+            </label>
+            <label className="check">
+              <input
+                type="checkbox"
+                disabled={!c.topics.length}
+                checked={c.strict}
+                onChange={(e) => update({ strict: e.target.checked })}
+              />
+              Exact topic phrases only
+            </label>
+            <Terms
+              name="Require every phrase"
+              values={c.required}
+              change={(required) => update({ required })}
+            />
+            <label>
+              Published{" "}
+              <select
+                value={c.windowHours}
+                onChange={(e) =>
+                  update({
+                    windowHours: +e.target.value as Config["windowHours"],
+                  })
+                }
+              >
+                <option value="0">Any time</option>
+                <option value="24">Last 24 hours</option>
+                <option value="168">This week</option>
+                <option value="720">Last 30 days</option>
+              </select>
+            </label>
+            {[...signals, "Diversity"].map((s, i) => (
+              <label className="range" key={s}>
+                {s}
+                <input
+                  type="range"
+                  min="0"
+                  max="100"
+                  value={c.weights[i] ?? c.diversity}
+                  onChange={(e) => {
+                    const w = [...c.weights] as Config["weights"];
+                    if (i === signals.length)
+                      update({ diversity: +e.target.value });
+                    else {
+                      w[i] = +e.target.value;
+                      update({ weights: w });
+                    }
+                  }}
+                />
+                {c.weights[i] ?? c.diversity}
+              </label>
+            ))}
+            {!restore?.fork && (
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={!!c.theme}
+                  onChange={(e) =>
+                    update({ theme: e.target.checked ? style : undefined })
+                  }
+                />{" "}
+                Publish with my Studio style
+              </label>
+            )}
+          </div>
+        </details>
+        {changes.length > 0 && (
+          <div className="mixOrigin">
+            <b>Changed</b> · {changes.join(" · ")}
+          </div>
+        )}
+        <div className="draftChoice">
+          <span>
+            {valid
+              ? "Draft saved in this tab"
+              : "Complete the fields to save this draft"}
+          </span>
+          <button
+            onClick={() => {
+              if (
+                confirm("Discard this draft and return to your previous view?")
+              )
+                cancel(true);
+            }}
+          >
+            Discard
+          </button>
+        </div>
+      </div>
+      <div className="saveRules">
+        <div className="matchSummary">
+          <div aria-live="polite" aria-atomic="true">
+            {!valid ? (
+              <span id="ruleIssue" className="ruleIssue">
+                {problem}
+              </span>
+            ) : previewError ? (
+              "Preview unavailable"
+            ) : !current ? (
+              "Updating preview…"
+            ) : !items.length ? (
+              "No matches in the library."
+            ) : (
+              <>
+                <strong>
+                  {items.length}
+                  {items.length === 60 ? "+" : ""} {samples ? "sample " : ""}
+                  {items.length === 1 ? "post" : "posts"}
+                </strong>
+                <small>{counts}</small>
+              </>
+            )}
+          </div>
+          {previewError ? (
+            <button onClick={() => onPreview(c, true)}>Retry</button>
+          ) : valid &&
+            current &&
+            !items.length &&
+            (c.topics.length ||
+              c.exclude.length ||
+              c.required.length ||
+              c.format ||
+              c.windowHours ||
+              c.strict) ? (
+            <button
+              type="button"
+              className="reviseRules"
+              onClick={() =>
+                document
+                  .querySelector<HTMLElement>(
+                    c.topics.length >= 8
+                      ? "#editRules .removeTerm"
+                      : "#ruleTopics",
+                  )
+                  ?.focus()
+              }
+            >
+              Edit topics
+            </button>
+          ) : (
+            current &&
+            items.length > 0 && (
+              <button
+                className="toPosts"
+                onClick={() => {
+                  const el = document.getElementById("readerPreview");
+                  el?.scrollIntoView({ block: "start" });
+                  el?.focus({ preventScroll: true });
+                }}
+              >
+                Preview <ArrowDown />
+              </button>
+            )
+          )}
+        </div>
+        <div className="tools">
+          <button
+            disabled={!valid || uploading || busy}
+            onClick={() => save(c, false)}
+          >
+            {published
+              ? "Make private"
+              : restore?.original
+                ? "Save changes"
+                : "Save privately"}
+          </button>
+          <button
+            className="primary"
+            disabled={!valid || uploading || busy || previewError}
+            onClick={() => {
+              review.current?.showModal();
+              review.current?.scrollTo(0, 0);
+            }}
+          >
+            {published ? "Save changes" : "Publish"}
+          </button>
+        </div>
+      </div>
+      <dialog ref={review} className="review" aria-labelledby="reviewTitle">
+        <div className="reviewBody">
+          <h2 id="reviewTitle">
+            {published ? "Review changes" : "Publish to Discover?"}
+          </h2>
+          <div className="reviewName">
+            <img src={coverUrl(c)} alt="" />
+            <div>
+              <strong>{c.name}</strong>
+              <small>
+                {curator}
+                {restore.fork && previous ? " · Remix of " + previous.name : ""}
+              </small>
+            </div>
+          </div>
+          {c.description && <p>{c.description}</p>}
+          <p>
+            Anyone can read, follow and remix this feed. Your reactions and
+            saved posts stay private.
+          </p>
+          {curator === "Guest curator" && (
+            <p>As a guest, keep this browser’s cookies to manage your feed.</p>
+          )}
+          {c.theme && (
+            <p>
+              Includes your Studio style
+              {c.theme.decals?.length ? " and stickers" : ""}.
+            </p>
+          )}
+          {previewError ? (
+            <p>Preview unavailable. Return to the editor and retry.</p>
+          ) : (
+            !current && <p>Updating preview…</p>
+          )}
+          {current && !previewError && !items.length && (
+            <p>
+              <strong>No matching posts yet.</strong> This feed will open empty
+              until new posts match.
+            </p>
+          )}
+          {samples && <p>Preview uses sample posts.</p>}
+          <Recipe c={c} />
+        </div>
+        <div className="reviewActions">
+          <button onClick={() => review.current?.close()}>
+            Back to editing
+          </button>
+          <button
+            className="primary"
+            disabled={!valid || uploading || busy || !current || previewError}
+            onClick={() => {
+              review.current?.close();
+              save(c, true);
+            }}
+          >
+            {published ? "Update public feed" : "Publish feed"}
+          </button>
+        </div>
+      </dialog>
+    </div>
+  );
+}

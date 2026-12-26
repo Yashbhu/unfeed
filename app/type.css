@@ -1,0 +1,720 @@
+/* The skins own display type. Actions and post text use the reader scale. */
+.shell {
+  --display: Barlow, Impact, sans-serif;
+  --display-weight: 700;
+  --case: uppercase;
+  --tracking: 0.005em;
+  --heading: clamp(36px, 3.5vw, 52px);
+  --section: clamp(24px, 2vw, 32px);
+  --reader-size: clamp(16px, 1.21vw, 18px);
+  --surface-rule: color-mix(in srgb, var(--ink) 16%, transparent);
+  --grotesk: "Space Grotesk Variable", sans-serif;
+  --serif: "Fraunces Variable", Georgia, serif;
+  --active: #191718;
+  --selected: var(--accent);
+}
+.shell[data-skin="Paper"] {
+  --display: var(--serif);
+  --display-weight: 620;
+  --case: none;
+  --tracking: -0.047em;
+  --heading: clamp(32px, 3vw, 46px);
+  --section: clamp(21px, 1.7vw, 28px);
+  --active: #1d1b18;
+  --selected: var(--paper);
+  background: #f6f5f0;
+}
+.shell[data-skin="Carbon"] {
+  --display: var(--grotesk);
+  --display-weight: 700;
+  --tracking: -0.053em;
+  --case: none;
+  --heading: clamp(32px, 3vw, 46px);
+  --section: clamp(21px, 1.7vw, 28px);
+  --active: #ff865f;
+  --selected: #191717;
+  background: #232222;
+}
+.shell[data-skin="Mixtape"] {
+  --display: Lilita, sans-serif;
+  --display-weight: 400;
+  --tracking: -0.022em;
+  --case: none;
+  --heading: clamp(33px, 3vw, 48px);
+  --section: clamp(23px, 1.9vw, 30px);
+  --active: #24182c;
+  --selected: #f5ddff;
+}
+.shell[data-skin]
+  :is(
+    .stream h1,
+    .space h1,
+    .directory .title h2,
+    .stream h2,
+    .editor h2,
+    .libraryRail h2,
+    .railPanel h2,
+    .pageEnd b,
+    .copy h3
+  ) {
+  font-family: var(--display);
+  font-weight: var(--display-weight);
+  text-transform: var(--case);
+  letter-spacing: var(--tracking);
+  line-height: 1.08;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  font-size: var(--section);
+}
+.shell[data-skin]
+  :is(.stream h1, .directory .title h2, .stream > h2, .standalone .space h1) {
+  font-size: var(--heading);
+}
+.shell.standalone[data-skin] .space h1 {
+  font-size: var(--heading);
+}
+.shell[data-skin] .stream .pageEnd b,
+.shell[data-skin] .directory .copy h3 {
+  font-size: 22px;
+}
+.shell[data-skin] .libraryRail h2 {
+  margin: 0 0 6px;
+}
+.shell[data-skin] .feedGroup + .feedGroup {
+  border-top: 1px solid var(--surface-rule);
+  margin-top: 12px;
+  padding-top: 15px;
+}
+.shell .libraryTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+}
+.shell[data-skin] .libraryRail .libraryTitle button {
+  width: 30px;
+  height: 30px;
+  min-height: 30px;
+  padding: 5px;
+  justify-content: center;
+}
+.shell .libraryRail .feedTile {
+  width: 26px;
+  height: 26px;
+  object-fit: cover;
+  border-radius: 6px;
+  flex: none;
+  box-shadow: 0 0 0 1px #2013281a;
+}
+.shell[data-skin] .libraryRail button:not(.tileMove) {
+  gap: 9px;
+  line-height: 1.18;
+  justify-content: flex-start;
+  max-width: 100%;
+  padding: 6px 8px;
+  text-align: left;
+}
+.shell[data-skin] .libraryRail button span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.shell[data-skin]:not([data-skin="Butter"]) .libraryRail button:not(.tileMove) {
+  font-family: var(--grotesk);
+  font-weight: 600;
+  font-size: clamp(14px, 1.12vw, 17px);
+  letter-spacing: -0.025em;
+  text-transform: none;
+  border-radius: 8px;
+}
+.shell[data-skin] .libraryRail button[aria-pressed="true"] {
+  background: var(--active);
+  color: var(--selected);
+}
+.shell[data-skin="Mixtape"] .libraryRail button[aria-pressed="true"] {
+  transform: rotate(-1deg);
+}
+.shell[data-skin]:not([data-skin="Butter"])
+  .bar
+  :is(nav button, button.make, .signin),
+.shell[data-skin]:not([data-skin="Butter"]) .switches button,
+.shell[data-skin]:not([data-skin="Butter"])
+  :is(.space, .editor, .railPanel)
+  button.primary {
+  font: 650 clamp(14px, 1.14vw, 17px)/1.2 var(--grotesk);
+  text-transform: none;
+  letter-spacing: -0.025em;
+}
+.shell[data-skin]:not([data-skin="Butter"]) .bar nav button.current {
+  color: var(--selected);
+  background: var(--active);
+  border-radius: 7px;
+  box-shadow: none;
+}
+.shell:is([data-skin="Paper"], [data-skin="Carbon"]) .bar nav button.current {
+  transform: none;
+  clip-path: none;
+}
+.shell[data-skin="Paper"] .skins button[data-look="Paper"] span,
+.shell .skins button[data-look="Paper"] span {
+  font: 610 26px var(--serif);
+}
+.shell .skins button[data-look="Carbon"] span {
+  font: 700 26px var(--grotesk);
+}
+.shell .skins button[data-look="Mixtape"] span {
+  font: 400 26px Lilita;
+}
+.shell .skins button[data-look="Butter"] span {
+  font: 700 27px Barlow;
+}
+.shell .skins button {
+  font-family: inherit;
+  font-weight: 600;
+}
+.shell .stream {
+  container-type: inline-size;
+}
+.shell .stream .readerBar {
+  display: flex;
+  gap: 6px 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  margin: 15px 0 8px;
+}
+.shell .readerBar :is(.sourceTabs, .sorter),
+.shell .gain {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 0;
+}
+.shell .stream .readerBar button,
+.shell .gain button {
+  border: 0;
+  background: transparent;
+  font-size: 14px;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  font-weight: 550;
+  border-radius: 7px;
+  padding: 7px 10px;
+  height: auto;
+  min-height: 34px;
+  color: #46434a;
+}
+.shell .stream .readerBar button[aria-pressed="true"],
+.shell .gain button[aria-pressed="true"] {
+  background: var(--active);
+  color: var(--selected);
+}
+.shell .stream .sorter button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--ink);
+}
+.shell .stream .readerBar button:hover:not([aria-pressed="true"]),
+.shell .gain button:hover {
+  background: #18111a0c;
+  color: var(--ink);
+}
+.shell .stream .sorter button:first-child {
+  order: 1;
+}
+.shell .stream .memory,
+.shell .stream > details.stats:not(.memory) {
+  margin: 4px 0 12px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.shell .stream :is(.memory, .stats) summary {
+  font-size: 13px;
+  line-height: 1.5;
+  letter-spacing: -0.01em;
+  font-weight: 550;
+}
+.shell .stream .memory[open] {
+  padding: 14px;
+  background: color-mix(in srgb, var(--accent) 35%, var(--paper));
+  border-radius: 10px;
+  margin: 12px 0;
+}
+.shell .memory p {
+  margin: 6px 0 9px;
+}
+.shell .memory .gain {
+  margin: 6px 0 12px;
+  text-transform: capitalize;
+}
+.shell .gain button {
+  text-transform: capitalize;
+}
+.shell .stream .memory > button {
+  font-size: 13px;
+  margin: 4px 5px 0 0;
+  min-height: 34px;
+  border: 1px solid var(--surface-rule);
+}
+.shell .stream .entries {
+  clear: both;
+}
+.shell .stream .post {
+  border-color: var(--surface-rule);
+  padding-block: 21px 15px;
+}
+.shell .stream .post .by {
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 15px;
+  letter-spacing: -0.018em;
+}
+.shell .post .by b {
+  font-weight: 650;
+  line-height: 1.3;
+}
+.shell .post .by :is(small, time) {
+  font-size: 13px;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+.shell .stream .post .thumb {
+  height: auto;
+  aspect-ratio: 16/9;
+}
+.shell .stream .post .bodyCopy,
+.shell .stream .post a > p {
+  font-size: calc(var(--reader-size) * var(--textScale));
+  font-weight: 430;
+  letter-spacing: -0.006em;
+  line-height: 1.54;
+  max-width: 72ch;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  margin-block: 10px;
+}
+.shell .stream .post .headline {
+  font: 650 calc((var(--reader-size) + 3px) * var(--textScale))/1.29
+    var(--grotesk);
+  letter-spacing: -0.032em;
+  text-wrap: pretty;
+  margin-block: 12px 8px;
+}
+.shell[data-type="serif"] .post :is(h3.bodyCopy, h3.headline, a > p) {
+  font-family: var(--serif);
+  letter-spacing: -0.015em;
+}
+.shell[data-density="compact"] {
+  --reader-size: 15px;
+}
+.shell[data-density="compact"] .stream .post {
+  padding-block: 12px 9px;
+}
+.shell .stream .post .row {
+  margin: 4px 0;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.shell .stream .post .tools button[aria-pressed="true"] {
+  background: var(--accent);
+  color: #151219;
+  border-radius: 50%;
+}
+.shell
+  .stream
+  .post
+  .tools
+  button[aria-label="More like this"][aria-pressed="true"] {
+  background: #ffdae6;
+  color: #ae1044;
+}
+.shell .stream .post .postLinks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 18px;
+}
+.shell .stream .post .permalinks {
+  margin: 0;
+  gap: 14px;
+}
+.shell .stream .post .postLinks :is(a, button, summary),
+.shell .stream .entries .post details summary {
+  font-size: 13px;
+  font-weight: 550;
+  letter-spacing: -0.01em;
+  margin: 0;
+  line-height: 1.5;
+  min-height: 26px;
+}
+.shell .stream .post .postLinks :is(a, button) {
+  text-decoration: none;
+}
+.shell .stream .post .postLinks :is(a, button):hover {
+  text-decoration: underline;
+}
+.shell .stream .post details {
+  margin: 0;
+  pointer-events: auto;
+}
+.shell .stream .post details[open] {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #24132b08;
+  margin: 5px 0;
+}
+.shell .stream .post details[open] p {
+  font-size: 14px;
+  line-height: 1.5;
+}
+.shell .stream .post details .row {
+  font-size: 14px;
+}
+.shell .stream .post .neighbors {
+  margin-left: auto;
+}
+.shell .railPanel .mixNote {
+  border-top: 1px solid var(--surface-rule);
+  margin-top: 10px;
+  padding: 18px 0 0;
+}
+.shell .railPanel .mixNote strong {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font: 650 18px var(--grotesk);
+  letter-spacing: -0.04em;
+}
+.shell .railPanel .mixNote p,
+.shell .railPanel > p {
+  font-size: 15px;
+  line-height: 1.5;
+  margin: 0;
+}
+.shell .railPanel .mixNote p {
+  margin: 7px 0;
+  font-size: 14px;
+}
+.shell .mixNote ul {
+  margin: 10px 0;
+  padding: 0;
+}
+.shell .mixNote li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+  padding: 4px 0;
+  overflow-wrap: anywhere;
+}
+.shell .mixNote li b {
+  font-weight: 600;
+  font-size: 12px;
+  background: var(--paper);
+  border-radius: 6px;
+  padding: 4px 7px;
+}
+.shell .railPanel .mixNote button {
+  border: 0;
+  background: none;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.shell .railPanel .weights {
+  gap: 6px;
+  margin: 2px 0;
+}
+.shell .railPanel .weights label {
+  font: 550 14px/1.3 var(--grotesk);
+  letter-spacing: -0.01em;
+}
+.shell .topicStack:empty {
+  display: none;
+}
+.shell .topicStack span {
+  font-size: 14px;
+  font-weight: 550;
+}
+.shell .space.login {
+  width: min(100%, 460px);
+  display: grid;
+  gap: 15px;
+  padding: clamp(20px, 3vw, 36px);
+  margin: 6vh auto;
+  background: var(--paper);
+  border-radius: 18px;
+  box-shadow: 0 5px 0 #170c1a19;
+}
+.shell .space.login p {
+  margin: 0;
+  line-height: 1.5;
+}
+.shell .space.login label {
+  margin: 0;
+  font-size: 14px;
+}
+.shell .space.login input:not([type="checkbox"]) {
+  font-size: 16px;
+  min-height: 46px;
+  background: #fff;
+}
+.shell .space.login .primary {
+  min-height: 46px;
+}
+.shell .space.login a {
+  text-align: center;
+}
+.shell dialog::backdrop {
+  background: #19161f55;
+  backdrop-filter: blur(4px);
+}
+@container (max-width:510px) {
+  .shell .stream .readerBar button {
+    padding-inline: 8px;
+    min-height: 36px;
+  }
+  .shell .stream .readerBar {
+    gap: 5px;
+  }
+  .shell .stream .post .neighbors {
+    margin-left: 0;
+  }
+}
+@media (min-width: 741px) and (max-width: 1050px) {
+  .shell[data-skin]:not([data-skin="Butter"])
+    .bar
+    :is(nav button, button.make, .signin) {
+    font-size: 13px;
+    padding-inline: 5px;
+  }
+  .shell .bar {
+    gap: 4px;
+    padding-inline: 1.4vw;
+  }
+  .shell[data-skin] .bar .word {
+    font-size: 29px;
+  }
+  .shell:not(.standalone) main .stream {
+    padding-inline: 16px;
+  }
+  .shell[data-skin] .libraryRail .feedTile {
+    display: none;
+  }
+}
+@media (max-width: 740px) {
+  .shell[data-skin]:not([data-skin="Butter"]) .bar nav button {
+    font-size: 12px;
+    letter-spacing: -0.01em;
+    padding-inline: 1px;
+  }
+  .shell[data-skin] .stream h1 {
+    font-size: 31px;
+  }
+  .shell[data-skin] .stream {
+    padding-inline: 16px;
+  }
+  .shell .readerBar {
+    margin-top: 10px;
+  }
+  .shell .stream .post .tools button {
+    min-width: 40px;
+    min-height: 40px;
+  }
+  .shell .stream .post .tools {
+    gap: 3px;
+  }
+  .shell .stream .post .postLinks {
+    gap: 2px 12px;
+  }
+  .shell .stream .memory:not([open]) {
+    float: right;
+  }
+  .shell .bar nav {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+.shell[data-skin="Carbon"] :is(.sidepeek, .miniPeek) {
+  filter: drop-shadow(1.5px 0 0 #fff9ea) drop-shadow(0 1.5px 0 #fff9ea)
+    drop-shadow(0 -1.5px 0 #fff9ea) drop-shadow(-1.5px 0 0 #fff9ea);
+}
+.shell .bar .word {
+  white-space: nowrap;
+}
+.shell .compactSort,
+.shell .mobileBlurb {
+  display: none;
+}
+@container (max-width: 550px) {
+  .shell .stream .readerBar .sorter button[aria-pressed] {
+    display: none;
+  }
+  .shell .stream .readerBar .sorter {
+    margin: 0;
+    gap: 0;
+  }
+  .shell .stream .readerBar .compactSort {
+    display: block;
+    min-height: 36px;
+    width: auto;
+    max-width: 92px;
+    margin: 0;
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 600;
+    background: transparent;
+    border: none;
+    padding: 0 2px;
+  }
+  .shell .stream .readerBar button {
+    padding: 5px 7px;
+  }
+  .shell .stream .readerBar .sourceTabs {
+    gap: 0;
+  }
+  .shell .stream .readerBar {
+    gap: 2px;
+    margin: 8px 0 4px;
+  }
+  .shell .stream .readerBar .sorter button:first-child {
+    min-width: 32px;
+    padding: 5px;
+  }
+  .shell .stream > .description,
+  .shell .stream .shareFeed span {
+    display: none;
+  }
+  .shell .stream .mobileBlurb {
+    display: block;
+  }
+  .shell .stream > .tools {
+    margin: 8px 0;
+    gap: 6px;
+  }
+  .shell .stream > .tools button {
+    padding: 5px 9px;
+    min-height: 36px;
+  }
+  .shell .stream > details.rules {
+    margin: 6px 0;
+  }
+  .shell .stream > details.rules summary {
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .shell .stream > .credit {
+    margin: 2px 0;
+    font-size: 13px;
+  }
+  .shell .stream > h1 {
+    margin: 3px 0;
+  }
+  .shell .stream .switches {
+    margin: 0 0 7px;
+    padding: 0 0 4px;
+  }
+}
+@container (max-width:340px) {
+  .shell .stream .readerBar .sourceTabs button {
+    padding-inline: 5px;
+    font-size: 13px;
+  }
+  .shell .stream .readerBar .compactSort {
+    max-width: 80px;
+    font-size: 13px;
+  }
+  .shell .stream > .tools button {
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 360px) {
+  .shell .bar .word:after {
+    display: none;
+  }
+  .shell[data-skin] .bar .word {
+    font-size: 23px;
+  }
+}
+/* Keep the display face for titles, and give reading and navigation room. */
+.shell[data-skin="Butter"] {
+  --display: Lilita, sans-serif;
+  --display-weight: 400;
+  --case: none;
+  --tracking: -0.018em;
+  --heading: clamp(32px, 2.8vw, 44px);
+  --section: clamp(21px, 1.85vw, 28px);
+}
+.shell[data-skin="Butter"] .libraryRail button:not(.tileMove),
+.shell[data-skin="Butter"] .bar :is(nav button, button.make, .signin),
+.shell[data-skin="Butter"] .switches button {
+  font: 650 15px/1.22 var(--grotesk);
+  text-transform: none;
+  letter-spacing: -0.02em;
+}
+.shell[data-skin="Butter"] .libraryRail button:not(.tileMove) {
+  padding-block: 10px;
+}
+.shell[data-skin="Butter"] .libraryRail button[aria-pressed="true"] {
+  border-radius: 8px;
+}
+.shell[data-skin="Butter"] .stream .post h2 {
+  font-family: var(--grotesk);
+  letter-spacing: -0.027em;
+  line-height: 1.25;
+  font-weight: 670;
+}
+.shell .feedForm .topicChoices .toggleSuggestions {
+  background: none;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.shell .toggleSuggestions svg {
+  width: 14px;
+}
+.shell .toggleSuggestions[aria-expanded="true"] svg {
+  rotate: 180deg;
+}
+@media (min-width: 981px) {
+  .shell[data-skin="Butter"] .bar nav button.current {
+    border-radius: 8px;
+    clip-path: none;
+  }
+  .shell[data-skin="Butter"] .bar button.make {
+    border-radius: 50px;
+    background: #161419;
+    color: var(--accent);
+    padding: 9px 15px;
+    transform: none;
+    clip-path: none;
+  }
+  .shell[data-skin="Butter"] .bar button.make:after {
+    display: none;
+  }
+  .shell[data-skin="Butter"] .bar button.signin {
+    border-radius: 50px;
+    padding-inline: 14px;
+  }
+}
+@media (max-width: 1180px) {
+  .shell[data-skin="Butter"] .bar :is(nav button, button.make, .signin) {
+    font-size: 14px;
+  }
+}
+@media (max-width: 980px) {
+  .shell[data-skin="Butter"] .bar :is(nav button, button.make, .signin) {
+    font-size: 13px;
+  }
+}
+@media (max-width: 740px) {
+  .shell[data-skin="Butter"] .bar nav button {
+    font-size: clamp(10px, 2.8vw, 13px);
+  }
+}

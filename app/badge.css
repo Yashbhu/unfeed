@@ -1,0 +1,94 @@
+/* Keep the official frame at its native size and clear of the controls. */
+.mobilePrivacy {
+  display: none;
+}
+@media (min-width: 741px) {
+  .shell.editing .split .editor.feedForm,
+  .shell:not([data-canvas="true"]) .railPanel,
+  .shell.studioView .space,
+  .shell .market .marketPreview {
+    max-height: calc(100dvh - 134px);
+  }
+  .shell[data-canvas="true"]:not(.standalone):not(.catalog) main {
+    padding-bottom: 54px;
+  }
+}
+@media (max-width: 740px) {
+  .shell .bar nav {
+    bottom: calc(44px + env(safe-area-inset-bottom));
+    padding-bottom: 5px;
+    box-shadow: 0 calc(44px + env(safe-area-inset-bottom)) 0 var(--paper);
+  }
+  body > iframe[title="Built with Mindcase"] {
+    bottom: calc(5px + env(safe-area-inset-bottom)) !important;
+    right: 10px !important;
+  }
+  .shell main,
+  .front .frontEnd {
+    margin-bottom: calc(58px + env(safe-area-inset-bottom));
+  }
+  html {
+    scroll-padding-bottom: calc(112px + env(safe-area-inset-bottom));
+  }
+  .shell:has(.bar nav) ~ .mobilePrivacy {
+    display: inline-flex;
+    align-items: center;
+    position: fixed;
+    bottom: env(safe-area-inset-bottom);
+    height: 44px;
+    left: 16px;
+    z-index: 10;
+    font-weight: 600;
+    font-size: 13px;
+    color: #18171a;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+.privacyPage {
+  background: #ffef88;
+  min-height: 100dvh;
+  padding: clamp(24px, 6vw, 75px) 20px 90px;
+  color: #161419;
+}
+.privacyPage article {
+  max-width: 620px;
+  margin: auto;
+  font-size: 17px;
+  line-height: 1.55;
+}
+.privacyPage article a {
+  align-self: flex-start;
+}
+.privacyPage article a::after {
+  content: none;
+}
+.privacyPage .privacyBrand,
+.privacyPage h1 {
+  font-family: Lilita, sans-serif;
+  letter-spacing: -0.035em;
+  font-weight: 400;
+}
+.privacyPage .privacyBrand {
+  font-size: 32px;
+  text-decoration: none;
+}
+.privacyPage h1 {
+  margin-top: 0.5em;
+  font-size: clamp(54px, 8vw, 85px);
+  line-height: 1;
+}
+.privacyPage h2 {
+  margin: 30px 0 10px;
+  font-size: 24px;
+  letter-spacing: -0.025em;
+}
+.privacyPage p {
+  margin-bottom: 16px;
+}
+.privacyPage a,
+.shell .privacyLink {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
