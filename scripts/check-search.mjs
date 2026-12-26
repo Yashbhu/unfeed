@@ -37,6 +37,7 @@ for (const path of [
   "/?view=Explore",
   "/guides",
   "/guides/how-feed-ranking-works",
+  "/guides/combine-reddit-youtube-x",
   "/guides/follow-or-remix",
   "/guides/build-a-custom-feed",
   "/privacy",
@@ -93,6 +94,7 @@ async function verify(path, canonical = path) {
         head,
         /<meta name="google-site-verification" content="[^"]+"/,
       );
+    assert.match(head, /<link[^>]*rel="preload"[^>]*href="\/lilita.woff2"/);
     const questions = graph.find((e) => e["@type"] === "FAQPage").mainEntity;
     for (const q of questions)
       assert.ok(
@@ -100,6 +102,18 @@ async function verify(path, canonical = path) {
         q.name,
       );
     assert.ok(questions.length >= 3);
+  }
+  if (canonical === "/?view=Explore" && feeds.length) {
+    const list = graph.find((e) => e["@type"] === "CollectionPage")?.mainEntity;
+    assert.equal(list?.["@type"], "ItemList");
+    for (const item of list.itemListElement) {
+      const address = new URL(item.url);
+      assert.equal(address.origin, production);
+      assert.ok(
+        html.includes('href="' + address.pathname + address.search + '"'),
+        "Only visible feeds in ItemList",
+      );
+    }
   }
   if (canonical.startsWith("/guides/")) {
     assert.ok(reader.includes(production + canonical));

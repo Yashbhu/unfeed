@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Check, Search, X } from "lucide-react";
 import { Art } from "./decals";
-import { api } from "./spaces";
+import { api } from "./client-api";
 import { packs, shelf, stickerNames, type StickerName } from "../lib/stickers";
 import type { Pref } from "../lib/model";
 

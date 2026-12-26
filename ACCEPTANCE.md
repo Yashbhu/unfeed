@@ -52,3 +52,12 @@ Run `npm run integration` on a disposable database and `npm run test:graph` agai
 - [x] Show the Studio mascot once beside the Discover heading, including on small screens and searches with no results. Keep Skate's own motion and leave the space free for No mascot.
 - [x] Pin both hands to the list edge. Mirror that edge with Swap side panels. Peek on entry, on desktop Shuffle and after dismissing mobile previews. Skip the peek with reduced motion.
 - [x] Check widths from 320px to 1280px, desktop Shuffle and closing a phone preview. Apply Headphones and Swap side panels in Studio, return to Discover and reload at 360px. Confirm the mascot stays on the right.
+
+## First load, discovery and measurement
+
+- [x] Combine the session lookup and page read limit, then load the directory in the viewer's visibility-filtered database snapshot. Keep reader responses private and uncached.
+- [x] Stream one ranked public preview into desktop Discover. Skip speculative ranking for mobile user agents and Save-Data requests. An alternate selection, failed stream or later revision uses the normal authenticated preview path.
+- [x] Defer the native encoder, graph, editor, Studio and account modules until requested. Verify Shuffle, mobile preview, opening the feed and loading the editor with the retained corpus.
+- [x] Publish the cross-platform guide and matching FAQ, plus a public ItemList for the Discover links. Keep unpublished, retired and sample-only feeds out of the search index.
+- [x] Use first-party Vercel Web Analytics and Speed Insights in production. Collapse feed IDs into a single route. Skip sensitive screens and discard query strings and fragments. Local runs omit both Vercel components.
+- [x] Run npm run build, npm run integration, npm run test:graph and node scripts/check-search.mjs against the local build. The graph test uses the same 78 posts. No ingestion is involved.

@@ -1,3 +1,4 @@
+import { postPosition } from "./orbit";
 import { topicGroups } from "./topics";
 import { branchId, type Branch } from "./personal";
 import type { Ranked } from "./rank";
@@ -82,5 +83,45 @@ export function constellation(
     dots.push(n);
     for (const i of n.indexes) edges.push({ source: n.id, target: "p" + i });
   }
-  return { dots, edges, groups, hubs, creators: [...creators.values()] };
+  // The 2D view uses the same server coordinates as the planet view.
+  // Place labels and creator satellites at the centroid of their own posts.
+  const positions: Record<string, { x: number; y: number }> = {};
+  const cells = new Set<string>();
+  const reserve = (id: string, x: number, y: number) => {
+    for (let turn = 0; turn <= dots.length; turn++) {
+      const a = turn * 2.39996,
+        r = 36 * Math.sqrt(turn);
+      const px = x + r * Math.cos(a),
+        py = y + r * Math.sin(a);
+      const key = Math.round(px / 34) + ":" + Math.round(py / 34);
+      if (cells.has(key) && turn < dots.length) continue;
+      cells.add(key);
+      positions[id] = { x: px, y: py };
+      return;
+    }
+  };
+  items.forEach(({ xyz }, i) => {
+    const { x, y } = postPosition(xyz, i, items.length);
+    reserve("p" + i, x * 490, y * 385);
+  });
+  for (const [j, n] of all.entries()) {
+    const count = n.indexes.length;
+    let x = 0,
+      y = 0;
+    for (const i of n.indexes) {
+      x += positions["p" + i].x / count;
+      y += positions["p" + i].y / count;
+    }
+    const angle = j * 2.39996;
+    const offset = count === 0 ? 500 : count === 1 ? 45 : 0;
+    reserve(n.id, x + offset * Math.cos(angle), y + offset * Math.sin(angle));
+  }
+  return {
+    dots,
+    edges,
+    positions,
+    groups,
+    hubs,
+    creators: [...creators.values()],
+  };
 }

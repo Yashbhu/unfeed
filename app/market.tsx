@@ -1,4 +1,11 @@
-import { useEffect, useState, useRef, type ReactNode } from "react";
+import {
+  Suspense,
+  use,
+  useEffect,
+  useState,
+  useRef,
+  type ReactNode,
+} from "react";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -23,8 +30,8 @@ import {
   type MarketOrder,
 } from "../lib/market";
 import { type Source } from "../lib/content";
-import { Brand } from "./editor";
-import { api } from "./spaces";
+import { Brand } from "./source-picker";
+import { api } from "./client-api";
 import { Recipe } from "./recipe";
 import { storeView, loadView } from "./memory";
 import { z } from "zod";
@@ -37,13 +44,19 @@ type Picked = {
   text: string;
   url: string;
 };
-type Sample = {
+export type Sample = {
   samples: boolean;
   total: number;
   picks: Picked[] | null;
   revision: number;
 };
+export type PreviewSeed = {
+  id: string;
+  revision: number;
+  result: Promise<Sample | null>;
+};
 type Props = {
+  seed?: PreviewSeed;
   interests?: string[];
   day?: number;
   character: Theme["character"];
@@ -77,6 +90,8 @@ function Sleeve({ a }: { a: Algo }) {
   );
 }
 function Preview({
+  initial,
+  pending,
   a,
   go,
   follow,
@@ -86,15 +101,18 @@ function Preview({
   rules,
   show,
 }: {
+  initial?: Sample;
+  pending?: boolean;
   a: Algo;
   rules: boolean;
   show: (v: boolean) => void;
   close?: () => void;
 } & Pick<Props, "go" | "follow" | "remix" | "edit">) {
-  const [result, set] = useState<Sample>();
+  const [result, set] = useState<Sample | undefined>(initial);
   const [failure, fail] = useState(false);
   const [attempt, retry] = useState(0);
   useEffect(() => {
+    if (pending || initial) return;
     const controller = new AbortController();
     const timer = setTimeout(() => {
       api({ op: "read", showcase: true, id: a.id }, controller.signal)
@@ -109,7 +127,7 @@ function Preview({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [a.id, a.revision, attempt]);
+  }, [a.id, a.revision, attempt, initial, pending]);
   const stale = result && (!result.picks || result.revision !== a.revision);
   return (
     <div className="marketPreview">
@@ -222,6 +240,14 @@ function Preview({
     </div>
   );
 }
+function StreamedPreview({
+  result,
+  ...props
+}: React.ComponentProps<typeof Preview> & { result: PreviewSeed["result"] }) {
+  const initial = use(result);
+  return <Preview {...props} initial={initial ?? undefined} />;
+}
+
 export function Market(props: Props) {
   const {
     algos,
@@ -338,15 +364,38 @@ export function Market(props: Props) {
     openSheet(false);
     replayPeek();
   }
-  const detail = chosen && ready && (
-    <Preview
-      {...props}
+  // Discard the server seed permanently when the reader switches feeds.
+  const [seed, clearSeed] = useState(props.seed);
+  const seeded =
+    chosen &&
+    seed &&
+    props.seed === seed &&
+    seed.id === chosen.id &&
+    seed.revision === chosen.revision;
+  useEffect(() => {
+    if (seed && (!seeded || narrow || filtered)) clearSeed(undefined);
+  }, [seed, seeded, narrow, filtered]);
+  const previewProps = chosen && {
+    a: chosen,
+    rules,
+    show,
+    go,
+    follow: props.follow,
+    remix: props.remix,
+    edit: props.edit,
+    close: narrow ? closePreview : undefined,
+  };
+  const detail = previewProps && (
+    <Suspense
       key={chosen.id + ":" + chosen.revision}
-      a={chosen}
-      rules={rules}
-      show={show}
-      close={narrow ? closePreview : undefined}
-    />
+      fallback={<Preview {...previewProps} pending />}
+    >
+      {seeded ? (
+        <StreamedPreview {...previewProps} result={seed.result} />
+      ) : (
+        <Preview {...previewProps} pending={!ready} />
+      )}
+    </Suspense>
   );
   return (
     <section className="market" data-results={filtered} aria-label="Discover">
@@ -607,7 +656,7 @@ export function Market(props: Props) {
           </>
         )}
       </div>
-      {!filtered && chosen && narrow === false && (
+      {!filtered && chosen && narrow !== true && (
         <aside key={chosen.id} aria-label="Selected feed">
           {detail}
         </aside>

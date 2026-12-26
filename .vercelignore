@@ -19,3 +19,6 @@ Caddyfile
 compose.yaml
 
 scripts/sync.sh
+scripts/usage.ts
+scripts/check-ranking-cost.ts
+scripts/verify-graph.ts

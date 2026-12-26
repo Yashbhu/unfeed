@@ -1,11 +1,11 @@
 import type { Algo } from "./model";
 export const about =
-  "Unfeed is a custom social feed builder. Choose topics and sources, tune how posts rank, then keep your feed private or share it for others to follow and remix.";
-export const homeTitle = "Unfeed | Build your own social media feed";
+  "Unfeed lets you combine public posts from Reddit, YouTube and X in one custom feed. Choose topics, adjust ranking and share your feed or keep it private.";
+export const homeTitle = "Unfeed | Custom feeds for Reddit, YouTube and X";
 export const marketTitle =
-  "Discover public feeds and custom algorithms | Unfeed";
+  "Discover custom feeds for Reddit, YouTube and X | Unfeed";
 export const marketDescription =
-  "Browse public feeds on Unfeed without an account. Preview the posts and ranking rules, follow a feed or remix an independent copy.";
+  "Browse public feeds without signing up. Preview posts and ranking rules, then follow a feed or remix it with your own topics and sources.";
 export const privateTitles: Record<string, string> = {
   Login: "Sign in",
   Join: "Create an account",
@@ -54,7 +54,19 @@ export function feedSummary(feed: Algo) {
 export function pageTitle(view: string, a?: Algo) {
   if (view === "Discover") return homeTitle;
   if (view === "Explore") return marketTitle;
-  if (view === "Feed") return (a?.config.name || "Feed") + " · Unfeed";
+  if (view === "Feed") {
+    if (!a) return "Feed · Unfeed";
+    const name = a.config.name.trim();
+    const sourceList = readableList(a.config.sources);
+    const label = name.toLowerCase().endsWith("feed") ? name : name + " feed";
+    return (
+      label +
+      (label.length + sourceList.length <= 46 && sourceList
+        ? " on " + sourceList
+        : "") +
+      " | Unfeed"
+    );
+  }
   return (
     (Object.hasOwn(privateTitles, view) ? privateTitles[view] : "Reader") +
     " · Unfeed"
@@ -65,6 +77,11 @@ export const answers = [
   {
     q: "Which platforms can I read together?",
     a: "You can mix public posts from X, Reddit and YouTube when they’re available in the library. Open Feed details in the reader to check coverage. A new topic searches existing posts, so it can return no matches.",
+    guide: "combine-reddit-youtube-x",
+  },
+  {
+    q: "Can I build a feed without linking my social accounts?",
+    a: "Yes. Enter a topic and choose Build feed. Select your sources and preview the posts before you save. Unfeed uses public posts from its library, so you can leave your social accounts disconnected.",
     guide: "build-a-custom-feed",
   },
   {

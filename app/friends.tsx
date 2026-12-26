@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import type { FriendRow, Roster, Action, MatchPage } from "../lib/friends";
 import { Portrait } from "./portrait";
-import { api } from "./spaces";
+import { api } from "./client-api";
 
 type Props = {
   handle: string | null;

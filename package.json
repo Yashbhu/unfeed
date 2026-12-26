@@ -9,8 +9,9 @@
     "@types/pg": "8.23.1",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
+    "@vercel/analytics": "2.0.1",
+    "@vercel/speed-insights": "2.1.1",
     "cytoscape": "3.35.1",
-    "cytoscape-fcose": "2.2.0",
     "eld": "2.1.1",
     "geist": "1.10.0",
     "lucide-react": "1.96.0",
@@ -39,6 +40,7 @@
     "model": "node --import tsx scripts/model.ts",
     "embed": "node --import tsx --env-file-if-exists=.env.local scripts/embed.ts",
     "benchmark": "node --import tsx --env-file-if-exists=.env.local scripts/benchmark.ts",
+    "usage": "node --import tsx --env-file-if-exists=.env.local scripts/usage.ts",
     "test:graph": "node --import tsx --env-file-if-exists=.env.local scripts/verify-graph.ts"
   }
 }

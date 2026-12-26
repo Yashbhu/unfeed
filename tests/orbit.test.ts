@@ -1,3 +1,5 @@
+import { layoutRows } from "../lib/graph-layout";
+import { constellation } from "../lib/constellation";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -82,4 +84,63 @@ test("Layout is repeatable, uses depth and never creates edges by proximity", ()
       }
       assert.equal(view.byId.size, 5);
     }
+});
+
+test("The server lays out a bounded page without changing the ranking or expanding the graph", () => {
+  const posts = Array.from({ length: 65 }, (_, i) => ({
+    ...rows[i % rows.length],
+    post: { ...rows[i % rows.length].post, id: "p" + i },
+  }));
+  const links = [link("p0", "p1"), link("p5", "p6")];
+  const snapshot = layoutRows(posts, links);
+  assert.deepEqual(layoutRows([], links), []);
+  assert.deepEqual(
+    snapshot,
+    layoutRows(posts, [
+      ...links,
+      link("p0", "p60"),
+      link("p0", "missing"),
+      link("p2", "p2"),
+    ]),
+  );
+  assert.equal(snapshot.filter((r) => r.xyz).length, 60);
+  assert.ok(posts.every((row, i) => !row.xyz && row.post === snapshot[i].post));
+  assert.ok(
+    snapshot
+      .slice(0, 60)
+      .every(
+        (r) =>
+          r.xyz?.length === 3 &&
+          r.xyz.every((v) => Number.isInteger(v) && Math.abs(v) <= 1020),
+      ),
+  );
+  assert.notDeepEqual(snapshot, layoutRows(posts, []));
+});
+
+test("Both views use the server coordinates, including after a source change", () => {
+  const links = [link("p0", "p1")];
+  const posts = layoutRows(rows, links);
+  const all = universe(posts, links, []);
+  for (const lens of ["all", "cross", "X"] as const) {
+    const selection = throughLens(all, lens);
+    for (const body of arrange(selection, selection.worlds).nodes) {
+      if (body.row)
+        assert.deepEqual(
+          [body.x, body.y, body.z],
+          posts[body.row.index].xyz!.map((v) => v / 1000),
+        );
+    }
+  }
+  const branches = [
+    { label: "Studio", kind: "interest" as const, posts: [0, 2, 3] },
+  ];
+  const net = constellation(posts, links, branches);
+  assert.deepEqual(
+    net.positions,
+    constellation(posts, links, branches).positions,
+  );
+  assert.equal(net.dots.length, Object.keys(net.positions).length);
+  assert.equal(net.positions.p0.x, (posts[0].xyz![0] / 1000) * 490);
+  for (const { x, y } of Object.values(net.positions))
+    assert.ok(Number.isFinite(x) && Number.isFinite(y));
 });

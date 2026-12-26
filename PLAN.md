@@ -19,7 +19,7 @@ Reviewed all 457 lines of unfeed-product-spec.md v0.1 plus README-ASSETS.md, lan
 
 - [x] Server-rendered guest entry and metadata, original URLs, source/date context, explanations, 20-item display increments, periodic new-match check, draft preview, preset weights, public/private saves, revision archive and restore through editor, editable fork attribution, delete, reports, session write limits, follow, save, More/Less, hide/undo and preference-based mutes.
 - [x] At 1120×700 entered open source, previewed and changed weights, published locally, copied link, bookmarked and verified state. At 390×844 opened Indie Games, followed, forked, privately saved, checked attribution and library. Temporary test entries removed. Tests cover a second viewer, ownership, unpublish, version history and delete. The desktop and mobile checks covered complementary paths, not every permutation or a physical device.
-- [ ] No per-visit unread history, signed snapshot cursors, frozen comparison or semantic diff. Current pagination reveals a bounded list in memory. Refresh checks every two minutes while visible. Collection needs a separately enabled scheduler. Guest overlays apply within a browser. Abuse controls need edge limits, moderator workflow, takedown propagation and consent-based telemetry.
+- [ ] No per-visit unread history, signed snapshot cursors, frozen comparison or semantic diff. Current pagination reveals a bounded list in memory. Refresh checks on activity after ten minutes or on return after five minutes. Collection needs a separately enabled scheduler. Guest overlays apply within a browser. Abuse controls need edge limits, moderator workflow, takedown propagation and consent-based telemetry.
 
 ## M4–M5 · Launch
 

@@ -26,7 +26,7 @@ import { suggestions } from "../lib/suggestions";
 import { loadView, storeView } from "./memory";
 import { Computer } from "./net-art";
 import { Brand, SourcePicker, selectionValid } from "./source-picker";
-import { api } from "./spaces";
+import { api } from "./client-api";
 import type { State } from "./home";
 
 type Props = {

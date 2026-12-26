@@ -116,14 +116,18 @@ export async function retrieve(
  (select id from eligible where document @@ to_tsquery('simple',nullif($3,'')) order by ts_rank(document,to_tsquery('simple',nullif($3,''))) desc,published desc,id limit 160)
  union (select id from eligible where data->>'creator'=any($4) order by published desc,id limit 40)
  union select x.id from unnest($1::text[]) s cross join lateral (select id from eligible where source=s order by published desc,id limit 40) x)
- select data from pool join posts using(id)`,
+ select data, (select to_regclass('post_semantics') is not null) as has_index from pool join posts using(id)`,
     [c.sources, samples, terms.slice(0, 120).join(" | "), history.authors],
   );
   const baseline = rows.rows.map((r) => r.data as Post);
   const plain = { posts: baseline, dense: undefined };
   if (samples || mode === "baseline") return plain;
   try {
-    if (!(await denseReady())) {
+    const available =
+      process.env.UNFEED_VECTORS !== "off" &&
+      existsSync(join(modelDir, "model_quantized.onnx")) &&
+      (rows.rows[0]?.has_index ?? (await denseReady()));
+    if (!available) {
       if (mode === "hybrid")
         throw Error("Run npm run model and npm run embed before benchmarking");
       return plain;
@@ -224,6 +228,6 @@ export async function retrieve(
   } catch (e) {
     if (mode === "hybrid") throw e;
     console.warn("Local vector retrieval unavailable, using lexical ranking");
-    return plain;
+    return { ...plain, degraded: true };
   }
 }

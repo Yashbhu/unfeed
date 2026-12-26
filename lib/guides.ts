@@ -95,5 +95,36 @@ export const guides = [
     example:
       "A friend follows everything in open source, but you prefer project announcements. Remix their feed, narrow the topics, and switch to Fresh first. Your friend keeps the original mix.",
   },
+  {
+    slug: "combine-reddit-youtube-x",
+    art: "build",
+    title: "How to combine Reddit, YouTube and X in one feed",
+    label: "Read three platforms together",
+    intro:
+      "In Unfeed, choose one topic, turn on Reddit, YouTube and X under Sources, then preview the mix. You can read public posts without connecting any social accounts.",
+    action: "Build a cross-platform feed",
+    href: "/?view=Discover#start",
+    sections: [
+      {
+        title: "Start with a question",
+        body: "Suppose you want to learn how people make indie games. Search Discover for indie games and open a feed to see the posts it collects. You can remix its rules or start your own feed with that topic.",
+      },
+      {
+        title: "Check what each source contributes",
+        body: "Use the source filters to look at one platform at a time. You might find a development walkthrough on YouTube, a troubleshooting thread on Reddit and a short project update on X. Open the original post for the full discussion.",
+      },
+      {
+        title: "Adjust a one-sided mix",
+        body: "Switch back to All. Raise Variety if one creator or source dominates. When you care more about a specific technique than recent news, raise Relevance and lower Freshness. Compare the first few results after each change.",
+      },
+      {
+        title: "What if a platform is missing?",
+        body: "Unfeed ranks public posts already in its library. It cannot import a private timeline or guarantee a post from every platform. Remove a required phrase or widen the time window to see whether more posts qualify.",
+      },
+    ],
+    exampleTitle: "A useful first comparison",
+    example:
+      "Try indie games with all three sources. Then switch off X and check whether the longer discussions and videos answer your question. Keep the combination that helps you learn.",
+  },
 ] as const;
 export type Guide = (typeof guides)[number];

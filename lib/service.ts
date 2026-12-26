@@ -1,13 +1,17 @@
+import { computeRanking, defaultHome, emptyHistory } from "./feed-ranking";
+import { neutralReader, publicRanks, rankingWindow } from "./public-ranks";
+import type { Entry } from "./discovery";
+import { layoutRows } from "./graph-layout";
 import { defaults, previewSchema, type Mix } from "./tuning";
 import { listedCard } from "./profile-store";
 import { feedVisible } from "./visibility";
 import { accountSummary, friends, friendAction, matchPage } from "./friends";
-import { retrieve, savedVectors } from "./retrieve";
+import { denseReady, savedVectors } from "./retrieve";
 import { postGraph } from "./vectors";
-import { affinityGraph, type Feedback } from "./graph";
+import type { Feedback } from "./graph";
 import { createHash, randomUUID } from "node:crypto";
 import { record } from "./events";
-import { languageFilter, validateLanguage } from "./language";
+import { validateLanguage } from "./language";
 import { db } from "./db";
 import {
   schema,
@@ -18,7 +22,7 @@ import {
   type Pref,
   type Algo,
 } from "./model";
-import { likedTopics, rank, topicKeys, type History } from "./rank";
+import { likedTopics, topicKeys } from "./rank";
 import { sources, type Post } from "./content";
 import { z } from "zod";
 const key = z.string().min(1).max(120);
@@ -105,7 +109,29 @@ const request = z.discriminatedUnion("op", [
   }),
 ]);
 const query = (sql: string, args: unknown[] = []) => db.query(sql, args);
-export async function service(person: string, input: unknown) {
+type Defer = (task: () => Promise<void>) => void;
+let directory:
+  { version: string; entries: Entry[]; expires: number } | undefined;
+// Some local installations run without the optional pgvector table.
+let indexProbe: Promise<boolean> | undefined;
+async function indexed() {
+  if (process.env.UNFEED_VECTORS === "off") return false;
+  return (indexProbe ??= denseReady()
+    .then((ok) => {
+      if (!ok) indexProbe = undefined;
+      return ok;
+    })
+    .catch(() => {
+      indexProbe = undefined;
+      return false;
+    }));
+}
+
+export async function service(
+  person: string,
+  input: unknown,
+  warmHome?: Defer,
+) {
   const b = request.parse(input);
   if (b.op === "compare") {
     const now = Date.now();
@@ -332,14 +358,20 @@ export async function service(person: string, input: unknown) {
     await record(person, b.kind, b.scope);
     return {};
   }
-  return readFeed(person, b);
+  return readFeed(person, b, undefined, Date.now(), warmHome);
 }
 async function readFeed(
   person: string,
   b: Extract<z.output<typeof request>, { op: "read" }>,
   draft?: Mix,
   now = Date.now(),
+  warmHome?: Defer,
 ) {
+  const withVectors = await indexed();
+  // Hold the exact directory reference corresponding to the stamp sent to
+  // PostgreSQL. Concurrent requests can replace the module-level entry.
+  const prior =
+    b.directory && directory && directory.expires > now ? directory : undefined;
   // One snapshot and one round trip for the reader shell. Keep the query
   // scoped to this person and never cache profile data on the server.
   const {
@@ -360,19 +392,40 @@ async function readFeed(
  where a.id::text<>$1 and (p.preferences->>'listed'='true' or s.mode is not null) and not exists(select from removed where target='@'||a.handle) and (s.mode='block' or not exists(select from subscriptions rev where rev.person=a.id::text and rev.curator::text=$1 and rev.mode='block'))
  order by s.mode nulls last,a.handle limit 100),
      coverage as (
-       select source, count(*)::int total, max(fetched) fetched,
-         bit_xor(hashtextextended(id || '/' || posts.xmin::text,0))::text stamp from posts, library
-       where (run is null)=library.samples and not exists(select from removed where target=id) group by source
+       select p.source, count(*)::int total, max(p.fetched) fetched,
+         bit_xor(hashtextextended(concat_ws('/',p.id,p.tableoid,p.xmin,p.ctid,r.xmin,r.ctid
+           ${withVectors ? ",v.xmin,v.ctid" : ""}),0))::text stamp
+       from posts p left join runs r on r.id=p.run
+       ${withVectors ? "left join post_semantics v on v.post=p.id" : ""}
+       cross join library
+       where (p.run is null)=library.samples and not exists(select from removed where target=p.id)
+       group by p.source
+     ), corpus as (
+       select json_agg(c order by c.source) as coverage from coverage c
      )
-     select samples,
+     select samples, corpus.coverage,
+       case when $5::boolean and not samples and corpus.coverage::text is distinct from $7 then (
+         select json_agg(to_jsonb(d)-'published' order by d.published desc,d.id)
+         from (select recent.* from unnest($6::text[]) as sources(platform)
+        cross join lateral (
+          select p.id,p.source,p.data->>'author' author,p.data->>'creator' creator,
+            p.data->>'community' community,p.data->>'url' url,
+            left(coalesce(nullif(p.data->>'title',''),p.data->>'body',''),320) excerpt,
+            p.published
+          from posts p join runs r on r.id=p.run and r.source=p.source
+          where p.source=platform and r.provider='mindcase' and r.status='completed'
+            and r.job is not null and not exists(select from removed where target=p.id)
+          order by p.published desc,p.id limit 160
+        ) recent order by recent.published desc,recent.id) d
+       ) end as entries,
        case when not $3 then (select row_to_json(a) from (${accountSummary}) a) end as viewer,
        case when not $3 then (select preferences from profiles where person=$1) end as prefs,
        case when not $3 then (select json_agg(p) from visible_people p) end as people,
-       case when not $3 then (select json_agg(c order by c.source) from coverage c) end as coverage,
+       case when $5 then corpus.coverage::text end as directory_version,
        case when $4 then (select json_build_array(count(*),max(updated),
           bit_xor(hashtextextended(concat_ws('/',post,kind,scope,xmin),0))::text)
           from reactions where person=$1 and kind<>'opened') end as feedback,
-       (select json_agg(a) from visible_feeds a) as algos from library`,
+       (select json_agg(a) from visible_feeds a) as algos from library cross join corpus`,
     [
       person,
       b.id ?? "",
@@ -382,6 +435,9 @@ async function readFeed(
         !b.directory &&
         !b.saved &&
         !b.showcase,
+      !!b.directory && !b.showcase,
+      b.directory && !b.showcase ? sources : [],
+      prior?.version ?? null,
     ],
   );
   const { viewer, samples } = snapshot;
@@ -399,15 +455,9 @@ async function readFeed(
       fetched: new Date(r.fetched).toISOString(),
     }),
   );
-  const history: History = {
-    liked: [],
-    less: [],
-    negative: [],
-    hidden: [],
-    saved: [],
-    authors: [],
-    words: [],
-  };
+  const history = emptyHistory();
+  const corpus =
+    !samples && snapshot.coverage ? JSON.stringify(snapshot.coverage) : "";
   const featured = b.featured
     ? (algos.find((a) => a.public && a.collection) ??
       algos.find((a) => a.public))
@@ -443,8 +493,7 @@ async function readFeed(
     b.preview ??
     (b.home || (b.featured && !featured)
       ? {
-          ...base,
-          name: "For you",
+          ...defaultHome,
           sources: prefs.platforms ?? base.sources,
           topics: prefs.paused ? [] : prefs.interests.slice(0, 8),
           weights: (tuning ?? defaults).weights,
@@ -474,7 +523,7 @@ async function readFeed(
               people,
               snapshot.coverage,
               snapshot.feedback,
-              Math.floor(Date.now() / 900000),
+              Math.floor(now / rankingWindow),
             ]),
           )
           .digest("hex")
@@ -508,34 +557,37 @@ async function readFeed(
   };
   // Public discovery is a projection of the shared corpus, never an ingestion job.
   if (b.directory && !b.showcase) {
-    const entries = samples
-      ? []
-      : (
-          await query(
-            `select recent.* from unnest($1::text[]) as sources(platform)
-        cross join lateral (
-          select p.id,p.source,p.data->>'author' author,p.data->>'creator' creator,
-            p.data->>'community' community,p.data->>'url' url,
-            left(coalesce(nullif(p.data->>'title',''),p.data->>'body',''),320) excerpt,
-            p.published
-          from posts p join runs r on r.id=p.run and r.source=p.source
-          where p.source=platform and r.provider='mindcase' and r.status='completed'
-            and r.job is not null and not exists(select from removed where target=p.id)
-          order by p.published desc,p.id limit 160
-        ) recent order by recent.published desc,recent.id`,
-            [sources],
-          )
-        ).rows.map(({ published, ...entry }) => entry);
+    const version: string | null = snapshot.directory_version;
+    let entries: Entry[] = snapshot.entries ?? [];
+    if (version && !samples) {
+      if (prior?.version === version) entries = structuredClone(prior.entries);
+      else if (Buffer.byteLength(JSON.stringify(entries)) <= 2 * 1024 * 1024)
+        directory = {
+          version,
+          entries: structuredClone(entries),
+          expires: now + rankingWindow,
+        };
+      if (warmHome && !handle && neutralReader(prefs)) {
+        warmHome(async () => {
+          try {
+            await publicRanks(corpus, now, undefined, true);
+          } catch {
+            // Best effort only. A reader can retry through normal retrieval.
+          }
+        });
+      }
+    }
     return { ...empty, entries };
   }
   if (!c && !b.saved) return empty;
   // A preview represents the public recipe, independent of the viewer.
-  const reactions = b.preview
-    ? { rows: [] }
-    : await query(
-        `select scope,kind,data,updated from reactions join posts on post=id where person=$1 and kind<>'opened' and (scope=$3 or kind='saved') and not exists(select from removed where target=id) and (run is null)=$2 order by updated desc,post,kind limit 1000`,
-        [person, samples, scope],
-      );
+  const reactions =
+    b.preview || snapshot.feedback?.[0] === 0
+      ? { rows: [] }
+      : await query(
+          `select scope,kind,data,updated from reactions join posts on post=id where person=$1 and kind<>'opened' and (scope=$3 or kind='saved') and not exists(select from removed where target=id) and (run is null)=$2 order by updated desc,post,kind limit 1000`,
+          [person, samples, scope],
+        );
   const words = new Set<string>();
   for (const { kind, data, scope: origin } of reactions.rows as {
     scope: string;
@@ -562,16 +614,11 @@ async function readFeed(
     const items = reactions.rows
       .filter((r) => r.kind === "saved")
       .map((r) => ({ post: r.data as Post }));
-    return {
-      ...empty,
-      items,
-      ...postGraph(
-        items.map((item) => item.post),
-        samples
-          ? undefined
-          : await savedVectors(items.map((item) => item.post)),
-      ),
-    };
+    const network = postGraph(
+      items.map((item) => item.post),
+      samples ? undefined : await savedVectors(items.map((item) => item.post)),
+    );
+    return { ...empty, items: layoutRows(items, network.links), ...network };
   }
   if (!c) return empty;
   const originals = new Set<string>();
@@ -597,37 +644,41 @@ async function readFeed(
           (r) =>
             r.scope === scope && ["liked", "less", "saved"].includes(r.kind),
         ) as Feedback[]);
-  const { posts, dense } = await retrieve(
-    c,
-    b.preview || prefs.paused ? [] : prefs.interests,
-    history,
-    samples,
-    feedback,
-    now,
-    "auto",
-    tuning,
-  );
-  const candidates = posts.filter((p) => !originals.has(p.id));
-  const affinity = affinityGraph(feedback, candidates, now, tuning);
-  const language = b.preview ? undefined : await languageFilter(prefs.language);
-  const items = rank(
-    candidates,
-    c,
-    b.preview
-      ? { interests: [], muted: [] }
-      : prefs.paused
-        ? { ...prefs, interests: [] }
-        : draft
-          ? { ...prefs, influence: draft.influence }
-          : prefs,
-    history,
-    now,
-    b.order,
-    affinity.paths,
-    dense,
-    language?.matches,
-    tuning,
-  );
+  // Never forward user-provided configuration to the shared cache.
+  // Even a cache hit follows fresh visibility, follows and history checks.
+  const shared =
+    b.showcase ||
+    (!draft &&
+      !b.preview &&
+      !b.channel &&
+      !b.likedOnly &&
+      !b.featured &&
+      (!b.order || b.order === "personal") &&
+      neutralReader(prefs) &&
+      !reactions.rows.length &&
+      (b.home ? !b.id : active?.public))
+      ? publicRanks(corpus, now, b.showcase || !b.home ? active : undefined)
+      : undefined;
+  const ranked = shared
+    ? await shared
+    : (
+        await computeRanking(c, now, samples, {
+          prefs: b.preview
+            ? { interests: [], muted: [] }
+            : prefs.paused
+              ? { ...prefs, interests: [] }
+              : draft
+                ? { ...prefs, influence: draft.influence }
+                : prefs,
+          history,
+          feedback,
+          originals,
+          order: b.order,
+          tuning,
+          preview: !!b.preview,
+        })
+      ).result;
+  const { items } = ranked;
   if (b.showcase)
     return {
       picks: items.slice(0, 3).map(({ post }) => ({
@@ -641,16 +692,5 @@ async function readFeed(
       samples,
       revision: active!.revision,
     };
-  const network = postGraph(
-    items.map((x) => x.post),
-    dense?.vectors,
-  );
-  return {
-    ...empty,
-    items,
-    ...network,
-    ...language?.summary(),
-    signals: affinity.topics,
-    semantic: !!dense,
-  };
+  return { ...empty, ...ranked };
 }

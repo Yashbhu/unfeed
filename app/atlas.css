@@ -294,7 +294,7 @@
   inset: -28px;
   pointer-events: none;
 }
-.shell .atlas :is(svg.starDust, svg.mapEdges) {
+.shell .atlas :is(svg.starDust, canvas.mapEdges) {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -304,29 +304,26 @@
 .shell .atlas .starDust svg {
   overflow: visible;
 }
-.atlas .mapEdges {
-  fill: none;
-  stroke-linecap: round;
-  stroke-width: 1.45;
+.atlas .skySpace {
+  contain: layout paint;
+  overflow: clip;
 }
-.atlas .postArc {
-  stroke: #c7c2e3;
-  stroke-width: 1.05;
+.atlas .skySpace .mapTip[hidden] {
+  display: none;
 }
-.atlas .postArc.lit {
-  stroke: #fffce8;
-}
-.atlas .topicArc {
-  stroke: var(--gas);
-}
-.atlas .mapEdges .lit {
-  stroke-width: 2.25;
-  filter: drop-shadow(0 0 4px #fff8ce52);
+.atlas .skySpace .mapTip {
+  top: 0;
+  left: 0;
 }
 .shell .atlas .skySpace :is(button.skyCore, button.spaceNode) {
   padding: 0;
   position: absolute;
-  transform: translate(-50%, -50%);
+  left: 0;
+  top: 0;
+  will-change: transform;
+  width: 28px;
+  height: 28px;
+  margin: -14px;
   border: 0;
   border-radius: 50%;
   background: none;
@@ -334,7 +331,15 @@
   min-width: 0;
   min-height: 0;
 }
-.shell .atlas .skySpace .skyCore {
+.shell .atlas .skySpace button.worldNode {
+  width: 56px;
+  height: 56px;
+  margin: -28px;
+}
+.shell .atlas .skySpace button.skyCore {
+  width: 112px;
+  height: 112px;
+  margin: -56px;
   z-index: 6;
   box-shadow: 0 0 66px #ff84d42f;
 }
@@ -345,23 +350,22 @@
   pointer-events: none;
   filter: drop-shadow(0 7px 10px #06031468);
 }
-.shell .atlas .spaceNode:is([aria-pressed="true"], [data-lit="true"]) {
+.shell
+  .atlas
+  .spaceNode:is([aria-pressed="true"], [data-lit="true"])
+  > :first-child {
   outline: 2px solid var(--lemon);
   outline-offset: 3px;
   box-shadow: 0 0 22px #fff19b75;
 }
-.shell .atlas .spaceNode .brand {
-  width: 100%;
-  height: 100%;
-  font-size: 52cqw;
-  box-shadow:
-    inset -2px -3px 5px #1e0b2e48,
-    inset 1px 1px 3px #fff8,
-    0 2px 5px #07040f66;
+.shell .atlas .skySpace button.postNode {
+  will-change: auto;
+  transition: none;
+  opacity: 0;
+  box-shadow: none;
+  z-index: 10;
 }
-.shell .atlas .postNode {
-  container-type: inline-size;
-}
+
 .atlas .hue0 {
   --gas: #ff80c0;
   --shade: #a21873;
@@ -427,7 +431,7 @@
 .atlas .planetName {
   position: absolute;
   left: 50%;
-  top: calc(100% + 5px);
+  top: 50%;
   transform: translateX(-50%);
   max-width: 144px;
   color: #fffef7;
@@ -839,16 +843,6 @@
   .shell .atlas .mapBack {
     margin-bottom: 7px;
   }
-  .atlas .mapEdges path:not(.lit) {
-    stroke-width: 0.8;
-  }
-  .atlas .mapEdges path.lit {
-    stroke-width: 1.6;
-    filter: none;
-  }
-  .atlas .mapEdges path.trail {
-    stroke-width: 3;
-  }
   .atlas .mapLenses {
     scroll-padding: 10px;
   }
@@ -883,30 +877,11 @@
     transition: none;
   }
 }
-.shell .atlas .spaceNode[data-small="true"] .brand {
-  font-size: 0;
-}
-.shell .atlas .spaceNode[data-small="true"] svg {
-  visibility: hidden;
-}
-.shell .atlas .spaceNode.postNode:after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: max(24px, 100%);
-  height: max(24px, 100%);
-  border-radius: 100%;
-  transform: translate(-50%, -50%);
-}
-.shell .atlas .spaceNode[data-trail="true"] {
+.shell .atlas .spaceNode[data-trail="true"] > :first-child {
   outline: 2px dashed var(--lemon);
   outline-offset: 3px;
 }
-.atlas .mapEdges .trail {
-  stroke: var(--lemon);
-  stroke-width: 3.5;
-}
+
 .shell .atlas .mapStory button.trailLink {
   display: grid;
   width: 100%;

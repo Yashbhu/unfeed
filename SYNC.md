@@ -9,10 +9,10 @@ One PostgreSQL database holds public posts, embeddings and the import ledger. Ev
 | Open a feed or save an interest | Rank stored posts using the reader's settings and feedback. Missing coverage can mean an empty feed. |
 | Scroll | Reveal more of the current ranked set, 20 at a time, up to 60. |
 | Refresh | Check PostgreSQL. Reuse the displayed result if the private change token still matches. |
-| Leave the reader open | A visible feed checks about every two minutes. New matches are offered without moving the reading position. |
+| Leave the reader open | Active reading checks at most once every ten minutes, or on return after five minutes. Idle and hidden tabs do no background polling. New matches are offered without moving the reading position. |
 | Pause imports | Previously imported posts remain available. See the last library import under Details. |
 
-None of these actions sends a Mindcase request. There is no streaming connection. Browser checks still use app and database resources. Ranked responses are private and cannot be shared through a CDN. The change token covers the reader, visible feed recipes, personal feedback and settings, library changes and a 15-minute clock for time decay. Fixed date windows, saved pages and previews bypass the shortcut. The clock also bounds lag for later embedding-only changes.
+None of these actions sends a Mindcase request. There is no streaming connection. Browser checks still use app and database resources. Ranked responses are private and cannot be shared through a CDN. The change token covers the reader, visible feed recipes, personal feedback and settings, library changes and a 15-minute clock for time decay. Fixed date windows, saved pages and previews bypass the shortcut. The coverage stamp includes source receipts and indexed vector revisions when the vector table is available.
 
 ## No-spend checks
 

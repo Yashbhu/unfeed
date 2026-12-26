@@ -828,3 +828,10 @@
     width: 34px;
   }
 }
+
+/* The desktop preview ships with the first paint. Phones open it on demand. */
+@media (max-width: 820px) {
+  .shell .market > aside {
+    display: none;
+  }
+}

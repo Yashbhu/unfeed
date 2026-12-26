@@ -13,7 +13,7 @@ import { Art } from "./decals";
 import type { StickerName } from "../lib/stickers";
 import { Portrait, initials } from "./portrait";
 import { Crop } from "./crop";
-import { api } from "./spaces";
+import { api } from "./client-api";
 import { announceSession, sessionChanged, viewerHeaders } from "./session";
 
 function initial(data: State) {

@@ -18,7 +18,14 @@ const stop = new Set(
     " ",
   ),
 );
+// Only public post text is reusable. Copy before per-feed TF-IDF weighting.
+const sparseFeatures = new Map<string, Map<string, number>>();
 export function features(p: Pick<Post, "title" | "body" | "community">) {
+  const title = p.title.slice(0, 400),
+    body = p.body.slice(0, 1500);
+  const key = JSON.stringify([title, body, p.community]);
+  const cached = sparseFeatures.get(key);
+  if (cached) return new Map(cached);
   const bag = new Map<string, number>();
   function add(key: string, value: number) {
     bag.set(key, Math.max(value, bag.get(key) ?? 0));
@@ -47,9 +54,14 @@ export function features(p: Pick<Post, "title" | "body" | "community">) {
       prior = word;
     }
   }
-  scan(p.title.slice(0, 400), 1.5);
-  scan(p.body.slice(0, 1500), 1);
+  scan(title, 1.5);
+  scan(body, 1);
   scan(p.community.replace(/^r\//, ""), 0.75);
+  if (key.length <= 5000 && bag.size <= 512) {
+    if (sparseFeatures.size >= 256)
+      sparseFeatures.delete(sparseFeatures.keys().next().value!);
+    sparseFeatures.set(key, new Map(bag));
+  }
   return bag;
 }
 
@@ -81,27 +93,30 @@ export function postGraph(
     for (let j = 0; j < i; j++) {
       const a = vectors[i],
         b = vectors[j];
-      const shared = [...(a.size < b.size ? a : b).keys()].filter(
-        (k) => a.has(k) && b.has(k),
-      );
       const u = dense?.get(items[i].id),
         v = dense?.get(items[j].id);
       const semantic = !!(u && v);
-      if (!semantic && shared.length < 2) continue;
-      const product = (t: string) => a.get(t)! * b.get(t)!;
-      const similarity =
+      const cosine =
         u && v
           ? Math.min(
               1,
               u.reduce((sum, x, k) => sum + x * v[k], 0),
             )
-          : Math.min(
-              1,
-              shared.reduce((s, t) => s + product(t), 0),
-            );
+          : undefined;
+      if (cosine !== undefined && cosine < 0.46) continue;
+      const smaller = a.size < b.size ? a : b;
+      const larger = smaller === a ? b : a;
+      const shared = [...smaller.keys()].filter((k) => larger.has(k));
+      if (!semantic && shared.length < 2) continue;
+      const product = (t: string) => a.get(t)! * b.get(t)!;
+      const similarity =
+        cosine ??
+        Math.min(
+          1,
+          shared.reduce((s, t) => s + product(t), 0),
+        );
       const phrases = shared.filter((t) => t.includes(" "));
-      if (similarity < (semantic ? 0.46 : phrases.length ? 0.045 : 0.095))
-        continue;
+      if (!semantic && similarity < (phrases.length ? 0.045 : 0.095)) continue;
       const terms = shared
         .filter(
           (t) =>

@@ -26,6 +26,14 @@ export default function Privacy() {
           Mindcase count people and runs, including guests. We send no topics,
           account details or post text in those signals.
         </p>
+        <h2>Traffic and speed</h2>
+        <p>
+          We use Vercel Web Analytics to count visits and Speed Insights to
+          measure how quickly pages load and respond. We group feeds under one
+          screen name and strip query strings and fragments from reported page
+          URLs. We skip account, profile and saved pages. We don’t send your
+          handle, topics or post text as analytics events.
+        </p>
         <h2>Your feed</h2>
         <p>
           A session cookie connects this browser to your saved feeds,

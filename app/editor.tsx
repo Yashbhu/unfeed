@@ -10,48 +10,9 @@ import { coverUrl, base, signals, type Config, type Theme } from "../lib/model";
 import { availableSources, type Coverage } from "../lib/platforms";
 import { storeView } from "./memory";
 import { FeedIdentity } from "./feed-identity";
-const split = (v: string) =>
-  v
-    .split(",")
-    .map((x) => x.trim())
-    .filter(Boolean);
 import { Brand, SourcePicker } from "./source-picker";
-export { Brand };
-export function Terms({
-  name,
-  values,
-  change,
-}: {
-  name: string;
-  values: string[];
-  change: (v: string[]) => void;
-}) {
-  const [raw, type] = useState(values.join(", "));
-  useEffect(() => {
-    if (JSON.stringify(split(raw)) !== JSON.stringify(values))
-      type(values.join(", "));
-  }, [values]);
-  return (
-    <label>
-      {name}
-      <input
-        value={raw}
-        name={name}
-        autoComplete="off"
-        placeholder={
-          name === "Topics"
-            ? "Add topics, separated by commas…"
-            : "Words or phrases…"
-        }
-        onChange={(e) => {
-          type(e.target.value);
-          change(split(e.target.value));
-        }}
-      />
-    </label>
-  );
-}
-
+import { Terms } from "./terms";
+export { Brand, Terms };
 const presets: { label: string; weights: Config["weights"] }[] = [
   { label: "Balanced", weights: base.weights },
   { label: "Fresh first", weights: [45, 100, 10, 15, 5] },

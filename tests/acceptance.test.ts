@@ -77,3 +77,28 @@ test("Signed-in wordmarks bypass the personal feed redirect", () => {
   );
   assert.match(html, /<a href="\/\?view=Discover" class="word">unfeed\.<\/a>/);
 });
+
+test("The graph shortcut waits for both posts and interactive navigation", () => {
+  const noop = () => {};
+  for (const ready of [false, true]) {
+    for (const interactive of [false, true]) {
+      const html = renderToStaticMarkup(
+        createElement(ReaderNav, {
+          page: "Home",
+          editing: false,
+          canBack: false,
+          ready,
+          interactive,
+          go: noop,
+          create: noop,
+          preferences: noop,
+          graph: noop,
+          friends: null,
+        }),
+      );
+      const shortcut = html.match(/<button class="navGraph"[^>]*>/)?.[0];
+      assert.ok(shortcut);
+      assert.equal(shortcut.includes("disabled"), !(ready && interactive));
+    }
+  }
+});

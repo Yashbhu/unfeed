@@ -96,6 +96,7 @@ export const PeekingPlanet = memo(function PeekingPlanet({
             <g key={x}>
               <ellipse cx={x} cy="-23" rx="28" ry="15" />
               <circle
+                className="planetPupil"
                 cx={x + 5 + Math.sin(yaw) * 7}
                 cy={-25 + Math.sin(pitch) * 3}
                 r="8"

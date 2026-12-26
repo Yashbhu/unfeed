@@ -21,6 +21,23 @@ import {
   Heart,
 } from "lucide-react";
 
+// On a cold visit the server has already sent posts, but the event handlers
+// may still be loading. Only advertise an active control once it can open.
+function prepareGraph() {
+  void import("./vector-map").catch(() => {
+    // An optional preload must never interrupt normal feed navigation.
+  });
+}
+
+export function graphTrigger(ready: boolean) {
+  return {
+    disabled: !ready,
+    onPointerEnter: prepareGraph,
+    onFocus: prepareGraph,
+    onPointerDown: prepareGraph,
+  };
+}
+
 const destinations = [
   ["Home", "Home", House],
   ["Explore", "Discover", Compass],
@@ -35,6 +52,7 @@ export function ReaderNav({
   origin,
   editing,
   ready,
+  interactive = true,
   handle,
   card,
   go,
@@ -49,6 +67,7 @@ export function ReaderNav({
   origin?: string;
   editing: boolean;
   ready: boolean;
+  interactive?: boolean;
   card?: Card | null;
   handle?: string | null;
   go: (page: string) => void;
@@ -135,7 +154,7 @@ export function ReaderNav({
       {!editing && ["Home", "Feed", "Saved", "Liked"].includes(page) && (
         <button
           className="navGraph"
-          disabled={!ready}
+          {...graphTrigger(ready && interactive)}
           aria-label="Open graph"
           title="Explore your graph"
           aria-haspopup="dialog"

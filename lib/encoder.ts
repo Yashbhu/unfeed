@@ -1,8 +1,6 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { Tokenizer } from "@huggingface/tokenizers";
-import { InferenceSession, Tensor } from "onnxruntime-node";
 import type { Post } from "./content";
 export const revision = "751bff37182d3f1213fa05d7196b954e230abad9";
 export const modelId =
@@ -32,6 +30,10 @@ export function postText(p: Post) {
     .slice(0, 2400);
 }
 async function load() {
+  const [{ Tokenizer }, { InferenceSession, Tensor }] = await Promise.all([
+    import("@huggingface/tokenizers"),
+    import("onnxruntime-node"),
+  ]);
   const bytes = (name: string) =>
     checked(name, readFileSync(join(modelDir, name)));
   const tokenizer = new Tokenizer(
@@ -43,7 +45,7 @@ async function load() {
     intraOpNumThreads: 2,
     interOpNumThreads: 1,
   });
-  return { tokenizer, session };
+  return { tokenizer, session, Tensor };
 }
 let engine: ReturnType<typeof load> | undefined;
 let outstanding = 0;
@@ -53,7 +55,7 @@ export async function encode(text: string) {
     throw Error("Local encoder unavailable");
   outstanding++;
   try {
-    const { tokenizer, session } = await (engine ??= load());
+    const { tokenizer, session, Tensor } = await (engine ??= load());
     const ids = tokenizer.encode(
       text.normalize("NFKC").trim().slice(0, 2400),
     ).ids;

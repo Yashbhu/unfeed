@@ -28,7 +28,9 @@ export function universe(
   links: VectorLink[],
   personal: Branch[],
 ) {
-  const rows = items.slice(0, 60).map(({ post }, index) => ({ post, index }));
+  const rows = items
+    .slice(0, 60)
+    .map(({ post, xyz }, index) => ({ post, xyz, index }));
   const byId = new Map(rows.map((r) => [r.post.id, r]));
   const graph = connections([...byId.keys()], links);
   const pairs = [...graph]
@@ -107,8 +109,18 @@ export const homeCamera: Camera = { yaw: 0, pitch: 0, zoom: 1, dx: 0, dy: 0 };
 export const clamp = (n: number, min: number, max: number) =>
   Math.min(max, Math.max(min, n));
 
-// Stable anchors for the topic planets. The other bodies settle into clusters
-// with springs along real graph edges and a short-range repulsive force.
+// The backend returns each post's position. Filters keep those positions.
+// Older cached snapshots and later saved pages use a linear-time spiral.
+export function postPosition(xyz: Ranked["xyz"], i: number, count: number) {
+  if (xyz) return { x: xyz[0] / 1000, y: xyz[1] / 1000, z: xyz[2] / 1000 };
+  const angle = i * 2.39996,
+    r = 0.4 + 0.54 * Math.sqrt((i + 0.5) / count);
+  return {
+    x: r * Math.cos(angle),
+    y: r * Math.sin(angle),
+    z: 0.63 * Math.sin(i * 3.813 + 0.41),
+  };
+}
 export function arrange(snapshot: Snapshot, worlds: World[]) {
   const planets: Node[] = worlds.map((world, i) => {
     const angle = [
@@ -125,18 +137,11 @@ export function arrange(snapshot: Snapshot, worlds: World[]) {
       z: 0.36 * Math.sin(i * 4 + 1),
     };
   });
-  const moons: Node[] = snapshot.rows.map((row, i) => {
-    const angle = i * 2.39996,
-      r = 0.46 + 0.38 * Math.sqrt((i + 0.5) / snapshot.rows.length);
-    return {
-      id: row.post.id,
-      row,
-      x: r * Math.cos(angle),
-      y: r * Math.sin(angle),
-      z: 0.63 * Math.sin(i * 3.813 + 0.41),
-    };
-  });
-  const depth = new Map(moons.map((n) => [n, n.z]));
+  const moons: Node[] = snapshot.rows.map((row, i) => ({
+    id: row.post.id,
+    row,
+    ...postPosition(row.xyz, i, snapshot.rows.length),
+  }));
   const nodes = [...planets, ...moons];
   const index = new Map(nodes.map((n) => [n.id, n]));
   const edges = [
@@ -153,42 +158,6 @@ export function arrange(snapshot: Snapshot, worlds: World[]) {
       strength: e.similarity,
     })),
   ];
-  for (let k = 0; k < 85; k++) {
-    const heat = 1 - k / 90;
-    for (const { a, b, strength } of edges) {
-      const dx = a.x - b.x,
-        dy = a.y - b.y,
-        dz = a.z - b.z;
-      const d = Math.hypot(dx, dy, dz) || 0.001;
-      const pull =
-        (heat * (0.023 + 0.052 * strength) * (d - (0.55 - 0.22 * strength))) /
-        d;
-      if (!a.world) {
-        a.x -= pull * dx;
-        a.y -= pull * dy;
-        a.z -= pull * dz;
-      }
-      b.x += pull * dx;
-      b.y += pull * dy;
-      b.z += pull * dz;
-    }
-    for (const n of moons) {
-      for (const m of nodes) {
-        if (m === n) continue;
-        const x = n.x - m.x,
-          y = n.y - m.y,
-          d = Math.hypot(x, y) || 0.001;
-        const f = (Math.max(0, (m.world ? 0.4 : 0.335) - d) * 0.45 * heat) / d;
-        n.x += x * f;
-        n.y += y * f;
-      }
-      n.z += (depth.get(n)! - n.z) * 0.09 * heat;
-      const radius = Math.hypot(n.x, n.y) || 0.001;
-      const force = clamp(radius, 0.435, 1.04) / radius;
-      n.x = clamp(n.x * force, -0.91, 0.91);
-      n.y = clamp(n.y * force, -0.91, 0.91);
-    }
-  }
   return { nodes, edges };
 }
 export function rotate(p: XYZ, c: Camera) {
@@ -240,7 +209,7 @@ export function project(
     };
   });
   const center = core * magnify;
-  for (let pass = 0; pass < 19; pass++) {
+  for (let pass = 0; pass < (compact ? 9 : 6); pass++) {
     for (let i = 0; i < positions.length; i++) {
       const a = positions[i];
       for (let j = 0; j < i; j++) {
@@ -249,9 +218,10 @@ export function project(
           y = a.y - b.y;
         const pad = compact ? 7 : 13;
         const sx = a.half + b.half + pad - Math.abs(x);
+        if (sx <= 0) continue;
         const sy =
           (y > 0 ? b.bottom + a.r : a.bottom + b.r) + pad - Math.abs(y);
-        if (sx <= 0 || sy <= 0) continue;
+        if (sy <= 0) continue;
         const share =
           a.n.world === b.n.world
             ? 0.5
@@ -269,7 +239,7 @@ export function project(
       }
       const safeX = center * 1.61 + a.half + 8;
       const safeY = center + (a.y > 0 ? a.r : a.bottom) + 8;
-      const d = Math.hypot(a.x / safeX, a.y / safeY);
+      const d = Math.sqrt((a.x / safeX) ** 2 + (a.y / safeY) ** 2);
       if (d < 1) {
         a.x = (a.x || 0.1) / (d || 0.01);
         a.y = (a.y || 0.1) / (d || 0.01);

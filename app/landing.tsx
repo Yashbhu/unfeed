@@ -200,8 +200,8 @@ export function Landing({
               </span>
             </h1>
             <p>
-              Build a custom social feed across platforms. Pick the topics and
-              decide what comes first.
+              Mix Reddit, YouTube and X in one feed. Pick your topics and decide
+              what comes first.
             </p>
             <form
               className="startMix"
@@ -356,7 +356,7 @@ export function Landing({
         aria-labelledby="questions-title"
       >
         <div>
-          <h2 id="questions-title">Good to know.</h2>
+          <h2 id="questions-title">About Unfeed.</h2>
           <a className="lightLink" href="/guides">
             Read the guides <ArrowUpRight />
           </a>

@@ -22,12 +22,14 @@ async function main() {
       await c.query(`insert into posts(id,source,published,data,run,fetched)
       select p.id,p.source,p.published,p.data,p.run,p.fetched from public.posts p join runs r on r.id=p.run
       where not exists(select from public.removed where target=p.id)`);
-    if (r.rowCount !== 78)
-      throw Error("This integration test requires the retained 78 posts");
+    if (!r.rowCount)
+      throw Error("This integration test requires retained posts");
     for (const args of [
       ["scripts/embed.ts"],
+      ["scripts/check-ranking-cost.ts"],
       ["scripts/check-personal.ts"],
       ["--test", "tests/semantic.test.ts"],
+      ["--test", "tests/public-cache.test.ts"],
     ]) {
       const child = spawnSync(process.execPath, ["--import", "tsx", ...args], {
         env: {

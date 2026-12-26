@@ -8,8 +8,6 @@ import type { Config, Pref } from "./model";
 import { tokens, expand } from "./topics";
 export { expand, likedTopics, topicKeys } from "./topics";
 const compact = (t: string) => " " + tokens(t).join(" ") + " ";
-const matches = (t: string, list: string[]) =>
-  list.filter((v) => tokens(v).length && t.includes(compact(v)));
 export type History = {
   liked: string[];
   opened?: string[];
@@ -42,7 +40,19 @@ export function rank(
   if (tuning)
     c = { ...c, weights: tuning.weights, diversity: tuning.diversity };
   const custom = compileRule(tuning?.rule ?? "");
+  // Compile each distinct phrase once per reader request.
+  const phrases = new Map<string, string>();
+  const matches = (text: string, list: string[]) =>
+    list.filter((label) => {
+      let phrase = phrases.get(label);
+      if (phrase === undefined) {
+        phrase = compact(label);
+        phrases.set(label, phrase);
+      }
+      return phrase.length > 2 && text.includes(phrase);
+    });
   const related = expand(c.topics);
+  const exclusions = [...p.muted, ...c.exclude];
   const candidates = posts.flatMap((post) => {
     const text = compact(
       [post.title, post.body, post.author, post.creator, post.community].join(
@@ -53,7 +63,7 @@ export function rank(
       !c.sources.includes(post.source) ||
       (c.format && formatOf(post) !== c.format) ||
       h.hidden.includes(post.id) ||
-      matches(text, [...p.muted, ...c.exclude]).length
+      matches(text, exclusions).length
     )
       return [];
     const hits = matches(text, c.topics),
@@ -229,20 +239,30 @@ export function rank(
     a.push(raw);
     pools.set(cohort, a);
   }
+  // One sorted pass per cohort preserves the exact tied midrank without
+  // scanning and allocating two arrays for every candidate.
+  const percentiles = new Map<string, Map<number, number>>();
+  for (const [cohort, pool] of pools) {
+    if (pool.length < 30) continue;
+    pool.sort((a, b) => a - b);
+    const values = new Map<number, number>();
+    for (let i = 0; i < pool.length;) {
+      let end = i + 1;
+      while (end < pool.length && pool[end] === pool[i]) end++;
+      values.set(pool[i], (i + end) / (2 * pool.length));
+      i = end;
+    }
+    percentiles.set(cohort, values);
+  }
   const items = candidates
     .map((x) => {
-      const pool = pools.get(x.cohort)!;
-      x.values[4] =
-        pool.length < 30
-          ? 0.5
-          : (pool.filter((v) => v < x.raw).length +
-              0.5 * pool.filter((v) => v === x.raw).length) /
-            pool.length;
+      const cohort = percentiles.get(x.cohort);
+      x.values[4] = cohort?.get(x.raw) ?? 0.5;
       x.adjustments.rule = custom(x.values);
       const parts = x.values.map((v, i) => (100 * v * c.weights[i]) / sum);
       return {
         ...x,
-        sparseEngagement: pool.length < 30,
+        sparseEngagement: !cohort,
         parts,
         score:
           parts.reduce((a, b) => a + b, 0) +
@@ -351,4 +371,6 @@ export function rank(
   }
   return chosen.map(({ unique, raw, values, ...rest }) => rest);
 }
-export type Ranked = ReturnType<typeof rank>[number];
+export type Ranked = ReturnType<typeof rank>[number] & {
+  xyz?: import("./graph-layout").Coordinates;
+};

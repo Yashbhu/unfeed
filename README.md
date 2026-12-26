@@ -49,6 +49,16 @@ Run npm test for unit tests or npm run integration on a disposable database with
 
 The Vercel production project is **yashbhus-projects/unfeed**. See [the deployment notes](LAUNCH.md#vercel-and-neon) before updating it. The public build uses Next.js on Node 24. Neon supplies PostgreSQL. The public project has no Mindcase key. New paid reservations default to zero in both Node and Compose until an operator explicitly sets a budget.
 
+### Keeping feed reads inexpensive
+
+- [x] Reuse neutral public rankings and graph layouts for up to 15 minutes. Compute Home after an eligible landing request and prepare a published feed when its public preview is requested. New server processes start cold. A burst for the same ranking shares one computation per process.
+- [x] Check visibility, library version, reader settings and reactions on every read. Keep the HTTP response private. Private recipes, drafts, saved posts, explicit filters, dated feeds and personalized results bypass shared ranking. Only the authorized public directory excerpts and public post features are reusable. Set UNFEED_RANK_CACHE=off to disable precomputed rankings.
+- [x] Bound the shared ranking cache to 32 entries and 6 MiB of serialized results per warm process. No extra hosted service or scheduled warmup. Library changes, vector revisions and moderation invalidate cached results on the next read. Each cache hit still requires PostgreSQL.
+- [x] Replace idle polling with activity checks. See [sync behavior](SYNC.md).
+- [x] Run `npm run test:graph` on a local database with retained posts, model assets and schema creation permission. The benchmark compares 40 unique neutral readers in batches of eight with caching disabled and enabled. It checks identical posts, explanations and graph links at a fixed instant. Results measure the service in one warm process, excluding HTTP, session and network time.
+
+Run `npm run usage` from a trusted checkout connected to the target database for a one-query check of database size, vector storage, connections and recent reader counters. It can wake a sleeping database. These statistics measure a single database. Use [Neon Project Overview](https://neon.com/docs/introduction/monitor-usage) for provider-metered usage and `vercel billing usage` for team limits. If headroom is low, keep imports paused and check traffic before increasing spend.
+
 ### Self-hosting
 
 Docker Compose includes PostgreSQL with a persistent volume, a migration job, a Next.js web service, an optional Caddy HTTPS reverse proxy and a manual worker. The database is internal. Set DB_PASSWORD, WEB_DB_PASSWORD and WORKER_DB_PASSWORD to distinct secrets with at least 20 characters. Set DOMAIN and APP_ORIGIN to the public hostname and the full trusted HTTPS origin respectively. The bootstrap account runs migrations. The reader and worker receive separate PostgreSQL roles. The scheduled worker sees topic digests and aggregate demand per source. It cannot read individual profiles or follows. The worker alone receives MINDCASE_API_KEY. The public profile requires DNS pointing to the server and ports 80 and 443. Validate rights, backup policy, host, credentials and the official badge flow before opening traffic.

@@ -1,3 +1,4 @@
+import { availableSources, type Coverage } from "./platforms";
 import { dailyOrder } from "./tour";
 import { signals, type Algo, type Config } from "./model";
 export const marketOrders = [
@@ -139,4 +140,19 @@ export function suggestedFeeds(
     })
     .sort((a, b) => b.score - a.score)
     .map((row) => row.feed);
+}
+
+// Match the first render of the directory, before per-tab choices are restored.
+export function discoverOrder(data: {
+  algos: Algo[];
+  prefs: { paused?: boolean; interests: string[] };
+  coverage: Coverage[];
+  day?: number;
+}) {
+  return suggestedFeeds(
+    marketFeeds(data.algos, "", "All", "Suggested"),
+    data.prefs.paused ? [] : data.prefs.interests,
+    availableSources(data.coverage),
+    data.day ?? 0,
+  );
 }

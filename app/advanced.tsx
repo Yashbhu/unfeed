@@ -19,7 +19,7 @@ import {
 import type { Pref } from "../lib/model";
 import { signals } from "../lib/model";
 import type { Source } from "../lib/platforms";
-import { api } from "./spaces";
+import { api } from "./client-api";
 import { Room, Eyes } from "./room";
 
 type Result = {

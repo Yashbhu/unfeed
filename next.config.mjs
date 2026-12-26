@@ -34,6 +34,15 @@ export default {
   experimental: { cpus: 1 },
   async headers() {
     return [
+      ...["/lilita.woff2", "/barlow.woff2"].map((source) => ({
+        source,
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=86400, stale-while-revalidate=604800",
+          },
+        ],
+      })),
       ...["/api/:path*", "/auth/:path*"].map((source) => ({
         source,
         headers: [

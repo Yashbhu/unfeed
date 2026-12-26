@@ -13,8 +13,8 @@ import {
   Shuffle,
   ChevronRight,
 } from "lucide-react";
-import cytoscape, { type Core, type LayoutOptions } from "cytoscape";
-import fcose from "cytoscape-fcose";
+import cytoscape, { type Core } from "cytoscape";
+
 import { z } from "zod";
 import { constellation, type Dot } from "../lib/constellation";
 import { signals } from "../lib/model";
@@ -25,7 +25,7 @@ import { Score } from "./score";
 
 import { loadView, storeView } from "./memory";
 import { Room, Eyes } from "./room";
-cytoscape.use(fcose);
+
 const colors = {
   post: "#393933",
   topic: "#e29d00",
@@ -57,8 +57,7 @@ function Network({
 }) {
   const root = useRef<HTMLDivElement>(null),
     core = useRef<Core | null>(null),
-    pick = useRef(choose),
-    [failed, setFailed] = useState(false);
+    pick = useRef(choose);
   pick.current = choose;
   useEffect(() => {
     const container = root.current;
@@ -156,37 +155,15 @@ function Network({
         },
         { selector: ".hide", style: { display: "none" } },
       ],
-      layout: { name: "grid" },
+      layout: { name: "preset", positions: model.positions, fit: false },
+      pixelRatio: Math.min(2, window.devicePixelRatio),
     });
     core.current = cy;
     function fit() {
       cy.resize();
       fitGraph(cy);
     }
-    try {
-      if (model.dots.length > 1)
-        cy.layout({
-          name: "fcose",
-          quality: "default",
-          randomize: true,
-          animate: false,
-          fit: false,
-          packComponents: true,
-          nodeRepulsion: () => 5500,
-          idealEdgeLength: () => 70,
-          gravity: 0.27,
-          numIter: 1200,
-        } as LayoutOptions).run();
-      fit();
-    } catch {
-      cy.layout({
-        name: "cose",
-        animate: false,
-        padding: 46,
-        randomize: true,
-      }).run();
-      setFailed(true);
-    }
+    fit();
     const observer = new ResizeObserver(fit);
     observer.observe(container);
     cy.on("tap", "node", (e) =>
@@ -204,19 +181,24 @@ function Network({
       container.style.cursor = "grab";
     });
     let raf = 0;
+    let lastZoom = -1;
     const labels = () => {
+      raf = 0;
       const occupied: { x: number; y: number; w: number }[] = [];
       const z = cy.zoom();
       cy.batch(() => {
         // Keep small targets legible when many posts fit on a phone.
-        cy.nodes().forEach((n) => {
-          const size = Math.max(
-            n.data("size"),
-            (n.hasClass("hub") ? 12 : 5) / z,
-          );
-          n.style({ width: size, height: size });
-        });
-        cy.edges().style("width", Math.min(1.7, 1.1 / z));
+        if (z !== lastZoom) {
+          lastZoom = z;
+          cy.nodes().forEach((n) => {
+            const size = Math.max(
+              n.data("size"),
+              (n.hasClass("hub") ? 12 : 5) / z,
+            );
+            n.style({ width: size, height: size });
+          });
+          cy.edges().style("width", Math.min(1.7, 1.1 / z));
+        }
 
         cy.nodes(".hub")
           .sort(
@@ -244,10 +226,9 @@ function Network({
       });
     };
     function schedule() {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(labels);
+      if (!raf) raf = requestAnimationFrame(labels);
     }
-    cy.on("zoom drag free", schedule);
+    cy.on("zoom free", schedule);
     schedule();
     return () => {
       observer.disconnect();
@@ -324,7 +305,6 @@ function Network({
             ),
         )}
       </div>
-      {failed && <small>Compact layout</small>}
     </div>
   );
 }

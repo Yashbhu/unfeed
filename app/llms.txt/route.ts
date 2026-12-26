@@ -1,5 +1,5 @@
 import { absolute } from "../../lib/indexing";
-import { about, catalogPath } from "../../lib/public-pages";
+import { about, catalogPath, answers } from "../../lib/public-pages";
 import { guides } from "../../lib/guides";
 export const dynamic = "force-static";
 export function GET() {
@@ -20,6 +20,9 @@ export function GET() {
     "",
     ...guides.map((g) => link(g.title, "/guides/" + g.slug)),
     "",
+    "## Common questions",
+    "",
+    ...answers.flatMap(({ q, a }) => ["### " + q, "", a, ""]),
     "## Site information",
     "",
     link("Privacy", "/privacy"),

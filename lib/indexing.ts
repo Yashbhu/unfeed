@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { Algo } from "./model";
 import { db } from "./db";
 import { feedPath, publicFeed } from "./public-pages";
 function configuredOrigin() {
@@ -108,4 +109,20 @@ export async function publicFeedPaths() {
     order by a.updated desc,a.id limit 49000`,
   );
   return result.rows.filter(publicFeed).map((a) => feedPath(a.id));
+}
+
+// Only the links in the initially visible list belong in public markup.
+export function catalogItems(feeds: Algo[]) {
+  const visible = feeds.slice(0, 24).filter(publicFeed);
+  if (!visible.length) return;
+  return {
+    "@type": "ItemList",
+    numberOfItems: visible.length,
+    itemListElement: visible.map((a, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: a.config.name,
+      url: absolute(feedPath(a.id)),
+    })),
+  };
 }

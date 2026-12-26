@@ -7,7 +7,7 @@ import {
 } from "../lib/reader-session";
 import type { Card, MyCard } from "../lib/profile";
 import { useViewerGuard } from "./session";
-import { ReaderNav } from "./reader-nav";
+import { graphTrigger, ReaderNav } from "./reader-nav";
 import { FeedRun } from "../lib/feed-run";
 import { PostMedia } from "./post-media";
 import { mediaAction } from "../lib/media";
@@ -17,15 +17,35 @@ import { Deck } from "./mix-art";
 import { branches, branchId } from "../lib/personal";
 import { LanguagePicker, languageName } from "./language-picker";
 import { FeedArt } from "./feed-art";
-import { Market } from "./market";
-import { Editor, Terms, Brand } from "./editor";
-import { RenameFeed } from "./feed-identity";
+import { Market, type PreviewSeed } from "./market";
+import { Terms } from "./terms";
+import { Brand } from "./source-picker";
 import dynamic from "next/dynamic";
+const StickerShop = dynamic(() =>
+  import("./sticker-shop").then((m) => m.StickerShop),
+);
+const RenameFeed = dynamic(() =>
+  import("./feed-identity").then((m) => m.RenameFeed),
+);
+const Setup = dynamic(() => import("./onboarding").then((m) => m.Setup));
+const Editor = dynamic(() => import("./editor").then((m) => m.Editor));
+const Profile = dynamic(() => import("./spaces").then((m) => m.Profile));
+const Login = dynamic(() => import("./spaces").then((m) => m.Login));
+const Studio = dynamic(() => import("./spaces").then((m) => m.Studio));
+const People = dynamic(() => import("./spaces").then((m) => m.People));
+const Friends = dynamic(() => import("./friends").then((m) => m.Friends));
 const Advanced = dynamic(() => import("./advanced").then((m) => m.Advanced), {
   ssr: false,
 });
-const VectorMap = dynamic(() =>
-  import("./vector-map").then((m) => m.VectorMap),
+const VectorMap = dynamic(
+  () => import("./vector-map").then((m) => m.VectorMap),
+  {
+    loading: () => (
+      <div className="readerNotice" role="status">
+        Opening graph…
+      </div>
+    ),
+  },
 );
 import type { VectorLink } from "../lib/vectors";
 import { useLayoutEffect } from "react";
@@ -56,17 +76,15 @@ import {
 import { Layer, Mascot } from "./decals";
 import { dimensions, Dividers } from "./board";
 import { excerpt } from "../lib/excerpt";
-import { Login, Profile, Studio, People, api } from "./spaces";
-import { Setup } from "./onboarding";
-import { StickerShop } from "./sticker-shop";
+import { api } from "./client-api";
+import { refreshGate } from "../lib/reader-refresh";
 import { readerStyle, original, type Theme } from "../lib/model";
 import { House, Palette, LayoutGrid, List } from "lucide-react";
 import { orbitTopics } from "../lib/tour";
-import { Friends } from "./friends";
 import { Landing } from "./landing";
 import { Computer } from "./net-art";
 import { Edition } from "./edition";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useMemo } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -148,6 +166,7 @@ const short = (n: number) =>
   }).format(n);
 export default function Home({
   initialData,
+  initialPreview,
   initialPage,
   initialId,
   clerkEnabled,
@@ -158,6 +177,7 @@ export default function Home({
   googleEnabled: boolean;
   loginFailed: boolean;
   initialData?: State;
+  initialPreview?: PreviewSeed;
   initialPage: string;
   initialId: string;
 }) {
@@ -626,18 +646,26 @@ export default function Home({
     };
   }, []);
   useEffect(() => {
+    if (editor || loading || !(id || page === "Home" || page === "Liked"))
+      return;
+    const due = refreshGate(Date.now());
+    const controller = new AbortController();
     let version = data?.syncVersion;
     let disposed = false;
     let polling = false;
-    const timer = setInterval(() => {
+    const check = (event: Event) => {
       if (
         document.hidden ||
+        !navigator.onLine ||
         polling ||
         mutation.current ||
         pendingSettings.current ||
-        editor ||
-        loading ||
-        !(id || page === "Home" || page === "Liked")
+        !due(
+          Date.now(),
+          event.type === "visibilitychange" ||
+            event.type === "focus" ||
+            event.type === "online",
+        )
       )
         return;
       if (!data) {
@@ -646,15 +674,18 @@ export default function Home({
       }
       const current = seq.current;
       polling = true;
-      api({
-        op: "read",
-        ifVersion: version,
-        id: id || undefined,
-        home: page === "Home" || page === "Liked",
-        likedOnly: page === "Liked",
-        order: sort,
-        channel: currentChannel.current,
-      })
+      api(
+        {
+          op: "read",
+          ifVersion: version,
+          id: id || undefined,
+          home: page === "Home" || page === "Liked",
+          likedOnly: page === "Liked",
+          order: sort,
+          channel: currentChannel.current,
+        },
+        controller.signal,
+      )
         .then((next: State | { unchanged: true; syncVersion: string }) => {
           if (disposed || current !== seq.current || "unchanged" in next)
             return;
@@ -703,10 +734,15 @@ export default function Home({
         .finally(() => {
           polling = false;
         });
-    }, 120000);
+    };
+    const options = { passive: true, signal: controller.signal };
+    document.addEventListener("visibilitychange", check, options);
+    document.addEventListener("scroll", check, { ...options, capture: true });
+    for (const event of ["focus", "online", "pointerdown", "keydown"])
+      window.addEventListener(event, check, options);
     return () => {
       disposed = true;
-      clearInterval(timer);
+      controller.abort();
     };
   }, [page, id, editor, data, sort, loading]);
   useEffect(() => {
@@ -1305,14 +1341,19 @@ export default function Home({
     ? searched.filter((r) => r.post.source === selectedSource)
     : searched;
   const onboarding = ["Setup", "Login", "Join"].includes(page) && !editor;
-  const activeNodes =
-    data &&
+  const personalGraph =
+    !!data &&
     !editor &&
     (page === "Home" || !!active || liked) &&
     !data.prefs.paused &&
-    sort === "personal"
-      ? branches(data.items, data.prefs.interests, page === "Home")
-      : [];
+    sort === "personal";
+  const activeNodes = useMemo(
+    () =>
+      personalGraph && data
+        ? branches(data.items, data.prefs.interests, page === "Home")
+        : [],
+    [personalGraph, data?.items, data?.prefs.interests, page],
+  );
   function localLink(event: React.MouseEvent) {
     if (
       event.defaultPrevented ||
@@ -1515,6 +1556,7 @@ export default function Home({
               card={data?.card}
               handle={data?.handle}
               ready={!!data}
+              interactive={ready}
               go={navigate}
               create={() => start()}
               preferences={() => preferences()}
@@ -1880,7 +1922,11 @@ export default function Home({
                 )}
                 {!designing && (
                   <div className="mixNote">
-                    <button className="graphAction" onClick={() => openMap("")}>
+                    <button
+                      className="graphAction"
+                      {...graphTrigger(ready)}
+                      onClick={() => openMap("")}
+                    >
                       <Orbit /> Explore connections <ArrowUpRight />
                     </button>
                     {data.prefs.paused ? (
@@ -1902,6 +1948,7 @@ export default function Home({
                           .map((n) => (
                             <button
                               key={n.kind + n.label}
+                              {...graphTrigger(ready)}
                               onClick={() => openMap({ branch: branchId(n) })}
                               aria-haspopup="dialog"
                               title={"See matches for " + n.label}
@@ -2218,6 +2265,7 @@ export default function Home({
           ))}
         {data && explore && !editor && (
           <Market
+            seed={data === initialData ? initialPreview : undefined}
             entries={data.entries ?? []}
             day={data.day}
             interests={data.prefs.paused ? [] : data.prefs.interests}
@@ -3180,6 +3228,7 @@ export default function Home({
                           ) && (
                             <button
                               className="wormhole"
+                              {...graphTrigger(ready)}
                               aria-label="Related posts"
                               title="Explore related posts"
                               onClick={() => openMap(x.id)}

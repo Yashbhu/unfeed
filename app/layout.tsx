@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { Measurement } from "./measurement";
 import { GeistSans } from "geist/font/sans";
 import "@fontsource-variable/space-grotesk";
 import "@fontsource-variable/fraunces";
@@ -59,6 +61,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         style={{ backgroundColor: "inherit" }}
       >
         {children}
+        {process.env.VERCEL_ENV === "production" && (
+          <Suspense fallback={null}>
+            <Measurement />
+          </Suspense>
+        )}
         <a className="mobilePrivacy" href="/privacy">
           Privacy
         </a>

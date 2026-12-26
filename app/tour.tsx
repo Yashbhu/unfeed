@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { Brand } from "./source-picker";
 import { Star, Pointer } from "./net-art";
-import { api } from "./spaces";
+import { api } from "./client-api";
 import type { Config } from "../lib/model";
 import type { Post } from "../lib/content";
 import { addTopics, type Mix, initialMix } from "../lib/tour";

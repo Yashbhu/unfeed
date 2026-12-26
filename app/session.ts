@@ -21,38 +21,48 @@ export function useViewerGuard(tag?: string) {
   useLayoutEffect(() => {
     if (!tag) return;
     current = tag;
-    let active = true,
-      seq = 0;
+    let active = true;
+    let pending: AbortController | undefined;
+    const cancel = () => {
+      pending?.abort();
+      pending = undefined;
+    };
     const root = document.documentElement;
     const shield = () => {
       root.dataset.checking = "session";
     };
     const hide = () => {
-      seq++;
+      cancel();
       shield();
     };
     const check = async () => {
-      const n = ++seq;
       if (document.hidden) {
-        shield();
+        hide();
         return;
       }
+      // Focus and visibilitychange can arrive together on one tab switch.
+      // Share that check, but never reuse one across a session change.
+      if (pending) return;
+      const request = new AbortController();
+      pending = request;
       try {
         const res = await fetch("/api/session", {
           cache: "no-store",
-          signal: AbortSignal.timeout(8000),
+          signal: AbortSignal.any([request.signal, AbortSignal.timeout(8000)]),
         });
         if (!res.ok) throw Error();
         const { viewer } = await res.json();
-        if (!active || seq !== n) return;
+        if (!active || pending !== request) return;
         if (viewer !== tag) {
           sessionChanged();
           return;
         }
         delete root.dataset.checking;
       } catch {
-        if (active && seq === n && root.dataset.checking)
+        if (active && pending === request && root.dataset.checking)
           root.dataset.checking = "offline";
+      } finally {
+        if (pending === request) pending = undefined;
       }
     };
     const visibility = () => (document.hidden ? hide() : void check());
@@ -64,7 +74,7 @@ export function useViewerGuard(tag?: string) {
     };
     const storage = (e: StorageEvent) => {
       if (e.key === key) {
-        shield();
+        hide();
         void check();
       }
     };
@@ -84,6 +94,7 @@ export function useViewerGuard(tag?: string) {
     if (document.hidden) hide();
     return () => {
       active = false;
+      cancel();
       clearInterval(timer);
       current = "";
       document.removeEventListener("visibilitychange", visibility);
