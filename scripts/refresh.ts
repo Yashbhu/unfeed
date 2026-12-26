@@ -1,4 +1,5 @@
 import { publicFeeds } from "../lib/public-feeds";
+import { selectionTarget } from "../lib/source-selection";
 import { db } from "../lib/db";
 import { approvedTopics, scheduledBatch, sourceLimits } from "../lib/sync-plan";
 import {
@@ -9,9 +10,9 @@ import {
   startsPerMinute,
   availableMicros,
 } from "../lib/worker";
-async function run() {
+async function run(args = process.argv.slice(2)) {
   const { MINDCASE_API_KEY: key, UNFEED_TOPICS: topics } = process.env;
-  const args = process.argv.slice(2);
+
   const scheduled = args.includes("--scheduled") || args.includes("--check");
   const selected = workerSources(process.env.UNFEED_SOURCES).filter(
     (source) =>
@@ -26,10 +27,12 @@ async function run() {
   const probe = args.includes("--probe");
   const rows = probe
     ? 1
-    : Number(
-        process.env.UNFEED_ROWS_PER_SOURCE?.trim() ||
-          (selected.length > 6 ? 3 : 15),
-      );
+    : scheduled
+      ? selectionTarget()
+      : Number(
+          process.env.UNFEED_ROWS_PER_SOURCE?.trim() ||
+            (selected.length > 6 ? 3 : 15),
+        );
   const limits = sourceLimits(probe ? "" : process.env.UNFEED_SOURCE_LIMITS);
   const plans = batches(selected, rows).map((plan) => ({
     ...plan,
@@ -119,7 +122,8 @@ async function run() {
       rows,
       undefined,
       batch.map((j) => j.source),
-      Object.fromEntries(batch.map((j) => [j.source, j.rows])),
+      limits,
+      { starter: list[0] },
     );
   }
   if (!key) throw Error("Set MINDCASE_API_KEY before running");
@@ -152,7 +156,57 @@ async function run() {
     limits,
   );
 }
-run()
+// Dedicated PostgreSQL session for self-hosted workers. A notification carries
+// no user data. Coalesce bursts and rescan on a timer for missed notifications,
+// restarts and batches that had to wait for another slot.
+async function watch() {
+  if (
+    !process.env.MINDCASE_API_KEY ||
+    !process.env.UNFEED_TOPICS ||
+    !(Number(process.env.UNFEED_DAILY_MICROS) > 0)
+  )
+    throw Error(
+      "Sync paused. Missing worker credentials, approved topics or positive budget.",
+    );
+  const listener = await db.connect();
+  let dirty = true;
+  let wake: (() => void) | undefined;
+  let disconnected = false;
+  listener.on("notification", () => {
+    dirty = true;
+    wake?.();
+  });
+  listener.on("error", () => {
+    disconnected = true;
+    wake?.();
+  });
+  try {
+    await listener.query("LISTEN unfeed_selection");
+    while (!disconnected) {
+      if (!dirty)
+        await new Promise<void>((resolve) => {
+          const timer = setTimeout(resolve, 300000);
+          wake = () => {
+            clearTimeout(timer);
+            resolve();
+          };
+        });
+      wake = undefined;
+      if (disconnected) break;
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      dirty = false;
+      try {
+        await run(["--scheduled"]);
+      } catch {
+        console.warn("Check the sync ledger before the next slot.");
+      }
+    }
+    throw Error("Lost selection listener");
+  } finally {
+    listener.release(true);
+  }
+}
+(process.argv.length === 3 && process.argv[2] === "--watch" ? watch() : run())
   .catch((e) => {
     console.error(e.message);
     process.exitCode = 1;

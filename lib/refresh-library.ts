@@ -45,13 +45,14 @@ export async function refreshLibrary(
       ["Hacker News", ...publicSources],
     ],
   );
+  await checkFreeSources(rows.map((r) => r.source));
+}
+
+export async function checkFreeSources(eligible: Source[]) {
   const checks: Promise<unknown>[] = [];
-  if (rows.some((r) => r.source === "Hacker News"))
-    checks.push(directStories());
-  if (rows.some((r) => r.source === "YouTube")) checks.push(directVideos());
-  const publishers = publicSources.filter((s) =>
-    rows.some((r) => r.source === s),
-  );
+  if (eligible.includes("Hacker News")) checks.push(directStories());
+  if (eligible.includes("YouTube")) checks.push(directVideos());
+  const publishers = publicSources.filter((s) => eligible.includes(s));
   if (publishers.length)
     checks.push(
       directPublishers(publishers).then(({ failed, completed }) => {

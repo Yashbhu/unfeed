@@ -111,7 +111,28 @@ test(
         "due",
         1,
       );
-      assert.equal(plan.batch[0].rows, 7);
+      // A write counter alone must never turn a free connector into a paid job.
+      assert.deepEqual(plan.batch, []);
+      const [coverage] = await worklist(
+        [{ topic: "spacecraft", source: "Hacker News", rows: 10 }],
+        false,
+        "due",
+      );
+      assert.equal(coverage.rows - coverage.recent, 7);
+      const before = urls.length;
+      await service(user, {
+        op: "settings",
+        patch: { platforms: ["Hacker News"] },
+      });
+      assert.equal(urls.length, before);
+      assert.equal(
+        (
+          await db.query(
+            "select 1 from write_window where person like 'pick:%'",
+          )
+        ).rowCount,
+        0,
+      );
     } finally {
       global.fetch = real;
       await db.end();

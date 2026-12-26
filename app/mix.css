@@ -807,8 +807,7 @@
   }
 }
 @container reader (max-width:330px) {
-  .shell .stream .platformFilter > span:first-child,
-  .shell .stream .readerBar .addChannels {
+  .shell .stream .platformFilter > span:first-child {
     display: none;
   }
 }

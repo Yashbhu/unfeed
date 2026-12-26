@@ -4,6 +4,7 @@ import type { Card } from "../lib/profile";
 import { useEffect, useRef } from "react";
 import { prepareGraph } from "./graph-loader";
 import {
+  MessageSquarePlus,
   ArrowLeft,
   Bookmark,
   Compass,
@@ -235,6 +236,15 @@ export function ReaderNav({
               {label}
             </button>
           ))}
+          <a
+            className="menuFeedback"
+            href="/feedback"
+            target="_blank"
+            rel="noopener"
+            onClick={() => dialog.current?.close()}
+          >
+            <MessageSquarePlus /> Send feedback <ArrowUpRight aria-hidden />
+          </a>
           <div className="menuFoot">
             <a href={landing} onClick={() => dialog.current?.close()}>
               About Unfeed <ArrowUpRight />

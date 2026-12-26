@@ -1,3 +1,4 @@
+import { reviewCookie, reviewDigest, reviewExpiry } from "../lib/inbox";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -84,6 +85,7 @@ for (const provider of ["google", "clerk"] as const)
         redirect: "https://app.example/auth/" + provider + "/callback",
       };
       let auth: URL;
+      let emailClaims: { email?: string; email_verified?: boolean } = {};
       const encode = (v: object) =>
         Buffer.from(JSON.stringify(v)).toString("base64url");
       global.fetch = async (input, init) => {
@@ -124,6 +126,7 @@ for (const provider of ["google", "clerk"] as const)
         );
         const now = Math.floor(Date.now() / 1000);
         const claims = {
+          ...emailClaims,
           iss: issuer,
           sub: "reader",
           aud: client,
@@ -232,6 +235,52 @@ for (const provider of ["google", "clerk"] as const)
         const again = await complete(c, other, callback());
         assert.equal(again.created, false);
         assert.equal(await identity(again.next), id);
+        const previousOwner = process.env.UNFEED_FEEDBACK_OWNER;
+        try {
+          process.env.UNFEED_FEEDBACK_OWNER = "owner@example.test";
+          if (!google) await assert.rejects(() => begin(c, guest, false, true));
+          else {
+            for (const candidate of [
+              { email: "other@example.test", email_verified: true },
+              { email: "owner@example.test", email_verified: false },
+              { email: "owner@example.test", email_verified: true },
+            ]) {
+              emailClaims = candidate;
+              auth = await begin(c, guest, false, true);
+              assert.equal(auth.searchParams.get("scope"), "openid email");
+              assert.equal(auth.searchParams.get("prompt"), "select_account");
+              const verified = await finishLogin();
+              assert.equal(verified.cookies.get(sessionCookie), undefined);
+              const proof = verified.cookies.get(reviewCookie);
+              if (
+                candidate.email !== "owner@example.test" ||
+                !candidate.email_verified
+              ) {
+                assert.equal(proof, undefined);
+                assert.equal(
+                  verified.headers.get("location"),
+                  c.origin + "/feedback/inbox?denied=1",
+                );
+              } else {
+                assert.equal(
+                  verified.headers.get("location"),
+                  c.origin + "/feedback/inbox",
+                );
+                assert.ok(proof?.httpOnly && proof.secure);
+                assert.ok(await reviewExpiry(reviewDigest(guest, proof.value)));
+                assert.equal(
+                  await reviewExpiry(reviewDigest(other, proof.value)),
+                  undefined,
+                );
+                await assert.rejects(() => complete(c, guest, callback()));
+              }
+            }
+          }
+        } finally {
+          if (previousOwner === undefined)
+            delete process.env.UNFEED_FEEDBACK_OWNER;
+          else process.env.UNFEED_FEEDBACK_OWNER = previousOwner;
+        }
         const both = await db.query(
           "select account from clerk_accounts where subject='reader'",
         );

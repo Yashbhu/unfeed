@@ -357,14 +357,16 @@
     gap: 2px;
   }
   .shell[data-skin] .stream .readerBar button.addChannels {
-    display: none;
+    display: grid;
+    flex: 0 0 36px;
+    min-height: 36px;
   }
   .shell[data-skin] .stream .readerBar .sorter button:first-child {
     width: 32px;
     min-width: 32px;
   }
 }
-@container reader (max-width:277px) {
+@container reader (max-width:330px) {
   .shell .stream .readerBar[data-simple="true"] .channelKeys {
     display: none;
   }

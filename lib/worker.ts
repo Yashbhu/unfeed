@@ -97,11 +97,43 @@ export async function reserve(
   limit: number,
   slot: string,
 ) {
+  return (await reserveRun(s, query, limit, slot))?.id;
+}
+type Auto = { starter: string };
+async function reserveRun(
+  s: Source,
+  query: string,
+  limit: number,
+  slot: string,
+  scheduled?: {
+    target: number;
+    starter: string;
+    schema: unknown;
+    cycle: string;
+  },
+) {
   const daily = dailyLimit();
   const c = await db.connect();
   try {
     await c.query("begin");
     await c.query("select pg_advisory_xact_lock(152303)");
+    // A different worker or a free import may have filled part of the gap
+    // while we checked the schema. Never increase a quoted request.
+    if (scheduled) {
+      const [current] = await worklist(
+        [{ source: s, topic: query, rows: scheduled.target }],
+        true,
+        scheduled.cycle,
+        scheduled.starter,
+        c,
+      );
+      if (current.state !== "ready") {
+        await c.query("rollback");
+        return;
+      }
+      limit = Math.min(limit, current.rows - current.recent);
+      checkContract(s, scheduled.schema, limit);
+    }
     const res = await c.query(
       `insert into runs(id,source,query,reserved,slot,status)
  select $1,$2,$3,$4,$5,'pending' from runs
@@ -126,7 +158,9 @@ export async function reserve(
       ],
     );
     await c.query("commit");
-    return res.rows[0]?.id as string | undefined;
+    return res.rows[0]
+      ? { id: res.rows[0].id as string, rows: limit }
+      : undefined;
   } catch (e) {
     await c.query("rollback");
     throw e;
@@ -142,6 +176,7 @@ export async function refresh(
   recover?: string,
   selected: readonly Source[] = defaultSources,
   limits: Limits = {},
+  auto?: Auto,
 ) {
   const deadline = AbortSignal.timeout(270000);
   async function api(
@@ -295,15 +330,16 @@ export async function refresh(
     return { topic, source, rows };
   });
   // Even balance and schema probes are unnecessary for a cache hit.
-  const plan = await worklist(requests, false, slot);
+  const plan = await worklist(requests, !!auto, slot, auto?.starter);
   let remaining = await availableMicros();
-  const due = requests.filter(({ source, rows }) => {
-    if (!plan.some((j) => j.source === source && j.state === "ready"))
-      return false;
+  const due = requests.flatMap(({ source, rows: target }) => {
+    const job = plan.find((j) => j.source === source && j.state === "ready");
+    if (!job) return [];
+    const rows = auto ? target - job.recent : target;
     const amount = cost(source, rows);
-    if (amount > remaining) return false;
+    if (amount > remaining) return [];
     remaining -= amount;
-    return true;
+    return [{ source, rows, target }];
   });
   if (!due.length) return;
   const balance = await api("balance");
@@ -314,7 +350,7 @@ export async function refresh(
   )
     throw Error("Insufficient or unknown balance");
   const failed: Source[] = [];
-  for (const { source: s, rows: n } of due) {
+  for (const { source: s, rows: n, target } of due) {
     try {
       const path = "data/" + endpoint[s];
       const schema = await api(path);
@@ -322,19 +358,40 @@ export async function refresh(
       const params = parameters(s, topic, n);
       if (Object.keys(params).some((k) => !schema.parameters[k]))
         throw Error("Review schema and price");
-      const id = await reserve(s, topic, n, slot + s);
-      if (!id) {
+      const reservation = await reserveRun(
+        s,
+        topic,
+        n,
+        slot + s,
+        auto && { ...auto, target, schema, cycle: slot },
+      );
+      if (!reservation) {
         console.log(s, "skipped (duplicate slot, budget or rate limit)");
         continue;
       }
-      const job = await api(path + "/run?wait=true", { params }, id);
+      const { id, rows } = reservation;
+      const job = await api(
+        path + "/run?wait=true",
+        { params: rows === n ? params : parameters(s, topic, rows) },
+        id,
+      );
       const jid = z
         .string()
         .regex(/^[a-zA-Z0-9_-]{1,120}$/)
         .parse(job.job_id);
       await db.query("update runs set job=$1 where id=$2", [jid, id]);
-      await finish(s, id, jid, n, job);
+      await finish(s, id, jid, rows, job);
     } catch (error) {
+      // A changed contract blocks its own source. Other independent sources
+      // in this automatic batch can still pass their own checks.
+      if (
+        auto &&
+        error instanceof Error &&
+        error.message.startsWith("Review schema and price")
+      ) {
+        failed.push(s);
+        continue;
+      }
       if (
         deadline.aborted ||
         !(error instanceof Error) ||

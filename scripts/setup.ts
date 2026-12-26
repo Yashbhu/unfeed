@@ -6,6 +6,7 @@ import { defaultSources as sources } from "../lib/content";
 import { indexCatalog } from "../lib/catalog";
 async function setup() {
   await db.query(readFileSync("scripts/schema.sql", "utf8"));
+  await db.query(readFileSync("scripts/product-feedback.sql", "utf8"));
   await db.query(readFileSync("scripts/graph-revision.sql", "utf8"));
   await db.query(readFileSync("scripts/shared-refresh.sql", "utf8"));
   await db.query(readFileSync("scripts/youtube-feed.sql", "utf8"));

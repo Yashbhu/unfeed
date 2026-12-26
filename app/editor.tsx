@@ -29,6 +29,7 @@ export function Editor({
   curator = "Guest curator",
   suggested = [],
   samples,
+  canRequest,
   coverage,
   busy,
   published,
@@ -49,6 +50,7 @@ export function Editor({
   curator?: string;
   suggested?: string[];
   samples?: boolean;
+  canRequest?: boolean;
   coverage: Coverage[];
   busy: boolean;
   published: boolean;
@@ -319,6 +321,7 @@ export function Editor({
         <fieldset>
           <legend>Sources</legend>
           <SourcePicker
+            canRequest={canRequest}
             value={c.sources}
             imported={live}
             change={(sources) => update({ sources })}

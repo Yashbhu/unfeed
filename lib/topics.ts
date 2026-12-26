@@ -6,7 +6,10 @@ type Example = Pick<
   "id" | "title" | "body" | "community" | "source" | "creator"
 >;
 export const tokens = (t: string) =>
-  t.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  t
+    .normalize("NFKC")
+    .toLowerCase()
+    .match(/[\p{L}\p{N}]+/gu) ?? [];
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const clean = (s: string) => s.replace(/https?:\/\/\S+|@\w+/gu, " ");
 

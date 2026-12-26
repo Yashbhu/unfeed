@@ -1,3 +1,4 @@
+import { inboxState, reviewCookie, reviewTTL } from "../../lib/inbox";
 import { cookieOptions } from "../../lib/request-policy";
 import { sessionCookie } from "../../lib/session-cookie";
 import { NextRequest, NextResponse } from "next/server";
@@ -21,7 +22,16 @@ export const start = (options: Options) =>
     try {
       const fields = await req.formData();
       return NextResponse.json(
-        { url: (await begin(c, token, fields.get("adopt") === "on")).href },
+        {
+          url: (
+            await begin(
+              c,
+              token,
+              fields.get("adopt") === "on",
+              fields.get("inbox") === "on",
+            )
+          ).href,
+        },
         { headers: { "Cache-Control": "no-store" } },
       );
     } catch {
@@ -41,15 +51,22 @@ export const finish = (options: Options) =>
     try {
       const token = validToken(req.cookies.get(sessionCookie)?.value);
       if (!token) throw Error("Session missing");
-      const { next, created } = await complete(
-        c,
-        token,
-        req.nextUrl.searchParams,
-      );
+      const result = await complete(c, token, req.nextUrl.searchParams);
+      if ("inbox" in result) {
+        const response = redirect("/feedback/inbox");
+        response.cookies.set(reviewCookie, result.inbox, {
+          ...cookieOptions(c.origin),
+          maxAge: reviewTTL,
+        });
+        return response;
+      }
+      const { next, created } = result;
       const response = redirect(created ? "/?view=Setup" : "/?view=Home");
       response.cookies.set(sessionCookie, next, cookieOptions(c.origin, true));
       return response;
     } catch {
+      if (inboxState(req.nextUrl.searchParams.get("state")))
+        return redirect("/feedback/inbox?denied=1");
       return redirect("/?view=Login&auth=failed");
     }
   };

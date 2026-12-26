@@ -18,6 +18,7 @@ import { FeedRun } from "../lib/feed-run";
 import { PostMedia } from "./post-media";
 import { mediaAction } from "../lib/media";
 import { postImage } from "../lib/platforms";
+import type { Selection } from "../lib/source-selection";
 import { SourcePicker, selectionValid } from "./source-picker";
 import { Deck } from "./mix-art";
 import { branches, branchId } from "../lib/personal";
@@ -223,6 +224,32 @@ export default function Home({
     if (reason) act({ op: "report", id, reason }, "Report received");
   };
   const [incoming, countNew] = useState(0);
+  const [selection, track] = useState<
+    Selection & { scope: string; at: number; handle: string }
+  >();
+  function watchSelection(result?: Selection, scope = "") {
+    if (!result || !data?.handle) return;
+    track(
+      result.missing.length || result.unavailable
+        ? { ...result, handle: data.handle, scope, at: Date.now() }
+        : undefined,
+    );
+  }
+  const pendingSelection =
+    selection &&
+    selection.handle === data?.handle &&
+    !editor &&
+    (selection.scope
+      ? page === "Feed" && id === selection.scope
+      : page === "Home") &&
+    !data.prefs.paused
+      ? selection
+      : undefined;
+  useEffect(() => {
+    if (!selection) return;
+    const timer = setTimeout(() => track(undefined), 180000);
+    return () => clearTimeout(timer);
+  }, [selection]);
   const [waiting, wait] = useState(false);
   const [sort, sortBy] = useState("personal");
   const sorts = [
@@ -702,18 +729,20 @@ export default function Home({
     let disposed = false;
     let polling = false;
     const check = (event: Event) => {
+      const libraryOnly = event.type === "library";
       if (
         document.hidden ||
         !navigator.onLine ||
         polling ||
         mutation.current ||
         pendingSettings.current ||
-        !due(
-          Date.now(),
-          event.type === "visibilitychange" ||
-            event.type === "focus" ||
-            event.type === "online",
-        )
+        (!libraryOnly &&
+          !due(
+            Date.now(),
+            event.type === "visibilitychange" ||
+              event.type === "focus" ||
+              event.type === "online",
+          ))
       )
         return;
       const current = seq.current;
@@ -723,7 +752,7 @@ export default function Home({
           op: "read",
           ifVersion: version,
           take: depth.current,
-          refresh: "active",
+          refresh: libraryOnly ? undefined : "active",
           id: id || undefined,
           home: page === "Home" || page === "Liked",
           likedOnly: page === "Liked",
@@ -740,6 +769,14 @@ export default function Home({
           const ids = new Set(data.items.map((r) => r.post.id));
           const { kept, added } = keepPlace(data.items, next.items);
           const fresh = added.length;
+          if (
+            pendingSelection &&
+            fresh &&
+            pendingSelection.missing.every((source) =>
+              next.items.some((row) => row.post.source === source),
+            )
+          )
+            track(undefined);
           countNew(fresh);
           if (
             next.handle === data.handle &&
@@ -784,6 +821,14 @@ export default function Home({
           polling = false;
         });
     };
+    // Follow a save with bounded, conditional database reads. These do
+    // not activate adapters or renew worker demand.
+    const timers = pendingSelection?.missing.length
+      ? [4000, 12000, 30000, 65000, 135000]
+          .map((delay) => pendingSelection.at + delay - Date.now())
+          .filter((delay) => delay > 0)
+          .map((delay) => setTimeout(() => check(new Event("library")), delay))
+      : [];
     const options = { passive: true, signal: controller.signal };
     document.addEventListener("visibilitychange", check, options);
     document.addEventListener("scroll", check, { ...options, capture: true });
@@ -791,9 +836,10 @@ export default function Home({
       window.addEventListener(event, check, options);
     return () => {
       disposed = true;
+      timers.forEach(clearTimeout);
       controller.abort();
     };
-  }, [page, id, editor, data, sort, loading, extending]);
+  }, [page, id, editor, data, sort, loading, extending, pendingSelection]);
   useEffect(() => {
     if (notice) {
       const t = setTimeout(() => say(""), 3000);
@@ -823,11 +869,17 @@ export default function Home({
     const save = api({ op: "settings", patch, reader });
     pendingSettings.current = save;
     try {
-      const { updated, reader: filtered } = (await save) as {
+      const {
+        updated,
+        reader: filtered,
+        selection: report,
+      } = (await save) as {
+        selection?: Selection;
         updated: Pref;
         reader?: State;
       };
       views.clear();
+      watchSelection(report);
       if (!visual)
         revisionChannel.current?.postMessage(
           filtered ? "language" : "invalidate",
@@ -854,10 +906,16 @@ export default function Home({
       if (route === currentRoute.current) {
         if (patch.tuning) openAdvanced(undefined);
         else personalize(undefined);
+        if (patch.platforms || patch.interests) {
+          depth.current = firstWindow;
+          more(pageStep);
+        }
         if (
           currentChannel.current &&
-          updated.platforms &&
-          !updated.platforms.includes(currentChannel.current)
+          (patch.platforms ||
+            patch.interests ||
+            (updated.platforms &&
+              !updated.platforms.includes(currentChannel.current)))
         ) {
           currentChannel.current = undefined;
           filterBy("All");
@@ -912,6 +970,7 @@ export default function Home({
     mutation.current = saving;
     try {
       const r = await saving;
+      watchSelection(r.selection, r.id ?? id);
       views.clear();
       revisionChannel.current?.postMessage("invalidate");
       if (open && editor && "op" in body && body.op === "save")
@@ -1154,10 +1213,11 @@ export default function Home({
       ? "personal:liked"
       : id || "home";
   const imported = availableSources(data?.coverage ?? []);
+  const canRequest = !!data?.handle && !data.samples && !data.prefs.paused;
   const preferenceIssue = !prefs
     ? ""
-    : prefs.platforms && !selectionValid(prefs.platforms, imported)
-      ? imported.length
+    : prefs.platforms && !selectionValid(prefs.platforms, imported, canRequest)
+      ? imported.length && !canRequest
         ? "In Sources, keep at least one source from the library."
         : "Select a source."
       : prefs.interests.length > 8
@@ -2217,7 +2277,11 @@ export default function Home({
               {sourceMode ? (
                 <SourcePicker
                   showIssue={false}
-                  value={prefs.platforms ?? [...sources]}
+                  canRequest={data?.handle ? canRequest : undefined}
+                  value={
+                    prefs.platforms ??
+                    (canRequest && imported.length ? imported : [...sources])
+                  }
                   imported={imported}
                   change={(platforms) => personalize({ ...prefs, platforms })}
                 />
@@ -2281,7 +2345,8 @@ export default function Home({
               userKey={userKey}
               look={character}
               skip={() => navigate("Home")}
-              generate={() => {
+              generate={(result) => {
+                watchSelection(result);
                 if (currentRoute.current !== route) return;
                 views.clear();
                 const run = new FeedRun();
@@ -2501,6 +2566,7 @@ export default function Home({
                 }
                 curator={data.handle ? "@" + data.handle : "Guest curator"}
                 samples={data.samples}
+                canRequest={data?.handle ? canRequest : undefined}
                 coverage={data.coverage}
                 memoryKey={draftKey(userKey, editor.original?.id, editor.fork)}
                 busy={busy}
@@ -3163,6 +3229,25 @@ export default function Home({
                     </div>
                   )}
                 </details>
+              )}
+              {pendingSelection && !incoming && !loading && (
+                <aside role="status">
+                  <Info />
+                  {pendingSelection.unavailable ? (
+                    "Some sources couldn’t be checked. Your choices are saved."
+                  ) : (
+                    <>
+                      Limited matches on{" "}
+                      {pendingSelection.missing.slice(0, 3).join(", ")}
+                      {pendingSelection.missing.length > 3
+                        ? " and " +
+                          (pendingSelection.missing.length - 3) +
+                          " more"
+                        : ""}
+                      . New posts appear here when available.
+                    </>
+                  )}
+                </aside>
               )}
               {!!incoming && (
                 <div className="updateSlot">

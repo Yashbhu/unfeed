@@ -170,6 +170,7 @@ export async function retrieve(
   const terms =
     [...c.topics, ...interests, ...expand(c.topics), ...history.words]
       .join(" ")
+      .normalize("NFKC")
       .toLowerCase()
       .match(/[\p{L}\p{N}]+/gu) ?? [];
   const params = [

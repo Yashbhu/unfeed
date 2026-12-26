@@ -42,6 +42,13 @@ export default function Privacy() {
           settings across devices.
         </p>
         <p>
+          When you save sources, interests or a feed while signed in, Unfeed
+          checks the shared library. A missing match can trigger a search for an
+          approved topic on that platform. Mindcase receives the search term and
+          result limit. Your identity, private notes and reactions stay out of
+          that request. Imported public posts can appear in other feeds.
+        </p>
+        <p>
           Publishing shares your feed rules and cover. Keep private details out
           of published feeds. Loading thumbnails or following original links
           connects your browser to the source platform.
@@ -54,6 +61,21 @@ export default function Privacy() {
           your picture, display name, bio and shared interests visible in People
           and Friends, including to guests in People. Turn listing off to hide
           these details. Your handle and published feeds remain public.
+        </p>
+        <h2>Product feedback</h2>
+        <p>
+          <a href="/feedback">Send feedback</a> with or without a handle. We
+          store your note and attachment in a private inbox. Only Unfeed’s owner
+          can open it after verifying their email with Google. If you provide
+          your signed-in Unfeed handle, we mark it as verified. We use your
+          session to prevent spam. Your account ID is not saved with the note.
+        </p>
+        <p>
+          Screen recording starts only after you choose a screen, window or tab.
+          The recorder does not request a microphone. Uploaded clips may already
+          contain sound or metadata. Review everything before sending. We
+          re-encode screenshots and keep video files as uploaded. Unfeed’s owner
+          can delete messages and their attachments from the inbox.
         </p>
         <h2>Friends</h2>
         <p>

@@ -65,6 +65,20 @@ export default {
           },
         ],
       },
+      {
+        source: "/feedback/:path*",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow, nosnippet" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+          {
+            key: "Content-Security-Policy",
+            value:
+              "default-src 'self'; script-src 'self' 'unsafe-inline'" +
+              (process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : "") +
+              "; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'",
+          },
+        ],
+      },
     ];
   },
 };

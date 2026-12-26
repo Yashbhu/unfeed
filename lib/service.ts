@@ -1,3 +1,4 @@
+import { requestSources } from "./source-selection";
 import { isAccountViewer } from "./person";
 import { refreshLibrary } from "./refresh-library";
 import { verifiedReceipt } from "./provenance";
@@ -251,6 +252,7 @@ export async function service(
   }
   if (b.op === "save") {
     const id = b.id ?? randomUUID();
+    let sourcesChanged = !b.id;
     const client = await db.connect();
     try {
       await client.query("begin");
@@ -269,7 +271,9 @@ export async function service(
       }
       const r = b.id
         ? await client.query(
-            `update algorithms set config=$3,public=$4,updated=now(),revision=revision+1 where owner=$1 and id=$2 and revision=$5`,
+            `update algorithms set config=$3,public=$4,updated=now(),revision=revision+1 where owner=$1 and id=$2 and revision=$5
+             returning not exists(select from versions v where v.feed=$2 and v.revision=$5
+               and v.config->'sources'=$3::jsonb->'sources' and v.config->'topics'=$3::jsonb->'topics') as changed`,
             [person, id, b.config, b.publish, b.revision],
           )
         : await client.query(
@@ -277,6 +281,7 @@ export async function service(
             [person, id, b.config, b.publish, b.parent ?? null],
           );
       if (!r.rowCount) throw Error("Conflict");
+      if (b.id) sourcesChanged = r.rows[0].changed;
       await client.query("commit");
     } catch (e) {
       await client.query("rollback");
@@ -290,7 +295,10 @@ export async function service(
       b.parent ?? id,
     );
     if (b.publish) await record(person, "publish", id);
-    return { id };
+    return {
+      id,
+      selection: sourcesChanged ? await requestSources(person, id) : undefined,
+    };
   }
   if (b.op === "collect") {
     const { rows } = await query(
@@ -326,6 +334,10 @@ export async function service(
       [person, delta],
     );
     const updated = preferences.parse(result.rows[0].preferences);
+    const selection =
+      b.patch.platforms || b.patch.interests
+        ? await requestSources(person)
+        : undefined;
     // Save and rerank in a single browser request, using the same read path
     // as reload. Nothing is written to the shared algorithm.
     if (b.reader && b.patch.language) {
@@ -334,9 +346,9 @@ export async function service(
         home: !b.reader.id,
         ...b.reader,
       });
-      return { updated, reader };
+      return { updated, reader, selection };
     }
-    return { updated };
+    return { updated, selection };
   }
   if (b.op === "prefs") {
     await validateLanguage(b.prefs.language);
@@ -344,7 +356,7 @@ export async function service(
       "insert into profiles values($1,$2) on conflict(person) do update set preferences=excluded.preferences",
       [person, b.prefs],
     );
-    return {};
+    return { selection: await requestSources(person) };
   }
   if (b.op === "follow") {
     const result = await query(
@@ -353,7 +365,10 @@ export async function service(
         : "delete from follows where person=$1 and algorithm=$2",
       [person, b.id],
     );
-    if (b.on && result.rowCount) await record(person, "follow", b.id);
+    if (b.on && result.rowCount) {
+      await record(person, "follow", b.id);
+      return { selection: await requestSources(person, b.id) };
+    }
     return {};
   }
   if (b.op === "react") {

@@ -400,6 +400,7 @@ export function Landing({
           <div>
             <b>Personalize</b>
             <a href="#questions">FAQs</a>
+            <a href="/feedback" target="_blank" rel="noopener">Send feedback</a>
             <a href="/privacy">Privacy</a>
             <button onClick={studio}>Studio</button>
             {!signed && (

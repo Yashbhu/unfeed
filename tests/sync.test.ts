@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { db } from "../lib/db";
+import { choices } from "../lib/source-selection";
 import { service } from "../lib/service";
 import { base } from "../lib/model";
 import {
@@ -139,10 +140,17 @@ test(
             ('write:'||$4,now()-interval '25 hours',1),('read:'||$4,now(),50)`,
             [a, b, c, d],
           );
+          assert.equal((await list()).batch.length, 0); // unrelated writes never authorize imports
+          await db.query(
+            `insert into write_window select distinct marker,
+            case when person=$1 then now()-interval '3 hours' else now() end,1
+            from (${choices}) c`,
+            [d],
+          );
           assert.equal((await list()).batch[0].demand, 2);
           await db.query(
-            "update write_window set started=now() where person=$1",
-            ["write:" + d],
+            "update write_window set started=now() where person like $1",
+            ["pick:" + d + ":%"],
           );
           const { jobs, batch } = await list();
           assert.equal(jobs.length, 3);

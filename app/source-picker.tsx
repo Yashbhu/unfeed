@@ -30,10 +30,16 @@ export function Brand({ s }: { s: Source }) {
   );
 }
 
-export function selectionValid(value: Source[], imported: Source[]) {
+export function selectionValid(
+  value: Source[],
+  imported: Source[],
+  canRequest = false,
+) {
   return (
     value.length > 0 &&
-    (imported.length === 0 || value.some((s) => imported.includes(s)))
+    (canRequest ||
+      imported.length === 0 ||
+      value.some((s) => imported.includes(s)))
   );
 }
 
@@ -41,9 +47,11 @@ export function SourcePicker({
   value,
   imported,
   change,
+  canRequest,
   showIssue = true,
   compact = false,
 }: {
+  canRequest?: boolean;
   showIssue?: boolean;
   compact?: boolean;
   value: Source[];
@@ -73,6 +81,7 @@ export function SourcePicker({
       </button>
     );
   }
+  const group = canRequest ? "Request on save" : "For future imports";
   const future = sources.filter((s) => !imported.includes(s));
   const showSearch = expanded || imported.length > 6;
   const current = imported.filter(matches);
@@ -119,9 +128,15 @@ export function SourcePicker({
       )}
       {later.length > 0 &&
         (!compact || expanded || !imported.length || needle) && (
-          <div role="group" aria-label="For future imports">
-            <strong>For future imports</strong>
-            <p>Waiting for matching posts.</p>
+          <div role="group" aria-label={group}>
+            <strong>{group}</strong>
+            <p>
+              {canRequest
+                ? "We check the shared library first. New imports depend on approved topics and available credits."
+                : canRequest === false
+                  ? "Imports are paused in this view."
+                  : "Sign in to request missing posts."}
+            </p>
             <div>{later.map(chip)}</div>
           </div>
         )}
@@ -141,14 +156,14 @@ export function SourcePicker({
           {expanded
             ? "Show fewer sources"
             : compact && imported.length
-              ? "For future imports (" + future.length + ")"
+              ? group + " (" + future.length + ")"
               : "Browse all " + sources.length + " sources"}{" "}
           <ChevronDown aria-hidden="true" />
         </button>
       )}
-      {showIssue && !selectionValid(value, imported) && (
+      {showIssue && !selectionValid(value, imported, canRequest) && (
         <small role="status">
-          {imported.length
+          {imported.length && !canRequest
             ? "Keep at least one source from the library."
             : "Select a source."}
         </small>

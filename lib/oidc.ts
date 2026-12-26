@@ -1,3 +1,4 @@
+import { issueReview, inboxState, inboxOwner } from "./inbox";
 import * as oidc from "openid-client";
 import { db } from "./db";
 import { personId } from "./person";
@@ -74,18 +75,31 @@ async function discover(c: Setup) {
     },
   );
 }
-export async function begin(c: Setup, token: string, adopt: boolean) {
+export async function begin(
+  c: Setup,
+  token: string,
+  adopt: boolean,
+  inbox = false,
+) {
   const browser = personId(token);
-  if ((await identity(token)) !== browser) throw Error("Already signed in");
+  if (inbox && (c.provider !== "google" || !inboxOwner()))
+    throw Error("Inbox unavailable");
+  if (!inbox && (await identity(token)) !== browser)
+    throw Error("Already signed in");
   await throttle(c.provider + ":" + browser, 8);
   await throttle(c.provider + ":all", 150);
   const config = await discover(c);
   const verifier = oidc.randomPKCECodeVerifier(),
-    state = oidc.randomState(),
+    state = (inbox ? "inbox." : "") + oidc.randomState(),
     nonce = oidc.randomNonce();
   const url = oidc.buildAuthorizationUrl(config, {
     response_type: "code",
-    scope: c.provider === "google" ? "openid profile" : "openid",
+    ...(inbox ? { prompt: "select_account" } : {}),
+    scope: inbox
+      ? "openid email"
+      : c.provider === "google"
+        ? "openid profile"
+        : "openid",
     redirect_uri: c.redirect,
     code_challenge: await oidc.calculatePKCECodeChallenge(verifier),
     code_challenge_method: "S256",
@@ -137,5 +151,13 @@ export async function complete(
     (claims.azp !== undefined && claims.azp !== c.client)
   )
     throw Error("Missing subject");
+  if (inboxState(state)) {
+    if (c.provider !== "google") throw Error("Inbox unavailable");
+    return {
+      next: token,
+      created: false,
+      inbox: await issueReview(token, claims),
+    };
+  }
   return providerSession(token, claims.iss, claims.sub, flow.adopt);
 }

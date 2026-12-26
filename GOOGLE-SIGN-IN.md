@@ -37,3 +37,9 @@ For a separate local client use APP_ORIGIN=http://127.0.0.1:3140 and register ht
 - Run npm run integration against an isolated database for offline signed exchanges. These tests use local signing keys and stub provider endpoints. Real consent and callback testing requires a configured Google client.
 
 See [Google's server flow](https://developers.google.com/identity/openid-connect/openid-connect) and [official sign-in assets](https://developers.google.com/identity/branding-guidelines). The light web button is shipped unchanged.
+
+## Private feedback
+
+Visit `/feedback/inbox` and choose the owner’s Google account. This uses the same callback as reader login with an independent state, nonce, PKCE challenge and `openid email` scope. Google must verify the exact address in `UNFEED_FEEDBACK_OWNER`. Leave this server-only setting blank to disable access. Never put the address in public client settings. A normal reader login, handle or submission cannot open the inbox. Lock inbox revokes the two-hour review grant without ending a reader session.
+
+Run `scripts/product-feedback.sql` once as the database owner before deployment. It is also included in setup. Guests can submit at `/feedback` from the menu or landing page. The optional handle is verified against the sending session. The form accepts text and one optional screenshot or video, or an attachment alone. Recordings stop after 20 seconds or earlier near the 4 MB upload limit. Unsupported browsers offer file upload. Delete reviewed messages to release capacity. The inbox holds up to 3,000 notes and 64 MB of attachments. No notifications are sent.

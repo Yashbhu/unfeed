@@ -29,7 +29,7 @@ export async function pageViewer(
   return rows[0]?.viewer;
 }
 export async function allowRequest(person: string, kind: Kind) {
-  // Only the write: bucket is eligible for scheduled source demand.
+  // Rate counters never authorize imports. Explicit selections use separate markers.
   const bucket =
     kind === "write" && !isAccountViewer(person) ? "guest-write" : kind;
   const { rowCount } = await db.query(

@@ -1,3 +1,4 @@
+import type { Selection } from "../lib/source-selection";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -34,15 +35,17 @@ type Props = {
   userKey: string;
   look: Theme["character"];
   skip: () => void;
-  generate: () => void;
+  generate: (selection?: Selection) => void;
 };
 
 export function Setup({ data, userKey, look, skip, generate }: Props) {
   const key = "onboarding." + userKey;
   const imported = availableSources(data.coverage);
+  const canRequest = !!data.handle && !data.prefs.paused && !data.samples;
   const [selected, select] = useState(data.prefs.interests);
   const [platforms, sources] = useState<Source[]>(
-    data.prefs.platforms ?? [...catalog],
+    data.prefs.platforms ??
+      (canRequest && imported.length ? imported : [...catalog]),
   );
   const [extra, type] = useState("");
   const [muted, mute] = useState(data.prefs.muted.join(", "));
@@ -108,7 +111,7 @@ export function Setup({ data, userKey, look, skip, generate }: Props) {
     muted,
   );
   const available = platforms.filter((s) => imported.includes(s));
-  const valid = selectionValid(platforms, imported);
+  const valid = selectionValid(platforms, imported, canRequest);
   const selectedKeys = new Set(selected.map((t) => t.toLowerCase()));
   const lastSuggestion = options
     .filter((t) => !selectedKeys.has(t.toLowerCase()))
@@ -143,12 +146,12 @@ export function Setup({ data, userKey, look, skip, generate }: Props) {
     lock(true);
     fail("");
     try {
-      await api({
+      const { selection } = await api({
         op: "settings",
         patch: { interests, muted: mutes, platforms },
       });
       clearDraft();
-      generate();
+      generate(selection);
     } catch {
       fail("Couldn’t save your feed. Try again.");
       lock(false);
@@ -283,6 +286,7 @@ export function Setup({ data, userKey, look, skip, generate }: Props) {
           </button>
           <div id="firstOptions" hidden={!show}>
             <SourcePicker
+              canRequest={data.handle ? canRequest : undefined}
               compact
               value={platforms}
               imported={imported}
@@ -308,7 +312,7 @@ export function Setup({ data, userKey, look, skip, generate }: Props) {
           {(!valid || muteIssue) && (
             <p role="alert" className="firstIssue">
               {!valid
-                ? imported.length
+                ? imported.length && !canRequest
                   ? "Choose a source from the library."
                   : "Choose at least one source."
                 : muteIssue}

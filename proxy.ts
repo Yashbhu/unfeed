@@ -15,4 +15,4 @@ export function proxy(req: NextRequest) {
   );
   return res;
 }
-export const config = { matcher: ["/"] };
+export const config = { matcher: ["/", "/feedback", "/feedback/inbox"] };

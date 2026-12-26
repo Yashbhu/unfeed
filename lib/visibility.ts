@@ -1,6 +1,6 @@
 // Static SQL fragments only. Aliases and parameter positions are never supplied by a client.
 export function feedVisible(
-  viewer: "$1" | "$2",
+  viewer: "$1" | "$2" | "reader.id::text",
   alias: "a" | "p" = "a",
   author: "u" | "creator" | "parent_author" = "u",
 ) {
