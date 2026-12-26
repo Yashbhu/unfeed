@@ -23,6 +23,12 @@ export function marketFeeds(
     .filter((feed) => {
       if (
         !feed.public ||
+        (order === "Suggested" &&
+          !query.trim() &&
+          feed.matchingSources &&
+          (filter === "All"
+            ? !feed.matchingSources.length
+            : !feed.matchingSources.includes(filter))) ||
         (filter !== "All" && !feed.config.sources.some((s) => s === filter))
       )
         return false;

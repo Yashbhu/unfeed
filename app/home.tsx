@@ -403,7 +403,11 @@ export default function Home({
       !config &&
       !manualRefresh &&
       views.get(cacheKey);
-    if (reuse && (!reuse.hasMore || reuse.items.length >= take)) {
+    if (
+      reuse &&
+      (!i || reuse.items.length > 0) &&
+      (!reuse.hasMore || reuse.items.length >= take)
+    ) {
       loadingNow(false);
       wait(false);
       countNew(0);
@@ -3502,9 +3506,14 @@ export default function Home({
                                 .join(" · ") ||
                                 (r.discovery
                                   ? "Beyond your topics · From your selected sources"
-                                  : r.semantic || r.taste
-                                    ? "Ranked match"
-                                    : "Recent or related discovery")}
+                                  : r.channelTopic
+                                    ? ""
+                                    : r.semantic || r.taste
+                                      ? "Ranked match"
+                                      : "Recent or related discovery")}
+                              {r.channelTopic && (
+                                <span>Channel topic · {r.channelTopic}</span>
+                              )}
                               {r.semantic && sort !== "latest" && r.parts[0] > 0
                                 ? " · Related to “" + r.semantic.topic + "”"
                                 : ""}
@@ -3740,7 +3749,38 @@ export default function Home({
               {!loading &&
                 !waiting &&
                 !data.items.length &&
-                !data.languageMiss && (
+                !data.languageMiss &&
+                !error &&
+                (!editor && id && !currentChannel.current ? (
+                  <div className="softEmpty">
+                    <h2>{active ? "No matches yet" : "Feed unavailable"}</h2>
+                    <p>
+                      {!active
+                        ? "This link may be private or out of date."
+                        : !channels.length
+                          ? "Your selected platforms don’t include an available source for this feed."
+                          : "No posts in the shared library match this feed and your filters yet."}
+                    </p>
+                    <button onClick={() => navigate("Explore")}>
+                      Discover feeds with posts <ArrowRight />
+                    </button>
+                    {active &&
+                      (channels.length ? (
+                        <button onClick={() => start(active, !active.mine)}>
+                          {active.mine ? "Edit feed rules" : "Remix feed rules"}
+                        </button>
+                      ) : (
+                        <button onClick={() => preferences(true)}>
+                          Choose platforms
+                        </button>
+                      ))}
+                    {active && (
+                      <button onClick={() => read(page, id, null, sort)}>
+                        Check library again
+                      </button>
+                    )}
+                  </div>
+                ) : (
                   <div className="softEmpty">
                     {!editor && page === "Saved" && (
                       <>
@@ -3785,7 +3825,7 @@ export default function Home({
                       )
                     )}
                   </div>
-                )}
+                ))}
             </section>
           </div>
         )}

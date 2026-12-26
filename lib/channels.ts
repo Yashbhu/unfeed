@@ -17,3 +17,26 @@ export const channelTopics: Readonly<Record<string, readonly string[]>> = {
   UCsXVk37bltHxD1rDPwtNM8Q: ["science"], // Kurzgesagt
   UC6VcWc1rAoWdBCM0JxrRQ3A: ["video games", "gaming"], // Rockstar Games
 };
+
+// A tag identifies the coverage of a channel. It is weaker evidence than
+// a match in a title and never satisfies a literal/required phrase.
+export function channelMatch(creator: string, topics: string[]) {
+  const labels = channelTopics[creator];
+  if (!Array.isArray(labels)) return;
+  for (const topic of topics) {
+    const phrase = topic
+      .toLowerCase()
+      .match(/[\p{L}\p{N}]+/gu)
+      ?.join(" ");
+    if (!phrase) continue;
+    if (labels.includes(phrase)) return phrase;
+    const included = labels.filter((label) =>
+      (" " + phrase + " ").includes(" " + label + " "),
+    );
+    if (
+      included.length >= 2 &&
+      included.join(" ").split(" ").length >= phrase.split(" ").length * 0.6
+    )
+      return included.join(" · ");
+  }
+}

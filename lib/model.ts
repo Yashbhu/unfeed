@@ -169,6 +169,7 @@ export const schema = z.object({
 });
 export type Config = z.infer<typeof schema>;
 export type Algo = {
+  matchingSources?: string[];
   collection: boolean;
   catalogRank?: number | null;
   updatedAt: number;

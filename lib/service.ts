@@ -2,6 +2,7 @@ import { requestSources } from "./source-selection";
 import { isAccountViewer } from "./person";
 import { refreshLibrary } from "./refresh-library";
 import { verifiedReceipt } from "./provenance";
+import { availability } from "./availability";
 import { computeRanking, defaultHome, emptyHistory } from "./feed-ranking";
 import { neutralReader, publicRanks, rankingWindow } from "./public-ranks";
 import type { Entry } from "./discovery";
@@ -471,7 +472,7 @@ async function readFeed(
          from (select recent.* from unnest($6::text[]) as sources(platform)
         cross join lateral (
           select p.id,p.source,p.data->>'author' author,p.data->>'creator' creator,
-            p.data->>'community' community,p.data->>'url' url,
+            p.data->>'community' community,p.data->>'url' url,p.data->>'date' date,p.data->'media'->>'kind' kind,
             left(coalesce(nullif(p.data->>'title',''),p.data->>'body',''),320) excerpt,
             p.published
           from posts p join runs r on r.id=p.run and r.source=p.source
@@ -646,6 +647,11 @@ async function readFeed(
           }
         });
       }
+    }
+    if (!samples) {
+      const evidence = availability(entries, prefs, now);
+      for (const a of algos)
+        if (a.public) a.matchingSources = evidence(a.config);
     }
     return { ...empty, entries };
   }

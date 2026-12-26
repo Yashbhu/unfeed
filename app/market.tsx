@@ -542,7 +542,7 @@ export function Market(props: Props) {
                 <span>
                   {props.interests?.length
                     ? "Your interests and available sources"
-                    : "Based on available sources and topics"}
+                    : "Topics found in recent posts"}
                 </span>
               </div>
             )}
@@ -621,6 +621,9 @@ export function Market(props: Props) {
                           (a.parent ? " · Remix" : "")
                         )}
                       </span>
+                      {a.matchingSources?.length === 0 && (
+                        <small>No recent topic match</small>
+                      )}
                       {!a.collection && a.config.topics.length > 0 && (
                         <small className="topicExcerpt">
                           {a.config.topics.slice(0, 3).join(" / ")}

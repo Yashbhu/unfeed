@@ -73,10 +73,13 @@ export function Landing({
   userKey: string;
 }) {
   const look = theme.mascot ? (theme.character ?? "Peek") : "Off";
-  const pool = useMemo(() => feeds.filter((a) => a.public), [feeds]);
+  const pool = useMemo(
+    () => feeds.filter((a) => a.public && a.matchingSources?.length !== 0),
+    [feeds],
+  );
   const suggestions = useMemo(
-    () => orbitTopics(feeds, entries, day),
-    [feeds, entries, day],
+    () => orbitTopics(pool, entries, day),
+    [pool, entries, day],
   );
   const [mix, setMix] = useState(initialMix);
   const [topic, typeTopic] = useState<string>();

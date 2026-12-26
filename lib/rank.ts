@@ -1,3 +1,4 @@
+import { channelMatch } from "./channels";
 import { compileRule, type Tuning } from "./tuning";
 import { formatOf } from "./media";
 import { freshness } from "./freshness";
@@ -71,6 +72,13 @@ export function rank(
       return [];
     const hits = matches(text, c.topics),
       neighbors = matches(text, related);
+    const channelTopic =
+      !c.strict &&
+      post.source === "YouTube" &&
+      !hits.length &&
+      !neighbors.length
+        ? channelMatch(post.creator, c.topics)
+        : undefined;
     let semantic = c.strict ? undefined : dense?.topics.get(post.id);
     const matchesMeaning =
       semantic &&
@@ -81,7 +89,7 @@ export function rank(
     const discovery =
       !!c.topics.length &&
       !hits.length &&
-      (c.strict || (!neighbors.length && !matchesMeaning));
+      (c.strict || (!neighbors.length && !channelTopic && !matchesMeaning));
     if (discovery) {
       if (!options.discovery || c.strict || mode !== "personal") return [];
       // Do not attribute weak semantic similarity to a matched interest.
@@ -165,7 +173,7 @@ export function rank(
               (prominent ? 0 : 0.28) -
               (reply ? 0.18 : 0),
           )
-        : neighbors.length
+        : neighbors.length || channelTopic
           ? 0.42
           : 0;
     const meaning = semantic
@@ -213,6 +221,7 @@ export function rank(
         taste,
         hits,
         neighbors,
+        ...(channelTopic ? { channelTopic } : {}),
         interests,
         author,
         down,

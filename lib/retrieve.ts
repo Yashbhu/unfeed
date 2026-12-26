@@ -1,3 +1,4 @@
+import { channelMatch, channelTopics } from "./channels";
 import { feedbackWeight, neighborFloor, type Tuning } from "./tuning";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -177,7 +178,14 @@ export async function retrieve(
     c.sources,
     samples,
     terms.slice(0, 120).join(" | "),
-    history.authors,
+    !c.strict && c.sources.includes("YouTube")
+      ? [
+          ...history.authors,
+          ...Object.keys(channelTopics).filter((k) =>
+            channelMatch(k, c.topics),
+          ),
+        ]
+      : history.authors,
   ];
   const plain = async () => {
     const { rows } = await db.query<{ data: Post }>(

@@ -1,3 +1,4 @@
+import { boundedRequest } from "./bounded-request";
 import { useLayoutEffect } from "react";
 let current = "";
 const key = "unfeed.session.changed";
@@ -46,12 +47,16 @@ export function useViewerGuard(tag?: string) {
       const request = new AbortController();
       pending = request;
       try {
-        const res = await fetch("/api/session", {
-          cache: "no-store",
-          signal: AbortSignal.any([request.signal, AbortSignal.timeout(8000)]),
-        });
+        const res = await boundedRequest(
+          "/api/session",
+          {
+            cache: "no-store",
+            signal: request.signal,
+          },
+          8000,
+        );
         if (!res.ok) throw Error();
-        const { viewer } = await res.json();
+        const { viewer } = res.data;
         if (!active || pending !== request) return;
         if (viewer !== tag) {
           sessionChanged();
