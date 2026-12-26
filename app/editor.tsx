@@ -29,6 +29,7 @@ export function Editor({
   previewError,
   curator = "Guest curator",
   suggested = [],
+  interests = [],
   samples,
   canRequest,
   providers,
@@ -51,6 +52,7 @@ export function Editor({
   previewError?: boolean;
   curator?: string;
   suggested?: string[];
+  interests?: string[];
   samples?: boolean;
   canRequest?: boolean;
   providers?: Config["sources"];
@@ -258,6 +260,25 @@ export function Editor({
             />
           </div>
         </div>
+        {!previous && !c.topics.length && interests.length > 0 && (
+          <button
+            type="button"
+            className="carryTopics"
+            onClick={() => {
+              write("");
+              const topics = interests.slice(0, 8);
+              update({
+                topics,
+                name:
+                  c.name === "My mix"
+                    ? topics.join(" + ").slice(0, 55)
+                    : c.name,
+              });
+            }}
+          >
+            Use my topics <span>{interests.slice(0, 8).join(", ")}</span>
+          </button>
+        )}
         {choices.length > 0 && c.topics.length < 8 && (
           <div
             className="topicChoices"
@@ -329,10 +350,6 @@ export function Editor({
             onChange={(topicSearch) => update({ topicSearch })}
           />
         )}
-        <AgePicker
-          value={c.windowHours}
-          choose={(windowHours) => update({ windowHours })}
-        />
         <fieldset>
           <legend>What comes first?</legend>
           <div className="formOptions">
@@ -352,37 +369,44 @@ export function Editor({
         </fieldset>
         <details className="sourceFold">
           <summary>
-            Sources{" "}
+            Sources &amp; filters
             <span>
-              {c.sources.length} selected <ChevronDown aria-hidden />
+              {c.sources.length} {c.sources.length === 1 ? "source" : "sources"}{" "}
+              <ChevronDown aria-hidden />
             </span>
           </summary>
-          <SourcePicker
-            compact
-            canRequest={canRequest}
-            value={c.sources}
-            providers={providers}
-            imported={live}
-            change={(sources) => update({ sources })}
-            showIssue={false}
-          />
+          <div className="manualRules">
+            <AgePicker
+              value={c.windowHours}
+              choose={(windowHours) => update({ windowHours })}
+            />
+            <label>
+              Post format
+              <select
+                value={c.format ?? ""}
+                onChange={(e) =>
+                  update({
+                    format: (e.target.value || undefined) as Config["format"],
+                  })
+                }
+              >
+                <option value="">All formats</option>
+                {formats.map((f) => (
+                  <option key={f}>{f}</option>
+                ))}
+              </select>
+            </label>
+            <SourcePicker
+              compact
+              canRequest={canRequest}
+              value={c.sources}
+              providers={providers}
+              imported={live}
+              change={(sources) => update({ sources })}
+              showIssue={false}
+            />
+          </div>
         </details>
-        <label>
-          Post format
-          <select
-            value={c.format ?? ""}
-            onChange={(e) =>
-              update({
-                format: (e.target.value || undefined) as Config["format"],
-              })
-            }
-          >
-            <option value="">All formats</option>
-            {formats.map((f) => (
-              <option key={f}>{f}</option>
-            ))}
-          </select>
-        </label>
         <details open={advanced} onToggle={(e) => expand(e.currentTarget.open)}>
           <summary>
             {c.exclude.length

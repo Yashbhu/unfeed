@@ -118,6 +118,25 @@ test(
       await service(a, { op: "react", id: "archive", kind: "saved", on: true });
       assert.deepEqual(ids(await choose(24)), ["fresh"]);
       assert.equal((await home(a)).prefs.homeHours, 24);
+      // A first read saves only the supplied topics and returns the same
+      // personal ranking that this guest sees on a subsequent full reload.
+      await service(a, {
+        op: "settings",
+        patch: { muted: ["ads"], platforms: ["X"] },
+      });
+      const { reader } = (await service(a, {
+        op: "settings",
+        patch: { interests: ["garden"] },
+        reader: { order: "personal", take: 60 },
+      })) as { reader: State };
+      assert.deepEqual(ids(reader), ["fresh"]);
+      assert.deepEqual(reader.prefs.interests, ["garden"]);
+      assert.equal(reader.prefs.homeHours, 24);
+      assert.deepEqual(reader.prefs.muted, ["ads"]);
+      assert.deepEqual(reader.prefs.platforms, ["X"]);
+      assert.deepEqual((await home(a)).prefs, reader.prefs);
+      assert.deepEqual(ids(await home(a)), ids(reader));
+      assert.deepEqual((await home(b)).prefs.interests, []);
       assert.deepEqual(
         ids((await service(a, { op: "read", saved: true })) as State),
         ["archive"],

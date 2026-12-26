@@ -57,6 +57,8 @@ function landing(look = original, samples = false) {
       studio: doNothing,
       create: doNothing,
       library: doNothing,
+      prefs: { interests: [], muted: [] },
+      readTopics: async () => {},
       build: doNothing,
     }),
   );
@@ -86,6 +88,9 @@ test("The illustrated guide, interactive scenes, directory and footer lead to pu
   assert.match(guide, /href="#tune"/);
   assert.match(guide, /href="\/\?view=Explore"/);
   assert.match(page, /Move the mascot to the other side/);
+  assert.match(page, /Show my feed/);
+  assert.match(page, /Open feed editor/);
+  assert.match(page, /No signup needed/);
   assert.doesNotMatch(page, /X · Reddit|YouTube ·|Cat mascot/);
   assert.equal((page.match(/type="range"/g) || []).length, 3);
 });

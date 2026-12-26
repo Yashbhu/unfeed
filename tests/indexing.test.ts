@@ -80,6 +80,8 @@ test("FAQ markup matches server-rendered answers and links to real guides", asyn
       navigate: idle,
       create: idle,
       library: idle,
+      prefs: { interests: [], muted: [] },
+      readTopics: async () => {},
       build: idle,
     }),
   );

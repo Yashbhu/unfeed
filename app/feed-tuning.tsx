@@ -72,9 +72,13 @@ export function TuneTopics({
       ...orbitTopics(data.algos, entries, data.day),
     ];
     const muted = new Set(data.prefs.muted.map((t) => t.toLowerCase()));
-    return starterTopics(terms.slice(0, 64), entries)
-      .filter((t) => !muted.has(t.toLowerCase()))
-      .slice(0, 6);
+    // Keep saved custom topics removable even if today's feed has no matches.
+    const saved = data.prefs.paused ? [] : data.prefs.interests;
+    const known = new Set(saved.map((t) => t.toLowerCase()));
+    const fresh = starterTopics(terms.slice(0, 64), entries).filter(
+      (t) => !muted.has(t.toLowerCase()) && !known.has(t.toLowerCase()),
+    );
+    return [...saved, ...fresh.slice(0, Math.max(0, 6 - saved.length))];
   }, [data]);
   const topics = prefs.interests;
   const pick = (interests: string[]) => change({ ...prefs, interests });
@@ -83,13 +87,15 @@ export function TuneTopics({
       <p>
         {prefs.paused
           ? "Personalization is paused. Resume in your profile to use topics."
-          : "Pick topics you want more of. Choose platforms under Sources."}
+          : topics.length
+            ? "Tap a checked topic to remove it."
+            : "Pick topics or type your own below."}
       </p>
       {!!ideas.length && (
         <div
           className="topicIdeas"
           role="group"
-          aria-label="Topics from these posts"
+          aria-label="Your topics and suggestions"
         >
           {ideas.map((term) => {
             const matches = (t: string) =>
@@ -118,7 +124,7 @@ export function TuneTopics({
         </div>
       )}
       <Terms name="Topics" values={topics} change={pick} />
-      <small>Up to 8 topics. Separate them with commas.</small>
+      <small>{topics.length} of 8 topics</small>
       <details className="tuneMutes">
         <summary>
           Hide words or authors{" "}

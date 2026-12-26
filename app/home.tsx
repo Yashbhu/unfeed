@@ -548,7 +548,7 @@ export default function Home({
         }
       });
   }
-  function navigate(p: string, i = "", push = true) {
+  function navigate(p: string, i = "", push = true, firstFeed?: State) {
     if (push && p === page && i === id && editor && history.state?.unfeedFrom) {
       history.back();
       return;
@@ -598,6 +598,20 @@ export default function Home({
     openAdvanced(undefined);
     say("");
     fail("");
+    if (firstFeed) {
+      // A new mix starts at the first post across all its sources. Keep Studio
+      // layout, disclosure and other reader choices intact.
+      const key = JSON.stringify([userKey, p, i]);
+      const saved = loadView(key, reader);
+      if (saved)
+        storeView(key, {
+          ...saved,
+          sort: "personal",
+          filter: "All",
+          limit: pageStep,
+        });
+      storeView("offset." + key, undefined);
+    }
     const order = restoreReader(p, i);
     currentRoute.current = JSON.stringify([p, i]);
 
@@ -625,7 +639,36 @@ export default function Home({
           : prev,
       );
     }
-    read(p, i, null, order, false, false, true);
+    read(p, i, null, order, false, false, !firstFeed, firstFeed);
+  }
+  // The landing page and account setup both submit one explicit choice.
+  // Reuse the server's ranked response so we don't need a second round trip.
+  async function firstRead(
+    patch: Pick<Pref, "interests"> &
+      Partial<Pick<Pref, "muted" | "platforms" | "topicSearch">>,
+  ) {
+    if (pendingSettings.current)
+      throw Error("A preference update is in progress.");
+    const run = new FeedRun();
+    if (data?.samples === false) run.begin(window.mindcase);
+    const save = api({
+      op: "settings",
+      patch,
+      reader: { order: "personal", take: firstWindow },
+    });
+    pendingSettings.current = save;
+    views.clear();
+    try {
+      const { selection, reader } = await save;
+      views.clear();
+      revisionChannel.current?.postMessage("invalidate");
+      if (currentRoute.current !== route) return;
+      watchSelection(selection);
+      navigate("Home", "", true, reader);
+      onboardingRead.current = { id: seq.current, run };
+    } finally {
+      pendingSettings.current = null;
+    }
   }
   function restoreEditor(forward = false) {
     if (!data) return false;
@@ -1646,6 +1689,8 @@ export default function Home({
           day={data.day}
           asOf={data.asOf}
           build={(rule) => start(undefined, false, rule)}
+          prefs={data.prefs}
+          readTopics={(interests) => firstRead({ interests })}
           theme={theme}
           join={() => navigate("Join")}
           platforms={imported}
@@ -2069,10 +2114,13 @@ export default function Home({
                   <p>No posts imported yet.</p>
                 ) : page === "Home" ? (
                   <p className="tuneTip">
-                    Choose topics and sources.
-                    {!data.prefs.paused &&
-                      sort === "personal" &&
-                      " Like a post to see more like it."}
+                    {data.prefs.paused
+                      ? "Personalization is paused."
+                      : !data.prefs.interests.length
+                        ? "Start with a topic you like. You can change it anytime."
+                        : sort === "personal"
+                          ? "Like a post to see more like it."
+                          : "Edit the topics and sources in your feed."}
                   </p>
                 ) : null}
                 <div className="topicStack">
@@ -2431,15 +2479,7 @@ export default function Home({
               userKey={userKey}
               look={character}
               skip={() => navigate("Home")}
-              generate={(result) => {
-                watchSelection(result);
-                if (currentRoute.current !== route) return;
-                views.clear();
-                const run = new FeedRun();
-                if (data?.samples === false) run.begin(window.mindcase);
-                navigate("Home");
-                onboardingRead.current = { id: seq.current, run };
-              }}
+              generate={firstRead}
             />
           ) : page === "People" ? (
             <People {...actions} />
@@ -2638,6 +2678,7 @@ export default function Home({
             {editor && (
               <Editor
                 suggested={editorIdeas}
+                interests={data.prefs.paused ? [] : data.prefs.interests}
                 requested={editor.requested}
                 previewed={preview}
                 items={data.items}
@@ -3048,6 +3089,43 @@ export default function Home({
                       </select>
                     </div>
                   </div>
+                  {page === "Home" &&
+                    !data.prefs.paused &&
+                    data.prefs.interests.length > 0 && (
+                      <div
+                        className="quickTopics"
+                        data-open={opened.includes("filters")}
+                      >
+                        <button
+                          onClick={() => preferences()}
+                          aria-label={
+                            "Edit topics: " + data.prefs.interests.join(", ")
+                          }
+                        >
+                          <span>{data.prefs.interests[0]}</span>
+                          {data.prefs.interests.length > 1 && (
+                            <b>+{data.prefs.interests.length - 1}</b>
+                          )}
+                        </button>
+                        <button
+                          aria-expanded={opened.includes("filters")}
+                          onClick={() =>
+                            openSections((prev) =>
+                              prev.includes("filters")
+                                ? prev.filter((t) => t !== "filters")
+                                : [...prev.slice(-499), "filters"],
+                            )
+                          }
+                        >
+                          Filters
+                          {age !== (data.samples ? 0 : defaultHomeHours) ||
+                          (data.prefs.language && data.prefs.language !== "all")
+                            ? " on"
+                            : ""}{" "}
+                          <ChevronDown aria-hidden />
+                        </button>
+                      </div>
+                    )}
                   {page === "Home" && !editor && ageControl}
                   <LanguagePicker
                     available={data.languages ?? []}
@@ -3430,10 +3508,25 @@ export default function Home({
                       <section className="post" data-post={x.id} key={x.id}>
                         {r === firstDiscovery && (
                           <div className="discoveryBreak">
-                            <strong>Beyond your topics</strong>
-                            <button onClick={() => chooseOrder("relevance")}>
-                              On topic only
-                            </button>
+                            {data.items.every((item) => item.discovery) ? (
+                              <>
+                                <strong>
+                                  No matches yet. Here’s what’s new.
+                                </strong>
+                                <button onClick={() => preferences()}>
+                                  Edit topics
+                                </button>
+                              </>
+                            ) : (
+                              <>
+                                <strong>Beyond your topics</strong>
+                                <button
+                                  onClick={() => chooseOrder("relevance")}
+                                >
+                                  On topic only
+                                </button>
+                              </>
+                            )}
                           </div>
                         )}
                         <div className="by">

@@ -2,7 +2,34 @@ import { z } from "zod";
 import { sources, type Source } from "./platforms";
 import type { Entry } from "./discovery";
 import { tokens } from "./topics";
-import { addTopics } from "./tour";
+import { addTopics, initialMix, type Mix } from "./tour";
+import type { Pref } from "./model";
+
+// A visit to the front page must never silently replace someone's For you
+// choices. A mixer recipe belongs in the editor, separate from personal tuning.
+export function firstAction(
+  mix: Mix,
+  prefs: Pick<Pref, "interests" | "paused">,
+) {
+  const changed =
+    mix.freshness !== initialMix.freshness ||
+    mix.quality !== initialMix.quality ||
+    mix.variety !== initialMix.variety;
+  if (changed || (prefs.paused && mix.topics.length))
+    return { kind: "editor", label: "Preview feed" } as const;
+  const added = addTopics(prefs.interests, mix.topics.join(","));
+  if (
+    !mix.topics.length ||
+    (added.topics && added.topics.length === prefs.interests.length)
+  )
+    return { kind: "browse", label: "Show my feed" } as const;
+  if (!added.topics) return { kind: "editor", label: "Preview feed" } as const;
+  return {
+    kind: "save",
+    label: prefs.interests.length ? "Add to feed" : "Show my feed",
+    interests: [...added.topics],
+  } as const;
+}
 
 export const setupDraft = z.object({
   // A saved second step from the original wizard opens the optional filters.
@@ -18,9 +45,13 @@ export function topicChoices(
   ideas: string[],
   selected: string[],
   offset: number,
+  pageSize = 8,
 ) {
   const start = offset % (ideas.length || 1);
-  const page = ideas.slice(start).concat(ideas.slice(0, start)).slice(0, 8);
+  const page = ideas
+    .slice(start)
+    .concat(ideas.slice(0, start))
+    .slice(0, Math.min(8, pageSize));
   // Reserve a slot for every pick, including typed topics and earlier pages.
   // Tapping a suggestion in the current set keeps it in place.
   const picked = new Set(selected.map((t) => t.toLowerCase()));
@@ -81,7 +112,12 @@ export function libraryExample(
       : [{ text, post }];
   });
   for (const key of wanted) {
-    const hit = rows.find((r) => r.text.includes(" " + key + " "));
+    // A standalone post makes more sense than a reply without its thread.
+    const matches = rows.filter((r) => r.text.includes(" " + key + " "));
+    const hit =
+      matches.find(
+        ({ post }) => !/^\s*(?:@|https?:\/\/|RT @)/i.test(post.excerpt),
+      ) ?? matches[0];
     if (hit) return hit.post;
   }
 }

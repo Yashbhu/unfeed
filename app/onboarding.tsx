@@ -1,4 +1,3 @@
-import type { Selection } from "../lib/source-selection";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -15,7 +14,7 @@ import {
   sources as catalog,
   type Source,
 } from "../lib/platforms";
-import type { Theme } from "../lib/model";
+import type { Pref, Theme } from "../lib/model";
 import {
   libraryExample,
   setupDraft,
@@ -32,7 +31,7 @@ import {
   selectionValid,
   TopicSearch,
 } from "./source-picker";
-import { api } from "./client-api";
+
 import type { State } from "./home";
 
 type Props = {
@@ -40,7 +39,9 @@ type Props = {
   userKey: string;
   look: Theme["character"];
   skip: () => void;
-  generate: (selection?: Selection) => void;
+  generate: (
+    patch: Pick<Pref, "interests" | "platforms" | "muted" | "topicSearch">,
+  ) => Promise<void> | void;
 };
 
 export function Setup({ data, userKey, look, skip, generate }: Props) {
@@ -117,7 +118,7 @@ export function Setup({ data, userKey, look, skip, generate }: Props) {
     ].filter((t) => !muted.has(t.toLowerCase()) && t.length <= 26);
     return starterTopics(terms, entries);
   }, [data, entries]);
-  const options = topicChoices(ideas, selected, offset);
+  const options = topicChoices(ideas, selected, offset, 5);
   const { interests, topicIssue, mutes, muteIssue } = setupValues(
     selected,
     extra,
@@ -159,17 +160,13 @@ export function Setup({ data, userKey, look, skip, generate }: Props) {
     lock(true);
     fail("");
     try {
-      const { selection } = await api({
-        op: "settings",
-        patch: {
-          interests,
-          muted: mutes,
-          platforms,
-          topicSearch: canRequest ? topicSearch : undefined,
-        },
+      await generate({
+        interests,
+        muted: mutes,
+        platforms,
+        topicSearch: canRequest ? topicSearch : undefined,
       });
       clearDraft();
-      generate(selection);
     } catch {
       fail("Couldn’t save your feed. Try again.");
       lock(false);
@@ -203,7 +200,7 @@ export function Setup({ data, userKey, look, skip, generate }: Props) {
             ? "Choose where your posts come from."
             : data.prefs.paused
               ? "Personalization is paused. Your topics will apply when you resume."
-              : "Pick a topic to start. Change it anytime with Tune feed."}
+              : "Pick one or more topics. You can change them anytime."}
         </p>
         <fieldset disabled={busy}>
           <div hidden={show}>
@@ -213,7 +210,7 @@ export function Setup({ data, userKey, look, skip, generate }: Props) {
                 aria-label="Add your own topics"
                 name="topics"
                 autoComplete="off"
-                placeholder="Add topics, separated by commas"
+                placeholder="Type a topic and press +"
                 maxLength={410}
                 enterKeyHint="done"
                 value={extra}
@@ -272,7 +269,11 @@ export function Setup({ data, userKey, look, skip, generate }: Props) {
                   More ideas
                 </button>
               )}
-              <span role="status">{interests.length} of 8 selected</span>
+              <span role="status">
+                {interests.length
+                  ? interests.length + " of 8 selected"
+                  : "Choose up to 8"}
+              </span>
             </div>
           </div>
           <button
@@ -357,7 +358,7 @@ export function Setup({ data, userKey, look, skip, generate }: Props) {
             type="submit"
             disabled={!ready || busy || !canSave}
           >
-            {busy ? "Saving…" : "Show my feed"}
+            {busy ? "Opening…" : "Show my feed"}
             <ArrowRight />
           </button>
           <button

@@ -357,7 +357,10 @@ export async function service(
         : undefined;
     // Save and rerank in a single browser request, using the same read path
     // as reload. Nothing is written to the shared algorithm.
-    if (b.reader && (b.patch.language || b.patch.homeHours !== undefined)) {
+    if (
+      b.reader &&
+      (b.patch.interests || b.patch.language || b.patch.homeHours !== undefined)
+    ) {
       const reader = await readFeed(person, {
         op: "read",
         home: !b.reader.id,

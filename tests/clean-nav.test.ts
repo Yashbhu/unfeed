@@ -26,6 +26,8 @@ test("Landing keeps a direct reader link and leaves Studio in the footer", () =>
         samples: false,
         create: noop,
         library: noop,
+        prefs: { interests: [], muted: [] },
+        readTopics: async () => {},
         build: noop,
         userKey: "guest",
       }),

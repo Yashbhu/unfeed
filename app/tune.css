@@ -215,3 +215,219 @@
   border-radius: 50%;
   vertical-align: 0.1em;
 }
+
+/* The example slips out over the keyboard, leaving the mascot and the
+   positions of the controls alone when topics change. */
+.front .firstLook {
+  position: relative;
+  min-width: 0;
+  width: 100%;
+}
+.front .sampleSlip {
+  position: absolute;
+  left: 12%;
+  right: 14%;
+  bottom: 1%;
+  z-index: 1;
+}
+.front .sampleSlip a {
+  display: grid;
+  gap: 7px;
+  padding: 14px 18px;
+  color: var(--ink);
+  background: var(--cream);
+  border: 2px solid;
+  border-radius: 13px;
+  box-shadow: 3px 4px 0 var(--ink);
+  transform: rotate(-2deg);
+  text-decoration: none;
+  letter-spacing: -0.015em;
+  text-align: left;
+}
+.front .sampleSlip a::before {
+  content: "";
+  position: absolute;
+  top: -9px;
+  left: 41%;
+  width: 18%;
+  height: 18px;
+  border: 1.5px solid var(--ink);
+  background: var(--pink);
+  transform: rotate(5deg);
+}
+.front .sampleSlip > a > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.front .sampleSlip span > svg:last-child {
+  margin-left: auto;
+  width: 18px;
+}
+.front .sampleSlip > a > span > :first-child {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+.front .sampleSlip b {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font:
+    650 clamp(15px, 1.37vw, 21px)/1.28 Geist,
+    sans-serif;
+}
+.front .sampleSlip a:hover b {
+  text-decoration: underline;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .front .sampleSlip a {
+    animation: feedSlip 0.2s ease-out;
+  }
+  @keyframes feedSlip {
+    from {
+      transform: translateY(-12px) rotate(1deg);
+      opacity: 0;
+    }
+  }
+}
+.front .manifesto .sampleKeys {
+  margin-block: 0 18px;
+}
+.front .manifesto .sampleKeys button {
+  min-height: 40px;
+}
+.front .manifesto .startMix button {
+  flex: none;
+  white-space: nowrap;
+}
+.front .manifesto .launchRow {
+  align-items: center;
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.front .manifesto .launchRow button {
+  letter-spacing: inherit;
+}
+.front .manifesto button[aria-busy="true"] {
+  cursor: progress;
+}
+@media (min-width: 741px) and (max-width: 900px) {
+  .front .manifesto .sampleKeys button {
+    font-size: 13px;
+    padding-inline: 5px;
+  }
+}
+@media (max-width: 740px) {
+  .front .sampleSlip {
+    left: 5%;
+    right: 5%;
+    bottom: 0;
+    max-width: 350px;
+    margin: auto;
+  }
+  .front .sampleSlip a {
+    padding: 11px 14px;
+  }
+  .front .manifesto .sampleKeys {
+    margin-bottom: 14px;
+  }
+  .front .manifesto .launchRow {
+    font-size: 14px;
+    column-gap: 16px;
+  }
+  .front .manifesto .startMix button {
+    padding-inline: 12px;
+    font-size: 14px;
+  }
+}
+@media (max-width: 374px) {
+  .front .manifesto .launchRow {
+    font-size: 13px;
+    column-gap: 12px;
+  }
+}
+.shell .stream .quickTopics {
+  display: none;
+}
+@container reader (width < 530px) {
+  .shell .stream .quickTopics {
+    float: left;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: calc(100% - 42px);
+  }
+  .shell .stream .quickTopics button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-width: 0;
+    min-height: 38px;
+    padding: 6px 11px;
+    font:
+      600 14px/1.2 Geist,
+      sans-serif;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    background: var(--mist);
+    border-radius: 22px;
+  }
+  .shell .stream .quickTopics button:first-child {
+    background: color-mix(in srgb, var(--accent) 46%, var(--paper));
+  }
+  .shell .stream .quickTopics button:last-child {
+    flex: none;
+  }
+  .shell .stream .quickTopics button span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .shell .stream .quickTopics button svg {
+    width: 16px;
+    height: 16px;
+  }
+  .shell .stream .quickTopics button[aria-expanded="true"] svg {
+    transform: rotate(180deg);
+  }
+  .shell .stream .quickTopics[data-open="false"] ~ .languagePicker {
+    display: none;
+  }
+  .shell .stream .quickTopics[data-open="true"] {
+    float: none;
+    width: 100%;
+    margin-bottom: 7px;
+  }
+}
+.shell .feedForm button.carryTopics {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  color: var(--ink);
+  font-size: 14px;
+  min-height: 40px;
+  padding: 0 12px;
+  background: var(--mist);
+  border: 1px solid var(--surface-rule);
+  border-radius: 12px;
+  white-space: nowrap;
+}
+.shell .feedForm button.carryTopics span {
+  text-overflow: ellipsis;
+  overflow: hidden;
+  font-weight: 500;
+}
+.shell .feedForm details.sourceFold .manualRules {
+  padding-top: 8px;
+}
+.shell .feedForm details.sourceFold .sourcePicker {
+  padding-bottom: 0;
+}

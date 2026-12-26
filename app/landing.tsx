@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { SignOut } from "./sign-out";
 import { answers } from "../lib/public-pages";
 import { HowItWorks } from "./how";
@@ -22,13 +22,15 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowUpRight,
-  Dice5,
+  SlidersHorizontal,
   Shuffle,
   Check,
   Plus,
   ArrowRight,
 } from "lucide-react";
-import type { Theme, Algo, Config } from "../lib/model";
+import { firstAction, libraryExample } from "../lib/onboarding";
+import { Brand } from "./source-picker";
+import type { Theme, Algo, Config, Pref } from "../lib/model";
 import type { Entry } from "../lib/discovery";
 
 function Mark() {
@@ -57,6 +59,8 @@ export function Landing({
   create,
   library,
   build,
+  prefs,
+  readTopics,
   userKey,
 }: {
   navigate: (page: string, id?: string) => void;
@@ -74,6 +78,8 @@ export function Landing({
   create: (text: string) => void;
   library: () => void;
   build: (rule: Config) => void;
+  prefs: Pref;
+  readTopics: (topics: string[]) => Promise<void>;
   userKey: string;
 }) {
   const look = theme.mascot ? (theme.character ?? "Peek") : "Off";
@@ -82,8 +88,11 @@ export function Landing({
     [feeds],
   );
   const examples = useMemo(
-    () => recentExamples(entries, asOf),
-    [entries, asOf],
+    () =>
+      recentExamples(entries, asOf, prefs.homeHours).filter(
+        (p) => !prefs.platforms || prefs.platforms.includes(p.source),
+      ),
+    [entries, asOf, prefs.homeHours, prefs.platforms],
   );
   const suggestions = useMemo(
     () => orbitTopics(pool, examples, day),
@@ -120,11 +129,55 @@ export function Landing({
     return true;
   }
   const starters = useMemo(
-    () => (samples ? [] : starterTopics(suggestions, examples)),
-    [samples, suggestions, examples],
+    () =>
+      samples
+        ? []
+        : starterTopics(suggestions, examples).filter(
+            (t) =>
+              !prefs.muted.some((m) => m.toLowerCase() === t.toLowerCase()),
+          ),
+    [samples, suggestions, examples, prefs.muted],
   );
   const [startAt, rotate] = useState(0);
   const input = topic ?? mix.topics.join(", ");
+  const [saving, save] = useState(false);
+  const parsed = addTopics([], input);
+  const choice = firstAction(
+    { ...mix, topics: [...(parsed.topics ?? [])] },
+    prefs,
+  );
+  const deferred = useDeferredValue(input);
+  const example = useMemo(() => {
+    const topics = addTopics([], deferred).topics;
+    if (samples || prefs.paused || !topics?.length) return;
+    return libraryExample(examples, [...topics], platforms, prefs.muted);
+  }, [deferred, samples, prefs, examples, platforms]);
+  async function submit(text: string, editor = false) {
+    if (saving) return;
+    const result = addTopics([], text);
+    if (!result.topics) {
+      showError(result.error);
+      document.querySelector<HTMLInputElement>("#start input")?.focus();
+      return;
+    }
+    const next = { ...mix, topics: [...result.topics] };
+    update(next);
+    const action = firstAction(next, prefs);
+    if (editor || action.kind === "editor")
+      return build(mixRule(next, platforms));
+    if (action.kind === "browse") return navigate("Home");
+    save(true);
+    try {
+      await readTopics([...action.interests]);
+      storeView(key, undefined);
+    } catch {
+      showError(
+        "Couldn’t open your feed. Try again or browse without changing topics.",
+      );
+    } finally {
+      save(false);
+    }
+  }
   const parts = input.split(/[,，]/);
   const last = (parts.pop() || "").trim().toLowerCase();
   const typed =
@@ -213,50 +266,17 @@ export function Landing({
               </span>
             </h1>
             <p>
-              Pick a topic to preview posts from across the web. Then choose
-              what comes first.
+              {prefs.paused ? (
+                "Personalization is paused. Try a topic in the editor."
+              ) : prefs.interests.length ? (
+                "Add topics to your feed or make a separate one in the editor."
+              ) : (
+                <>
+                  Pick a topic. Get posts from across the web in one feed.
+                  {!signed && " No signup needed."}
+                </>
+              )}
             </p>
-            <form
-              className="startMix"
-              id="start"
-              onSubmit={(e) => {
-                e.preventDefault();
-                const result = addTopics(
-                  [],
-                  String(new FormData(e.currentTarget).get("topics") ?? ""),
-                );
-                if (!result.topics) {
-                  showError(result.error);
-                  return;
-                }
-                const value = { ...mix, topics: [...result.topics] };
-                update(value);
-                build(mixRule(value, platforms));
-              }}
-            >
-              <input
-                aria-label="Topics for your feed"
-                name="topics"
-                autoComplete="off"
-                maxLength={408}
-                placeholder="What are you into?"
-                aria-describedby={error ? "topicError" : undefined}
-                aria-invalid={!!error}
-                value={input}
-                onChange={(e) => {
-                  typeTopic(e.target.value);
-                  showError("");
-                }}
-              />
-              <button>
-                Build feed <ArrowRight />
-              </button>
-            </form>
-            {error && (
-              <p role="alert" id="topicError">
-                {error}
-              </p>
-            )}
             {!!picks.length && (
               <div
                 className="sampleKeys"
@@ -267,6 +287,7 @@ export function Landing({
                   <button
                     key={term}
                     type="button"
+                    disabled={saving}
                     aria-pressed={selected(term)}
                     onClick={() => toggleTerm(term)}
                     title={term}
@@ -278,6 +299,7 @@ export function Landing({
                 {picks.length > 3 && !close.length && (
                   <button
                     className="nextKeys"
+                    disabled={saving}
                     aria-label="Show other topics"
                     title="Show other topics"
                     onClick={() => rotate((startAt + 3) % starters.length)}
@@ -286,6 +308,41 @@ export function Landing({
                   </button>
                 )}
               </div>
+            )}
+            <form
+              className="startMix"
+              id="start"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void submit(
+                  String(new FormData(e.currentTarget).get("topics") ?? ""),
+                );
+              }}
+            >
+              <input
+                aria-label="Topics for your feed"
+                name="topics"
+                autoComplete="off"
+                maxLength={414}
+                disabled={saving}
+                enterKeyHint="go"
+                placeholder="Type a topic…"
+                aria-describedby={error ? "topicError" : undefined}
+                aria-invalid={!!error}
+                value={input}
+                onChange={(e) => {
+                  typeTopic(e.target.value);
+                  showError("");
+                }}
+              />
+              <button disabled={saving} aria-busy={saving}>
+                {saving ? "Opening…" : choice.label} <ArrowRight />
+              </button>
+            </form>
+            {error && (
+              <p role="alert" id="topicError">
+                {error}
+              </p>
             )}
             <div className="launchRow">
               <a
@@ -297,12 +354,19 @@ export function Landing({
               >
                 <ArrowDown /> Try the mixer
               </a>
-              {pool.length > 0 && (
+              {choice.kind !== "editor" ? (
+                <button
+                  className="lightLink"
+                  disabled={saving}
+                  onClick={() => void submit(input, true)}
+                >
+                  <SlidersHorizontal /> Open feed editor
+                </button>
+              ) : pool.length > 0 ? (
                 <button className="lightLink" onClick={randomFeed}>
-                  <Dice5 />
                   Surprise me
                 </button>
-              )}
+              ) : null}
             </div>
             {draft && (
               <button className="resumeMix" onClick={() => create("")}>
@@ -311,7 +375,20 @@ export function Landing({
               </button>
             )}
           </div>
-          <Computer look={look} />
+          <div className="firstLook">
+            <Computer look={look} />
+            <div className="sampleSlip" role="status" aria-atomic="true">
+              {example && !error && deferred === input && (
+                <a href={example.url} target="_blank" rel="noreferrer">
+                  <span>
+                    <Brand s={example.source} /> From {example.source}{" "}
+                    <ArrowUpRight aria-hidden />
+                  </span>
+                  <b dir="auto">{example.excerpt}</b>
+                </a>
+              )}
+            </div>
+          </div>
         </div>
       </div>
       <Cable />

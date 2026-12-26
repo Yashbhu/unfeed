@@ -4,9 +4,11 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { Entry } from "../lib/discovery";
 import type { State } from "../app/home";
+import { initialMix } from "../lib/tour";
 import { Setup } from "../app/onboarding";
 import { selectionValid } from "../app/source-picker";
 import {
+  firstAction,
   libraryExample,
   setupDraft,
   setupValues,
@@ -126,4 +128,43 @@ test("First screen offers direct access and keeps future platforms out of the ma
   assert.ok(html.includes(row.url));
   data.samples = true;
   assert.ok(!render().includes(row.url));
+});
+
+test("Start reading adds only new interests and leaves paused or full profiles in preview", () => {
+  const mix = { ...initialMix, topics: ["Film", "Garden"] };
+  const prefs = { interests: ["film"] };
+  assert.deepEqual(firstAction(mix, prefs), {
+    kind: "save",
+    label: "Add to feed",
+    interests: ["film", "Garden"],
+  });
+  assert.deepEqual(prefs.interests, ["film"]);
+  assert.equal(firstAction(mix, { interests: [] }).label, "Show my feed");
+  assert.equal(firstAction(initialMix, prefs).kind, "browse");
+  assert.equal(firstAction({ ...mix, topics: ["FILM"] }, prefs).kind, "browse");
+  assert.equal(firstAction(mix, { ...prefs, paused: true }).kind, "editor");
+  assert.equal(
+    firstAction(mix, { interests: "a b c d e f g h".split(" ") }).kind,
+    "editor",
+  );
+  for (const field of ["quality", "freshness", "variety"] as const) {
+    assert.equal(firstAction({ ...mix, [field]: 99 }, prefs).kind, "editor");
+  }
+});
+test("Small suggestion pages keep typed selections and standalone examples come first", () => {
+  const terms = "a b c d e f g h i j k".split(" ");
+  assert.deepEqual(topicChoices(terms, [], 0, 5), terms.slice(0, 5));
+  assert.deepEqual(topicChoices(terms, ["a", "b", "c"], 5, 5), [
+    "f",
+    "g",
+    "h",
+    "i",
+    "j",
+    "a",
+    "b",
+    "c",
+  ]);
+  const reply = { ...row, id: "reply", excerpt: "@photographer which film?" };
+  assert.equal(libraryExample([reply, row], ["film"], ["Reddit"], []), row);
+  assert.equal(libraryExample([reply], ["film"], ["Reddit"], []), reply);
 });
