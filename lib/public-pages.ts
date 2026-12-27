@@ -104,33 +104,24 @@ export function pageTitle(view: string, a?: Algo, directory?: Algo[]) {
   );
 }
 export const answers = [
-  { q: "What is Unfeed?", a: about },
   {
-    q: "Which platforms can I read together?",
-    a: "You can mix public posts from X, Reddit and YouTube when they’re available in the library. Open Feed details in the reader to check coverage. A new topic searches existing posts, so it can return no matches.",
-    guide: "combine-reddit-youtube-x",
-  },
-  {
-    q: "Can I build a feed without linking my social accounts?",
-    a: "Yes. Enter a topic and choose Build feed. Select your sources and preview the posts before you save. Unfeed uses public posts from its library, so you can leave your social accounts disconnected.",
-    guide: "build-a-custom-feed",
-  },
-  {
-    q: "How does Unfeed decide what appears first?",
-    a: "Unfeed ranks matching posts by relevance, freshness, your preferences, quality signals and engagement. The Variety control spaces out similar posts. Open Why on a post to see what affected its rank.",
+    q: "Will this change my feeds on other apps?",
+    a: "No. Your custom feeds live only on Unfeed.",
     guide: "how-feed-ranking-works",
   },
   {
-    q: "Can I browse without signing in?",
-    a: "Yes. Open a public feed or try the mixer as a guest. Guest choices stay tied to that browser. Sign in to use the same library on another device.",
+    q: "Where do posts come from?",
+    a: "Unfeed ranks public posts, videos and articles from the sources you choose. New topics may have few matches. Each result links back to its source.",
+    guide: "combine-reddit-youtube-x",
   },
   {
-    q: "Can people find me through my feeds?",
-    a: "You can turn on matching in Friends. If you and another person both opt in and follow or own the same public feed, you can see each other’s handles and shared public feeds. Private feeds stay out of matching.",
+    q: "Can I create more than one feed?",
+    a: "Yes. Give each feed its own topics and ranking rules. Save it privately or publish it so friends can follow or remix it.",
+    guide: "build-a-custom-feed",
   },
   {
-    q: "What’s the difference between following and remixing?",
-    a: "Follow a feed to get the creator’s rule changes. Remix it to edit your own copy. Changing your copy leaves the original feed alone.",
+    q: "Do I need an account to browse?",
+    a: "No. You can browse public feeds and try your own in this browser. Sign in to use your library on another device.",
     guide: "follow-or-remix",
   },
 ];

@@ -8,7 +8,12 @@ type Look = Theme["character"];
 // before the face crosses and reappears mirrored on the opposite edge.
 function Hands() {
   return (
-    <g className="wallGrip" stroke="#161419" strokeWidth="4" fill="#fff19b">
+    <g
+      className="wallGrip"
+      stroke="#161419"
+      strokeWidth="4"
+      fill="var(--mascot-detail)"
+    >
       {[38, 151].map((y, i) => (
         <g
           key={y}
@@ -78,14 +83,14 @@ export function Peeker({
           )}
           {[109, 211].map((x) => (
             <g key={x} transform={"translate(" + x + " 102) rotate(-7)"}>
-              <ellipse rx="33" ry="15.5" fill="#fff19c" />
+              <ellipse rx="33" ry="15.5" fill="var(--mascot-detail)" />
               <circle className="followEye" r="8.4" />
             </g>
           ))}
           {look === "Cat" ? (
             <g strokeWidth="4.5" fill="none" strokeLinecap="round">
               <path
-                stroke="#fff19c"
+                stroke="var(--mascot-detail)"
                 d="M130 132Q148 153 160 130Q176 152 194 131M153 126H167L160 132Z"
               />
               <path
@@ -96,7 +101,7 @@ export function Peeker({
           ) : (
             <path
               d="M112 130C151 145 195 132 210 124Q218 122 212 129C190 151 139 154 110 134Q105 129 112 130Z"
-              fill="#fff19c"
+              fill="var(--mascot-detail)"
             />
           )}
         </g>

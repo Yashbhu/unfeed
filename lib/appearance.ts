@@ -73,6 +73,7 @@ export function applyAppearance(value: string) {
   const [skin, accent, paper, canvas] = value.split(":");
   const root = document.documentElement;
   root.dataset.siteSkin = skin;
+  root.dataset.butterAccent = String(accent === accents.butter);
   root.style.setProperty("--site-accent", accent);
   root.style.setProperty("--site-paper", paper);
   root.style.setProperty("--page-canvas", canvas);
@@ -113,6 +114,7 @@ var v=localStorage.getItem("${key}")||"${appearance()}";
 if(!/^(Butter|Carbon|Mixtape|Paper)(:#[0-9a-f]{6}){3}$/i.test(v))return;
 var p=v.split(":");
 r.dataset.siteSkin=p[0];
+r.dataset.butterAccent=String(p[1]==="${accents.butter}");
 r.style.setProperty("--site-accent",p[1]);
 r.style.setProperty("--site-paper",p[2]);
 r.style.setProperty("--page-canvas",p[3]);

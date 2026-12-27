@@ -47,11 +47,15 @@ function Pair() {
           transform="rotate(-6 50 52)"
         />
         <path
-          fill="#ffed85"
+          fill="var(--mascot-detail)"
           strokeWidth="3"
           d="M73 76C70 9 131 12 145 54L152 74Q110 83 73 76Z"
         />
-        <g stroke="none" fill="#fff293" transform="rotate(-10 54 52)">
+        <g
+          stroke="none"
+          fill="var(--mascot-detail)"
+          transform="rotate(-10 54 52)"
+        >
           <ellipse cx="40" cy="47" rx="9" ry="5" />
           <ellipse cx="65" cy="47" rx="9" ry="5" />
           <g fill="#19161c">
@@ -60,7 +64,7 @@ function Pair() {
           </g>
           <path
             d="M46 60q8 7 16 0"
-            stroke="#fff293"
+            stroke="var(--mascot-detail)"
             strokeWidth="2.5"
             fill="none"
           />

@@ -10,7 +10,7 @@ import { original } from "../lib/model";
 import type { State } from "../app/home";
 
 const noop = () => {};
-test("Landing keeps a direct reader link and leaves Studio in the footer", () => {
+test("Landing links directly to the library and keeps guest reading available", () => {
   for (const signed of [false, true]) {
     const html = renderToStaticMarkup(
       createElement(Landing, {
@@ -35,7 +35,9 @@ test("Landing keeps a direct reader link and leaves Studio in the footer", () =>
     const top = html.split("<nav")[1].split("</nav>")[0];
     assert.doesNotMatch(top, /Friends|Studio/);
     assert.doesNotMatch(html, /Sign out|class="signOut"/);
-    assert.match(top, signed ? /My feed/ : /Browse feed/);
+    assert.match(top, /href="\/\?view=My%20feeds">My feeds/);
+    assert.match(html, /href="\/\?view=Home">Show my feed/);
+    assert.match(top, /href="#explore"/);
     assert.match(html.split("<footer")[1], /Studio/);
   }
 });

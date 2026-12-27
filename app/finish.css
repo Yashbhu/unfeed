@@ -1257,10 +1257,6 @@
   }
 }
 
-.shell[data-skin="Carbon"] .wallLane .wallSprite {
-  filter: drop-shadow(1px 0 0 #ffeed0) drop-shadow(0 1px 0 #ffeed0)
-    drop-shadow(0 -1px 0 #ffeed0);
-}
 .shell .railPanel .orderDeck button:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 1px;

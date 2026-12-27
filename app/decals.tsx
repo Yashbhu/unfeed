@@ -40,14 +40,18 @@ export function Art({ kind }: { kind: Decal["kind"] }) {
         <g transform="rotate(-10 55 50)">
           <path d="M31 58L25 73h18l7-11m15-4 4 14h18L75 53" />
           <ellipse cx="55" cy="37" rx="37" ry="27" />
-          <g fill="#fff2a2" stroke="none">
+          <g fill="var(--mascot-detail)" stroke="none">
             <ellipse cx="48" cy="33" rx="9" ry="5" />
             <ellipse cx="76" cy="31" rx="8" ry="5" />
           </g>
           <circle cx="51" cy="32" r="1.6" />
           <circle cx="79" cy="30" r="1.6" />
-          <path d="M54 44q13 4 23-4" fill="none" stroke="#fff2a2" />
-          <g fill="#ffec7b">
+          <path
+            d="M54 44q13 4 23-4"
+            fill="none"
+            stroke="var(--mascot-detail)"
+          />
+          <g fill="var(--mascot-detail)">
             <circle cx="32" cy="86" r="7" />
             <circle cx="80" cy="86" r="7" />
           </g>

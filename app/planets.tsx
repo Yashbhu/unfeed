@@ -83,7 +83,7 @@ export const PeekingPlanet = memo(function PeekingPlanet({
           strokeLinecap="round"
         />
         <g
-          fill="#fff19b"
+          fill="var(--mascot-detail)"
           transform={
             "translate(" +
             Math.sin(yaw) * 10 +

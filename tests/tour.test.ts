@@ -14,6 +14,7 @@ import {
   orbitTopics,
   spreadPosts,
   starterTopics,
+  travelOrder,
 } from "../lib/tour";
 
 function post(n: number, source: Entry["source"] = "Reddit"): Entry {
@@ -74,9 +75,11 @@ test("The illustrated guide, interactive scenes, directory and footer lead to pu
   let last = -1;
   for (const marker of [
     'id="top"',
+    'id="start"',
+    'id="folderContent"',
+    'id="topics"',
     'id="how"',
     'id="tune"',
-    'id="topics"',
     'id="explore"',
     "<footer",
     'class="endMark"',
@@ -90,11 +93,18 @@ test("The illustrated guide, interactive scenes, directory and footer lead to pu
   assert.equal((page.match(/class="howDrawing"/g) || []).length, 3);
   const guide = page.slice(page.indexOf('id="how"'), page.indexOf('id="tune"'));
   assert.match(page, /href="#how"/);
-  assert.match(guide, /href="#topics"/);
+  assert.match(guide, /href="#start"/);
   assert.match(guide, /href="#tune"/);
-  assert.match(guide, /href="\/\?view=Explore"/);
-  assert.match(page, /Move the mascot to the other side/);
-  assert.match(page, /Mix all 3/);
+  assert.match(page, /href="\/\?view=Explore"/);
+  assert.match(page, /class="folderFace"/);
+  assert.equal(page.match(/role="tab"/g)?.length, 3);
+  assert.equal(page.match(/aria-selected="true"/g)?.length, 1);
+  assert.match(page, /aria-label="Example feeds"/);
+  assert.match(page, /Build a feed for/);
+  assert.match(page, /any topic/);
+  assert.match(page, /href="https:\/\/www.youtube.com\/watch/);
+  assert.match(page, /href="https:\/\/medium.com/);
+  assert.match(page, /Create feed/);
   assert.match(page, /Open feed editor/);
   assert.match(page, /No signup needed/);
   assert.doesNotMatch(page, /X · Reddit|YouTube ·|Cat mascot/);
@@ -103,11 +113,24 @@ test("The illustrated guide, interactive scenes, directory and footer lead to pu
 test("Skate is opt-in. Off hides the character. An empty library never simulates an import", () => {
   assert.match(
     landing(theme.parse({ ...original, character: "Skate" })),
-    /monitorSkate/,
+    /folderSkate/,
   );
   const html = landing({ ...original, mascot: false }, true);
-  assert.doesNotMatch(html, /wallSprite|riderStage|Surprise me|example.org/);
-  assert.match(html, /No imported posts yet/);
+  assert.doesNotMatch(
+    html,
+    /wallSprite|folderFace|riderStage|Surprise me|example.org/,
+  );
+  assert.match(html, /<small>Example<\/small>/);
+  assert.doesNotMatch(html, /in your mix|Build my .* feed/);
+});
+test("Every fader affects the illustrative mix without changing the reader", () => {
+  const order = (values: Partial<typeof initialMix>) =>
+    travelOrder({ ...initialMix, ...values }).map((row) => row.i);
+  assert.deepEqual(order({}), [0, 1, 2]);
+  assert.deepEqual(order({ quality: 100 }), [2, 1, 0]);
+  assert.equal(order({ quality: 65, freshness: 100 })[0], 0);
+  assert.deepEqual(order({ variety: 100 }), [0, 2, 1]);
+  assert.deepEqual(order({}), [0, 1, 2]);
 });
 test("Custom topics normalize, deduplicate and enforce editor limits", () => {
   assert.deepEqual(addTopics(["Film"], " film, 京都，, FILM, jazz "), {

@@ -1,3 +1,4 @@
+import { freshness } from "./freshness";
 import { z } from "zod";
 import { subject, tokens } from "./topics";
 import { defaultHomeHours, base, type Algo, type Config } from "./model";
@@ -210,4 +211,33 @@ export function starterTopics(
     rows.splice(rows.indexOf(best), 1);
   }
   return out.concat(rows.map((r) => r.term));
+}
+
+// A fixed, labeled example for visitors who haven't entered a topic.
+// Real previews always use the reader's ranking endpoint.
+export function travelOrder(
+  mix: Pick<Mix, "quality" | "freshness" | "variety">,
+) {
+  const rows = [
+    { title: "A weekend in Lisbon", hours: 2, quality: 0.32, kind: "rail" },
+    { title: "Japan by rail", hours: 24, quality: 0.65, kind: "rail" },
+    {
+      title: "Island hopping in Greece",
+      hours: 72,
+      quality: 0.94,
+      kind: "sea",
+    },
+  ].map((item, i) => ({
+    ...item,
+    i,
+    score: freshness(item.hours) * mix.freshness + item.quality * mix.quality,
+  }));
+  const ranked: typeof rows = [];
+  while (rows.length) {
+    const score = (r: (typeof rows)[number]) =>
+      r.score - (ranked.at(-1)?.kind === r.kind ? mix.variety * 0.03 : 0);
+    rows.sort((a, b) => score(b) - score(a) || a.i - b.i);
+    ranked.push(rows.shift()!);
+  }
+  return ranked;
 }

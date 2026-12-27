@@ -69,11 +69,21 @@ function drawing(kind: StickerName) {
           ))}
           {[40, 71].map((x) => (
             <g key={x}>
-              <ellipse cx={x} cy="51" rx="10" ry="6" fill={yellow} />
+              <ellipse
+                cx={x}
+                cy="51"
+                rx="10"
+                ry="6"
+                fill="var(--mascot-detail)"
+              />
               <circle cx={x + 3} cy="50" r="2" />
             </g>
           ))}
-          <path d="M45 66 Q57 73 71 62" stroke={yellow} fill="none" />
+          <path
+            d="M45 66 Q57 73 71 62"
+            stroke="var(--mascot-detail)"
+            fill="none"
+          />
         </g>
       );
     case "Cat nap":
@@ -82,7 +92,7 @@ function drawing(kind: StickerName) {
           <path d="M7 81Q7 34 45 43 Q77 9 98 56 Q115 88 74 85Z" />
           <path d="M10 60L12 17L31 37L53 36L69 15L74 60Q42 96 10 60Z" />
           <path
-            stroke={yellow}
+            stroke="var(--mascot-detail)"
             fill="none"
             strokeLinecap="round"
             d="M19 50q6 7 13 0 M48 50q6 7 13 0 M34 61q4 4 7-1q3 5 7 1"

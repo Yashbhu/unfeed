@@ -96,7 +96,7 @@ export function FeedMap({
     const url = new URL(location.href);
     if (next === "All") url.searchParams.delete("browse");
     else url.searchParams.set("browse", next);
-    url.hash = "explore";
+    url.hash = "directory";
     window.history.replaceState(window.history.state, "", url);
     setTab(next);
     select(undefined);
@@ -137,7 +137,7 @@ export function FeedMap({
           change(key);
           select(g.id);
           document
-            .getElementById("explore")
+            .getElementById("directory")
             ?.scrollIntoView({ block: "start" });
         }}
       >
@@ -194,7 +194,7 @@ export function FeedMap({
   }
   return (
     <section
-      id="explore"
+      id="directory"
       className="frontWidth directory"
       aria-labelledby="directoryTitle"
     >

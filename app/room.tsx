@@ -41,18 +41,18 @@ export function Eyes() {
     >
       <path
         d="M1 22C1 10 11 1 24 1S41 9 41 21Q41 33 21 33T1 22Z"
-        fill="currentColor"
+        fill="#161419"
       />
       {[13, 30].map((x) => (
         <g key={x}>
-          <ellipse cx={x} cy="16" rx="6.5" ry="4" fill="#ffeb77" />
+          <ellipse cx={x} cy="16" rx="6.5" ry="4" fill="var(--mascot-detail)" />
           <circle cx={x + 2} cy="16" r="2.5" fill="#141414" />
         </g>
       ))}
       <path
         d="M16 25Q21 27 26 24"
         fill="none"
-        stroke="#ffeb77"
+        stroke="var(--mascot-detail)"
         strokeWidth="1.5"
         strokeLinecap="round"
       />

@@ -5,7 +5,9 @@ import { renderToStaticMarkup as render } from "react-dom/server";
 import { VectorMap } from "../app/vector-map";
 import type { Personal } from "../app/my-graph";
 import { Peeker } from "../app/peek";
-import { Mascot } from "../app/decals";
+import { Art, Mascot } from "../app/decals";
+import { PeekingPlanet } from "../app/planets";
+import { Eyes } from "../app/room";
 import { branchId, branches } from "../lib/personal";
 import type { Ranked } from "../lib/rank";
 
@@ -23,6 +25,40 @@ test("Each peeking face has just one pair of hands, including the moving version
     }
   }
   assert.equal(render(createElement(Mascot, { look: "Off" })), "");
+});
+
+test("Theme colors reach the face and both grips in Studio and the reader", () => {
+  for (const look of ["Peek", "Cat", "Phones"] as const) {
+    for (const mini of [true, false]) {
+      const html = render(createElement(Mascot, { look, mini }));
+      assert.match(html, /class="wallGrip"[^>]*fill="var\(--mascot-detail\)"/);
+      const eyes = html.match(/<ellipse[^>]+fill="var\(--mascot-detail\)"/g);
+      assert.equal(eyes?.length, 2);
+      assert.match(
+        html,
+        look === "Cat"
+          ? /<path[^>]+stroke="var\(--mascot-detail\)"/
+          : /<path[^>]+fill="var\(--mascot-detail\)"/,
+      );
+    }
+  }
+});
+
+test("Alternate mascot art inherits the palette without tinting ordinary stickers", () => {
+  for (const art of [
+    createElement(Mascot, { look: "Skate" }),
+    createElement(PeekingPlanet, {}),
+    createElement(Eyes),
+    ...(["Skater", "Headphones", "Cat nap"] as const).map((kind) =>
+      createElement(Art, { kind }),
+    ),
+  ]) {
+    assert.match(render(art), /var\(--mascot-detail\)/);
+  }
+  assert.doesNotMatch(
+    render(createElement(Art, { kind: "Star" })),
+    /var\(--mascot-detail\)/,
+  );
 });
 
 const topics = ["ClaudeCode", "TopologyAI", "NewswireDW"];

@@ -728,10 +728,6 @@
   margin-inline: 0 calc(-1 * var(--gutter));
   transform: scaleX(-1);
 }
-.shell[data-skin="Carbon"] .marketTitle .wallSprite {
-  filter: drop-shadow(1px 0 0 #ffeed0) drop-shadow(0 1px 0 #ffeed0)
-    drop-shadow(0 -1px 0 #ffeed0);
-}
 @media (max-width: 820px) {
   .shell .market .marketTitle > :is(.peekTile, .riderLane) {
     --peek-size: clamp(50px, 16vw, 74px);

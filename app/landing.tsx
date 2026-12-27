@@ -3,10 +3,10 @@ import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { answers } from "../lib/public-pages";
 import { HowItWorks } from "./how";
 import { FeedMap } from "./feed-map";
-import { Computer, Star } from "./net-art";
-import { Cable, Mixer, MixPreview, TopicGlobe } from "./tour";
+import { TopicFolder } from "./topic-folder";
+import { Mixer, MixPreview, PublicGlobe } from "./tour";
 import { NavbarPins } from "./decals";
-import { Peeker } from "./peek";
+
 import { builder, draftKey, loadView, storeView } from "./memory";
 import {
   addTopics,
@@ -20,10 +20,9 @@ import {
 } from "../lib/tour";
 import type { Source } from "../lib/content";
 import {
-  ArrowDown,
+  Search,
   ArrowUp,
   ArrowUpRight,
-  SlidersHorizontal,
   Shuffle,
   Check,
   Plus,
@@ -34,16 +33,16 @@ import { Brand } from "./source-picker";
 import type { Theme, Algo, Config, Pref } from "../lib/model";
 import type { Entry } from "../lib/discovery";
 
-function Mark() {
-  return (
-    <>
-      unfeed.
-      <svg viewBox="0 0 34 34" aria-hidden>
-        <path d="M13 0h8l-1 12 10-7 4 7-11 5 11 5-4 7-10-7 1 12h-8l1-12-10 7-4-7 11-5-11-5 4-7 10 7Z" />
-      </svg>
-    </>
-  );
+// Open deep links once. A reader can collapse the directory while editing.
+function restoreDirectory(node: HTMLDetailsElement | null) {
+  if (
+    node &&
+    (location.hash === "#directory" ||
+      new URLSearchParams(location.search).has("browse"))
+  )
+    node.open = true;
 }
+
 export function Landing({
   navigate,
   localLink,
@@ -87,7 +86,7 @@ export function Landing({
   providers?: Source[];
   userKey: string;
 }) {
-  const look = theme.mascot ? (theme.character ?? "Peek") : "Off";
+  const look = theme.mascot ? (theme.character ?? "Phones") : "Off";
   const pool = useMemo(
     () => feeds.filter((a) => a.public && a.matchingSources?.length !== 0),
     [feeds],
@@ -121,7 +120,7 @@ export function Landing({
       showError("");
     }
   }
-  const rule = useMemo(() => mixRule(mix, platforms), [mix, platforms]);
+
   function commitInput() {
     if (topic === undefined) return true;
     const result = addTopics([], topic);
@@ -174,6 +173,15 @@ export function Landing({
     choice.kind === "browse" &&
     starters.length > 0;
   const deferred = useDeferredValue(input);
+  // Typing can preview the shared library. Only an explicit submit may save.
+  const rule = useMemo(
+    () =>
+      mixRule(
+        { ...mix, topics: [...(addTopics([], deferred).topics ?? [])] },
+        prefs.platforms ?? platforms,
+      ),
+    [mix, deferred, prefs.platforms, platforms],
+  );
   const example = useMemo(() => {
     const topics = addTopics([], deferred).topics;
     if (samples || prefs.paused || !topics?.length) return;
@@ -187,10 +195,19 @@ export function Landing({
       document.querySelector<HTMLInputElement>("#start input")?.focus();
       return;
     }
+    if (!editor && !result.topics.length) {
+      showError("Type a topic first, like travel or cooking.");
+      document.querySelector<HTMLInputElement>("#start input")?.focus();
+      return;
+    }
     const next = { ...mix, topics: [...result.topics] };
     update(next);
     const action = firstAction(next, prefs);
-    if (editor || action.kind === "editor")
+    if (
+      editor ||
+      action.kind === "editor" ||
+      (prefs.interests.length && action.kind === "save")
+    )
       return build({
         ...mixRule(
           next,
@@ -236,16 +253,15 @@ export function Landing({
   const picks = close.length
     ? close
     : [...starters.slice(startAt), ...starters.slice(0, startAt)];
-  // The primary action and the topic shortcuts must use the same visible
+  // The mix action and the topic shortcuts must use the same visible
   // selection, even immediately after shuffling. Never infer a saved interest.
   const visiblePicks = picks.slice(0, 3);
-  const starterLabel = instant
-    ? visiblePicks.length === 3
-      ? "Mix all 3"
-      : visiblePicks.length === 2
-        ? "Mix both"
-        : "Build feed"
-    : undefined;
+  const starterLabel =
+    instant && visiblePicks.length > 1
+      ? visiblePicks.length === 3
+        ? "Mix all 3"
+        : "Mix both"
+      : undefined;
   const selected = (term: string) =>
     input
       .split(/[,，]/)
@@ -263,328 +279,316 @@ export function Landing({
     if (!next.topics) return showError(next.error);
     update({ ...mix, topics: [...next.topics] });
   }
-  const account = signed ? "My feed" : "Sign in";
-  function randomFeed() {
-    const chosen = pool[Math.floor(Math.random() * pool.length)];
-    if (chosen) navigate("Feed", chosen.id);
-  }
+
+  const label = saving
+    ? canLookup && lookup
+      ? "Finding…"
+      : "Opening…"
+    : choice.kind === "browse" && parsed.topics?.length
+      ? "Open feed"
+      : "Create feed";
   return (
-    <div className="front" onClick={localLink} id="top">
+    <div className="front folio" onClick={localLink} id="top">
       <a className="skipPage" href="#start">
         Skip to feed builder
       </a>
-      <div className="frontTop">
-        <nav aria-label="Main" className="frontNav frontWidth">
-          <a href="#top" className="frontMark">
-            <Mark />
+      <div className="frontTop coverTop">
+        <nav aria-label="Main" className="frontNav coverBar">
+          <a href="#top" className="coverLogo" aria-label="Unfeed home">
+            unfeed.
+            <svg viewBox="0 0 36 36" aria-hidden="true">
+              <path d="M17 2Q18 0 19 2L23 12L34 13Q36 14 34 16L26 23L28 33Q28 35 26 34L17 29L8 34Q6 35 6 33L8 22L1 15Q0 13 2 13L13 12Z" />
+            </svg>
           </a>
           <NavbarPins items={theme.decals} />
-          <a className="deskBrowse" href="#how">
-            How it works
-          </a>
-          <a className="deskBrowse" href="#explore">
+          <a href="#how">How it works</a>
+          <a className="coverExplore" href="#explore">
             Explore
           </a>
-          {!signed && (
-            <a href="/?view=Home" className="openReader">
-              Browse feed <ArrowUpRight />
+          <DarkMode compact />
+          <a className="myFeeds" href="/?view=My%20feeds">
+            My feeds
+          </a>
+        </nav>
+        <main className="coverIntro">
+          <h1>
+            Build a feed for{" "}
+            <span>
+              any topic.
+              <svg
+                viewBox="0 0 460 110"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                <filter
+                  id="paintEdge"
+                  x="-10%"
+                  y="-20%"
+                  width="120%"
+                  height="140%"
+                >
+                  <feTurbulence
+                    type="fractalNoise"
+                    baseFrequency=".15 .46"
+                    numOctaves="3"
+                    seed="9"
+                    result="noise"
+                  />
+                  <feDisplacementMap
+                    in="SourceGraphic"
+                    in2="noise"
+                    scale="10"
+                    xChannelSelector="R"
+                    yChannelSelector="G"
+                  />
+                </filter>
+                <path
+                  filter="url(#paintEdge)"
+                  d="M8 49L21 40L10 39Q14 18 70 10Q154 1 262 5T390 8Q439 10 455 30L447 34L457 41L449 46L458 50L450 67L456 72L445 77L451 82Q448 103 408 104L217 102L72 106Q21 110 8 90L15 85L5 78L13 73L4 69L11 60L2 57Z"
+                />
+              </svg>
+            </span>
+          </h1>
+          <p>
+            Unfeed brings videos, articles and posts from across the web into a
+            feed you control.
+          </p>
+          <form
+            className="topicForm"
+            id="start"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void submit(
+                String(new FormData(e.currentTarget).get("topics") ?? ""),
+              );
+            }}
+          >
+            <Search aria-hidden />
+            <input
+              aria-label="Topics for your feed"
+              name="topics"
+              autoComplete="off"
+              maxLength={414}
+              disabled={saving}
+              enterKeyHint="go"
+              placeholder="Type a topic"
+              aria-describedby={error ? "topicError" : undefined}
+              aria-invalid={!!error}
+              value={input}
+              onChange={(e) => {
+                typeTopic(e.target.value);
+                showError("");
+              }}
+            />
+            <button type="submit" disabled={saving} aria-busy={saving}>
+              {label}
+            </button>
+          </form>
+          {canLookup && !!parsed.topics?.length && (
+            <div className="publicLookup">
+              <label>
+                <input
+                  disabled={saving}
+                  type="checkbox"
+                  checked={lookup}
+                  onChange={(e) => enableLookup(e.target.checked)}
+                />{" "}
+                Find new posts
+              </label>
+              <details>
+                <summary>How it works</summary>
+                {channelLookup && "YouTube checks matching channels only. "}
+                {!!connected.length && (
+                  <>
+                    When needed, Unfeed can send saved topics to{" "}
+                    {connected
+                      .map((s) =>
+                        s === "News"
+                          ? "News (Global Voices, Mongabay, NASA)"
+                          : s,
+                      )
+                      .join(", ")}
+                    .{" "}
+                  </>
+                )}
+                Only public results are shared. Turn this off for private
+                topics.
+              </details>
+            </div>
+          )}
+          {error && (
+            <p role="alert" id="topicError">
+              {error}
+            </p>
+          )}
+
+          {example && deferred === input && !error && (
+            <a
+              className="libraryHit"
+              href={example.url}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <Brand s={example.source} />
+              <span dir="auto">{example.excerpt}</span>
+              <ArrowUpRight aria-hidden />
             </a>
           )}
-          <DarkMode compact />
-          <button className="frontLogin" onClick={library}>
-            {account}
-          </button>
-        </nav>
-        <div className="frontWidth opening">
-          <div className="manifesto">
-            <h1>
-              You’re the
-              <br />
-              <span>
-                algorithm.
-                <svg
-                  aria-hidden
-                  viewBox="0 0 500 32"
-                  preserveAspectRatio="none"
-                >
-                  <path
-                    d="M7 24Q214 -4 464 9Q502 13 481 19C354 12 223 18 111 24"
-                    fill="#ff81ac"
-                    stroke="#17141a"
-                    strokeWidth="4"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </span>
-            </h1>
-            <p>
-              {prefs.paused ? (
-                "Personalization is paused. Try a topic in the editor."
-              ) : prefs.interests.length ? (
-                "Add topics to your feed or make a separate one in the editor."
-              ) : instant ? (
-                visiblePicks.length > 1 ? (
-                  "Pick one topic or mix them in one feed. No signup needed."
-                ) : (
-                  "Pick a topic to build your feed. No signup needed."
-                )
-              ) : (
-                <>
-                  Pick a topic. Get your feed.
-                  {!signed && " No signup needed."}
-                </>
-              )}
+          {prefs.paused && (
+            <p className="topicNote">
+              Personalization is paused. New topics open in the editor.
             </p>
-            {!!picks.length && (
-              <div
-                className="sampleKeys"
-                role="group"
-                aria-label="Topics in the library"
-              >
-                {visiblePicks.map((term) => (
-                  <button
-                    key={term}
-                    type="button"
-                    disabled={saving}
-                    aria-pressed={instant ? undefined : selected(term)}
-                    aria-label={
-                      instant ? "Build my " + term + " feed" : undefined
-                    }
-                    onClick={() =>
-                      instant ? void submit(term) : toggleTerm(term)
-                    }
-                    title={instant ? "Build my " + term + " feed" : term}
-                  >
-                    {!instant && (selected(term) ? <Check /> : <Plus />)}
-                    <span>{term}</span>
-                    {instant && <ArrowRight aria-hidden />}
-                  </button>
-                ))}
-                {picks.length > 3 && !close.length && (
-                  <button
-                    className="nextKeys"
-                    disabled={saving}
-                    aria-label="Show other topics"
-                    title="Show other topics"
-                    onClick={() => rotate((startAt + 3) % starters.length)}
-                  >
-                    <Shuffle />
-                  </button>
-                )}
-              </div>
-            )}
-            <form
-              className="startMix"
-              id="start"
-              onSubmit={(e) => {
-                e.preventDefault();
-                const typed = String(
-                  new FormData(e.currentTarget).get("topics") ?? "",
-                );
-                void submit(
-                  instant && !typed.trim() ? visiblePicks.join(", ") : typed,
-                );
-              }}
+          )}
+          {draft && (
+            <button className="resumeMix" onClick={() => create("")}>
+              Resume draft <b>{draft}</b>
+              <ArrowRight />
+            </button>
+          )}
+        </main>
+        <TopicFolder look={look} />
+        <div id="topics" className="topicExtras">
+          {!!picks.length && (
+            <div
+              className="sampleKeys"
+              role="group"
+              aria-label="Topics in the library"
             >
-              <input
-                aria-label="Topics for your feed"
-                name="topics"
-                autoComplete="off"
-                maxLength={414}
-                disabled={saving}
-                enterKeyHint="go"
-                placeholder={
-                  instant ? "Or type your own topics…" : "Type a topic…"
-                }
-                aria-describedby={error ? "topicError" : undefined}
-                aria-invalid={!!error}
-                value={input}
-                onChange={(e) => {
-                  typeTopic(e.target.value);
-                  showError("");
-                }}
-              />
-              <button
-                disabled={saving}
-                aria-busy={saving}
-                title={
-                  instant
-                    ? "Build a feed with " + visiblePicks.join(", ")
-                    : undefined
-                }
-              >
-                {saving
-                  ? canLookup && lookup
-                    ? "Finding…"
-                    : "Opening…"
-                  : (starterLabel ?? choice.label)}{" "}
-                <ArrowRight />
-              </button>
-            </form>
-            {canLookup && !!parsed.topics?.length && (
-              <div className="publicLookup">
-                <label>
-                  <input
-                    disabled={saving}
-                    type="checkbox"
-                    checked={lookup}
-                    onChange={(e) => enableLookup(e.target.checked)}
-                  />{" "}
-                  Find new posts
-                </label>
-                <details>
-                  <summary>How it works</summary>
-                  {channelLookup && "YouTube checks matching channels only. "}
-                  {!!connected.length && (
-                    <>
-                      When needed, Unfeed can send saved topics to{" "}
-                      {connected
-                        .map((s) =>
-                          s === "News"
-                            ? "News (Global Voices, Mongabay, NASA)"
-                            : s,
-                        )
-                        .join(", ")}
-                      .{" "}
-                    </>
-                  )}
-                  Only public results are shared. Turn this off for private
-                  topics.
-                </details>
-              </div>
-            )}
-            {error && (
-              <p role="alert" id="topicError">
-                {error}
-              </p>
-            )}
-            <div className="launchRow">
-              <a
-                className="lightLink"
-                href="#tune"
-                onClick={(e) => {
-                  if (!commitInput()) e.preventDefault();
-                }}
-              >
-                <ArrowDown /> Try the mixer
-              </a>
-              {choice.kind !== "editor" ? (
+              {visiblePicks.map((term) => (
                 <button
-                  className="lightLink"
+                  key={term}
+                  type="button"
                   disabled={saving}
-                  onClick={() => void submit(input, true)}
+                  aria-pressed={instant ? undefined : selected(term)}
+                  aria-label={
+                    instant ? "Build my " + term + " feed" : undefined
+                  }
+                  onClick={() =>
+                    instant ? void submit(term) : toggleTerm(term)
+                  }
+                  title={instant ? "Build my " + term + " feed" : term}
                 >
-                  <SlidersHorizontal /> Open feed editor
+                  {!instant && (selected(term) ? <Check /> : <Plus />)}
+                  <span>{term}</span>
+                  {instant && <ArrowRight aria-hidden />}
                 </button>
-              ) : pool.length > 0 ? (
-                <button className="lightLink" onClick={randomFeed}>
-                  Surprise me
+              ))}
+              {starterLabel && (
+                <button
+                  className="startAll"
+                  type="button"
+                  title={"Build a feed with " + visiblePicks.join(", ")}
+                  disabled={saving}
+                  onClick={() => void submit(visiblePicks.join(", "))}
+                >
+                  {starterLabel}
                 </button>
-              ) : null}
-            </div>
-            {draft && (
-              <button className="resumeMix" onClick={() => create("")}>
-                Resume draft <b>{draft}</b>
-                <ArrowRight />
-              </button>
-            )}
-          </div>
-          <div className="firstLook">
-            <Computer look={look} />
-            <div className="sampleSlip" role="status" aria-atomic="true">
-              {example && !error && deferred === input && (
-                <a href={example.url} target="_blank" rel="noreferrer">
-                  <span>
-                    <Brand s={example.source} /> From {example.source}{" "}
-                    <ArrowUpRight aria-hidden />
-                  </span>
-                  <b dir="auto">{example.excerpt}</b>
-                </a>
+              )}
+              {picks.length > 3 && !close.length && (
+                <button
+                  className="nextKeys"
+                  disabled={saving}
+                  aria-label="Show other topics"
+                  title="Show other topics"
+                  onClick={() => rotate((startAt + 3) % starters.length)}
+                >
+                  <Shuffle />
+                </button>
               )}
             </div>
+          )}
+
+          <div className="extraLinks">
+            {!signed && <span>No signup needed.</span>}
+            <a href="/?view=Home">{instant ? "Browse feed" : "Show my feed"}</a>
+            <button disabled={saving} onClick={() => void submit(input, true)}>
+              Open feed editor
+            </button>
           </div>
         </div>
       </div>
-      <Cable />
       <HowItWorks useTopics={commitInput} />
-      <section className="frontWidth tourScene" id="tune">
-        <div className="consoleWrap">
-          <svg viewBox="0 0 600 520" className="ampStars" aria-hidden>
-            <Star x={38} y={123} s={1.1} />
-            <Star x={66} y={99} s={0.56} c="#161419" />
-            <Star x={556} y={398} s={1.05} c="#fb84b3" />
-          </svg>
+      <section
+        className="folioSection mixScene"
+        id="tune"
+        aria-labelledby="tuneTitle"
+      >
+        <div className="mixSide">
+          <h2 id="tuneTitle">Choose what shows up first.</h2>
+          <p id="knobHelp" aria-live="polite">
+            {tip === "freshness"
+              ? "Move newer posts to the top."
+              : tip === "quality"
+                ? "Favor original posts over link dumps and promotions."
+                : tip === "variety"
+                  ? "Spread similar posts and creators further apart."
+                  : "Each feed has its own settings."}
+          </p>
           <Mixer mix={mix} update={update} explain={explain} />
         </div>
-        <div className="sceneCopy">
-          <h2>Set the mix.</h2>
-          <p className="tuneHint" id="knobHelp" aria-live="polite">
-            {tip === "freshness"
-              ? "Turn up Freshness to bring newer posts closer to the top, even if they have fewer likes."
-              : tip === "quality"
-                ? "Turn up Quality to push sales pitches and posts packed with links further down."
-                : tip === "variety"
-                  ? "Turn up Variety to spread out similar posts and make room for more creators and sources."
-                  : "Move a slider to see how it changes your feed. The preview shows you the first post that moves."}
+        <MixPreview rule={rule} enabled={!samples && entries.length > 0} />
+        <div className="mixActions">
+          <a
+            href="#start"
+            onClick={() =>
+              document
+                .querySelector<HTMLInputElement>("#start input")
+                ?.focus({ preventScroll: true })
+            }
+          >
+            {input.trim() ? "Edit topics" : "Try your topic"}
+          </a>
+          <button onClick={() => void submit(input, true)}>
+            Open in editor <ArrowRight />
+          </button>
+        </div>
+      </section>
+      <section className="folioSection exploreScene" id="explore">
+        <PublicGlobe feeds={samples ? [] : pool} day={day} />
+        <div>
+          <h2>
+            Explore <br />
+            public feeds.
+          </h2>
+          <p>
+            Discover feeds made by the Unfeed community. Follow one you like or
+            remix it to make it your own.
           </p>
-          <MixPreview rule={rule} enabled={!samples && entries.length > 0} />
-          <a href="#topics" className="makeMix">
-            {mix.topics.length ? "Edit topics" : "Pick topics"} <ArrowDown />
+          <a className="allFeeds" href="/?view=Explore">
+            Browse all feeds <ArrowUpRight />
           </a>
         </div>
       </section>
-      <div className="crossing">
-        <Cable reverse />
-        {look !== "Off" && look !== "Skate" && (
-          <div className="roadPal">
-            <Peeker look={look} />
-          </div>
-        )}
-      </div>
-      <TopicGlobe
-        mix={mix}
-        update={update}
-        pool={starters}
-        submit={(value) =>
-          build({
-            ...mixRule(
-              value,
-              prefs.platforms ?? [...new Set([...platforms, ...connected])],
-            ),
-            topicSearch: canLookup && lookup,
-          })
-        }
-      />
-      <FeedMap
-        signed={signed}
-        findPosts={findPosts}
-        day={day}
-        feeds={pool}
-        entries={entries}
-        samples={samples}
-        create={create}
-      />
+      <details className="folioDirectory" ref={restoreDirectory}>
+        <summary>
+          Search feeds, people and posts <Search />
+        </summary>
+        <FeedMap
+          signed={signed}
+          findPosts={findPosts}
+          day={day}
+          feeds={pool}
+          entries={entries}
+          samples={samples}
+          create={create}
+        />
+      </details>
       <section
         id="questions"
-        className="frontWidth quickAnswers"
+        className="folioSection folioFAQ"
         aria-labelledby="questions-title"
       >
-        <div>
-          <h2 id="questions-title">About Unfeed.</h2>
-          <a className="lightLink" href="/guides">
-            Read the guides <ArrowUpRight />
-          </a>
-        </div>
+        <h2 id="questions-title">Frequently asked questions</h2>
         <div>
           {answers.map(({ q, a, guide }, index) => (
             <details key={q} open={index === 0}>
               <summary>
                 {q}
-                <Plus aria-hidden="true" />
+                <Plus aria-hidden />
               </summary>
               <p>{a}</p>
               {guide && (
-                <a className="lightLink" href={"/guides/" + guide}>
+                <a href={"/guides/" + guide}>
                   Read the guide <ArrowUpRight />
                 </a>
               )}
@@ -592,43 +596,37 @@ export function Landing({
           ))}
         </div>
       </section>
-      <footer className="frontEnd frontWidth">
-        <div className="footLinks">
-          <div className="footerCall">
-            <h2>Make it yours.</h2>
-            <button className="makeMix" onClick={() => build(rule)}>
-              Make a feed <ArrowUpRight />
-            </button>
-          </div>
-          <div>
-            <b>Discover</b>
-            <a className="deskBrowse" href="#how">
-              How it works
-            </a>
-            <a href="/?view=Explore">Feed marketplace</a>
-            <a href="/?view=Home">{signed ? "My feed" : "Browse as a guest"}</a>
-            {pool.length > 0 && (
-              <button onClick={randomFeed}>Surprise me</button>
-            )}
-          </div>
-          <div>
-            <b>Personalize</b>
-            <a href="#questions">FAQs</a>
-            <a href="/feedback" target="_blank" rel="noopener">
-              Send feedback
-            </a>
-            <a href="/privacy">Privacy</a>
-            <button onClick={studio}>Studio</button>
-            {!signed && (
-              <>
-                <button onClick={library}>Sign in</button>
-                <button onClick={join}>Create account</button>
-              </>
-            )}
-          </div>
-          <a className="toTop" aria-label="Back to top" href="#top">
-            <ArrowUp />
+      <footer className="folioSection coverFoot">
+        <div className="coverLinks">
+          <a
+            className="makeAnother"
+            href="#start"
+            onClick={() =>
+              document
+                .querySelector<HTMLInputElement>("#start input")
+                ?.focus({ preventScroll: true })
+            }
+          >
+            Create feed
           </a>
+          <a href="/?view=Explore">Explore</a>
+          <a href="/privacy">Privacy</a>
+          <a href="/feedback">Feedback</a>
+          <details>
+            <summary>
+              More <Plus />
+            </summary>
+            <div>
+              <a href="/guides">Guides</a>
+              <button onClick={studio}>Studio</button>
+              {!signed && (
+                <>
+                  <button onClick={library}>Sign in</button>
+                  <button onClick={join}>Create account</button>
+                </>
+              )}
+            </div>
+          </details>
         </div>
         <a href="#top" className="endMark" aria-label="Unfeed, back to top">
           <svg viewBox="0 0 1120 260" aria-hidden>

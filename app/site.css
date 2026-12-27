@@ -1,4 +1,25 @@
 /* One Studio palette for the reader, the public site and dialogs. */
+html {
+  --mascot-detail: var(--site-accent, var(--butter-yellow));
+}
+/* Paper and Carbon store Butter as their base accent. Give their mascots
+   the skin's own color until the reader picks a different accent. */
+html:where([data-site-skin="Paper"][data-butter-accent="true"]) {
+  --mascot-detail: var(--site-paper);
+}
+html:where([data-site-skin="Carbon"][data-butter-accent="true"]) {
+  --mascot-detail: var(--site-highlight);
+}
+/* Preview each choice on the same canvas it will sit on in the feed. */
+html[data-site-skin] .shell .buddyPicker .buddyArt:has(svg) {
+  background: var(--page-canvas);
+}
+html:is([data-site-skin="Carbon"], [data-mode="pitch"])
+  :is(.wallSprite, .littleRider, .friendsArt, .ufEyes, .fbListener svg) {
+  --rim: color-mix(in srgb, var(--mascot-detail) 56%, transparent);
+  filter: drop-shadow(1px 0 0 var(--rim)) drop-shadow(-1px 0 0 var(--rim))
+    drop-shadow(0 1px 0 var(--rim)) drop-shadow(0 -1px 0 var(--rim));
+}
 html[data-site-skin] {
   --site-display: Lilita, sans-serif;
   --site-weight: 400;

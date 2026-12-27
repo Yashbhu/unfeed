@@ -22,7 +22,12 @@ test("public pages restore only the applied palette, including custom colors", (
       localStorage: { getItem: () => value },
       addEventListener: () => {},
     });
-    return { skin: root.dataset.siteSkin, props, meta };
+    return {
+      skin: root.dataset.siteSkin,
+      butter: root.dataset.butterAccent,
+      props,
+      meta,
+    };
   };
   for (const skin of ["Paper", "Carbon", "Mixtape", "Butter"] as const) {
     const choice = appearance({
@@ -32,7 +37,12 @@ test("public pages restore only the applied palette, including custom colors", (
       paperTint: "#4056ab",
       character: "Peek",
     });
-    const { skin: seen, props, meta } = boot(choice);
+    const { skin: seen, butter, props, meta } = boot(choice);
+    assert.equal(butter, "false");
+    assert.equal(
+      boot(appearance({ ...original, skin, accent: "butter" })).butter,
+      "true",
+    );
     assert.equal(skin, seen);
     assert.equal(props.get("--page-canvas"), meta.content);
     assert.equal(props.get("--site-accent"), choice.split(":")[1]);

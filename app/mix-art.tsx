@@ -137,9 +137,18 @@ export function Rider({ look }: { look: Theme["character"] }) {
     <span className="riderLane" aria-hidden="true">
       <svg viewBox="0 0 300 224" fill="none" className="riderStage">
         <g stroke="#19161d" strokeLinejoin="round" strokeWidth="2.5">
-          <path d="M17 173 205 135 283 166 97 211 17 185Z" fill="#efae50" />
-          <path d="M97 198 283 157V169L97 211Z" fill="#e9a640" />
-          <path d="M17 173 202 132 283 157 97 198Z" fill="#fff9cc" />
+          <path
+            d="M17 173 205 135 283 166 97 211 17 185Z"
+            fill="color-mix(in srgb, var(--mascot-detail) 75%, #19161d)"
+          />
+          <path
+            d="M97 198 283 157V169L97 211Z"
+            fill="color-mix(in srgb, var(--mascot-detail) 62%, #19161d)"
+          />
+          <path
+            d="M17 173 202 132 283 157 97 198Z"
+            fill="color-mix(in srgb, var(--mascot-detail) 60%, white)"
+          />
           <path
             d="M44 181 231 141M72 190 258 150M65 162 144 188M111 152 189 178M156 142 237 167"
             strokeWidth="1.5"
@@ -177,7 +186,7 @@ export function Rider({ look }: { look: Theme["character"] }) {
           />
           {[64, 156].map((x) => (
             <g key={x} transform={"translate(" + x + " 177)"} strokeWidth="3.7">
-              <circle r="10" fill="#ffe977" />
+              <circle r="10" fill="var(--mascot-detail)" />
               <circle r="2" />
             </g>
           ))}
@@ -209,14 +218,19 @@ export function Rider({ look }: { look: Theme["character"] }) {
                   {[19, 192].map((x) => (
                     <g key={x} transform={"translate(" + x + " 94)"}>
                       <ellipse rx="14" ry="24" fill="#c59bf5" />
-                      <path d="M-7 0H7M0 -7V7" stroke="#fff9c9" />
+                      <path d="M-7 0H7M0 -7V7" stroke="var(--mascot-detail)" />
                     </g>
                   ))}
                 </g>
               )}
               {[71, 149].map((x) => (
                 <g key={x} transform={"translate(" + x + " 83)"}>
-                  <ellipse rx="23" ry="12" stroke="none" fill="#fff5a5" />
+                  <ellipse
+                    rx="23"
+                    ry="12"
+                    stroke="none"
+                    fill="var(--mascot-detail)"
+                  />
                   <circle className="followEye" r="6.4" />
                 </g>
               ))}
@@ -224,13 +238,13 @@ export function Rider({ look }: { look: Theme["character"] }) {
                 <g strokeWidth="4" fill="none">
                   <path
                     d="M87 106Q97 121 109 105Q119 121 131 106"
-                    stroke="#fff5a5"
+                    stroke="var(--mascot-detail)"
                   />
                   <path d="M41 98 5 89M40 108 6 114M172 97 203 89M172 106 202 114" />
                 </g>
               ) : (
                 <path
-                  fill="#fff5a5"
+                  fill="var(--mascot-detail)"
                   stroke="none"
                   d="M70 104Q103 120 143 104Q154 100 145 109C126 128 87 126 67 108Q61 101 70 104Z"
                 />

@@ -1,0 +1,1505 @@
+@font-face {
+  font-family: Caveat;
+  src: url(/caveat.woff2) format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+
+/* One continuous sheet, including the overscroll area. Reader colors stay local. */
+html:has(.folio) {
+  --sheet: var(--site-paper, #fcfaf4);
+  --print: #100f11;
+  --panel: #fff;
+  --line-art: #100f11;
+  --stroke: clamp(2px, 0.19vw, 3px);
+  --pop: #ffab8b;
+  --tab-one: #eccaff;
+  --tab-two: #ffe587;
+  --tab-three: #ffb9be;
+  --lilac-ink: #edc2ff;
+  --rule: color-mix(in srgb, var(--print) 62%, transparent);
+  --gutter: min(5.5vw, 96px);
+  --content: min(1380px, 100% - 2 * var(--gutter));
+
+  background-color: var(--sheet) !important;
+}
+html[data-site-skin="Butter"][data-butter-accent="true"]:not(
+    [data-mode="pitch"]
+  ):has(.folio) {
+  --sheet: color-mix(in srgb, var(--site-paper) 52%, #faf7f4);
+}
+html:is([data-mode="pitch"], [data-site-skin="Carbon"]):has(.folio) {
+  --sheet: #101012;
+  --print: #fffaf0;
+  --panel: #1c1b21;
+  --rule: #b7b5b7;
+}
+html[data-mode="pitch"]:has(.folio) {
+  --sheet: #09090a;
+}
+html:has(.folio) body,
+html[data-site-skin] .front.folio {
+  background-color: var(--sheet);
+  color: var(--print);
+}
+html .front.folio {
+  --ink: var(--print);
+  --nav-surface: var(--sheet);
+  --sun: var(--sheet);
+  min-height: 100svh;
+  letter-spacing: -0.016em;
+  line-height: 1.28;
+}
+html .front.folio .coverTop {
+  background: transparent;
+  display: block;
+  min-height: auto;
+  padding-bottom: 0;
+}
+.folio
+  :where(
+    .coverBar,
+    .folioSection,
+    .folioDirectory,
+    .topicFolder,
+    .topicExtras
+  ) {
+  width: var(--content);
+  margin-inline: auto;
+}
+.front.folio button:focus-visible,
+.front.folio a:focus-visible,
+.front.folio summary:focus-visible,
+.front.folio input[type="range"]:focus-visible {
+  outline: 3px solid var(--print);
+  outline-offset: 4px;
+}
+.folio .coverBar.frontNav {
+  display: flex;
+  gap: clamp(16px, 2.15vw, 36px);
+  padding-block: clamp(16px, 1.2vw, 23px);
+  font-size: clamp(16px, 1.52vw, 24px);
+  font-weight: 750;
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+}
+.folio .coverBar .coverLogo {
+  display: inline-flex;
+  align-items: center;
+  margin-right: auto;
+  letter-spacing: -0.036em;
+  font-weight: 860;
+  font-size: clamp(30px, 2.9vw, 46px);
+  transform: rotate(-3deg);
+}
+.folio .coverBar .coverLogo svg {
+  width: 0.72em;
+  height: 0.72em;
+  overflow: visible;
+  fill: #ffdf27;
+  stroke: #0e0d11;
+  stroke-linejoin: round;
+  stroke-width: 2.75;
+  margin-left: 0.1em;
+  transform: rotate(9deg);
+}
+.folio .coverBar .myFeeds {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.48em 1em;
+  background: var(--print);
+  color: var(--sheet);
+  border-radius: 40px;
+  min-height: 40px;
+}
+.folio .coverBar .myFeeds:hover,
+.folio .coverBar button.modeIcon:hover {
+  background: var(--tab-one);
+  color: #120f11;
+}
+.folio .coverBar button.modeIcon {
+  margin-inline: -0.5em;
+}
+.folio .coverBar .coverLogo:hover {
+  transform: rotate(0);
+}
+.folio .coverBar > a:not(.myFeeds, .coverLogo):hover,
+.folio .coverFoot a:not(.endMark):hover,
+.folio .extraLinks :is(a, button):hover,
+.folio .steps a:hover h3,
+.folio .mixActions :is(a, button):hover {
+  text-decoration: underline;
+  text-underline-offset: 0.17em;
+}
+
+.folio .coverIntro {
+  padding: 0;
+  text-align: center;
+  margin: clamp(34px, 2.1vw, 50px) auto 0;
+  width: min(96%, 1490px);
+}
+html .front.folio :is(.coverIntro h1, .folioSection h2) {
+  font-family: inherit;
+  font-weight: 820;
+  letter-spacing: -0.039em;
+  line-height: 1.02;
+}
+html .front.folio .coverIntro h1 {
+  font-size: min(5.77vw, 94px);
+  word-spacing: 0.035em;
+}
+.folio .coverIntro h1 span {
+  display: inline-block;
+  position: relative;
+  white-space: nowrap;
+  isolation: isolate;
+  color: var(--line-art);
+}
+.folio .coverIntro h1 svg {
+  position: absolute;
+  inset: -4% -6% -10%;
+  width: 112%;
+  height: 121%;
+  overflow: visible;
+  z-index: -1;
+  fill: var(--lilac-ink);
+  transform: rotate(-0.65deg);
+}
+.folio .coverIntro > p:first-of-type {
+  font-size: clamp(20px, 1.96vw, 32px);
+  line-height: 1.19;
+  max-width: min(92%, 28.2em);
+  margin: 0.6em auto 0;
+  letter-spacing: -0.023em;
+  font-weight: 425;
+  text-wrap: balance;
+}
+.folio .topicForm {
+  display: flex;
+  align-items: center;
+  margin: clamp(23px, 1.94vw, 34px) auto 0;
+  width: min(91%, max(510px, 50vw), 820px);
+  gap: 0.78em;
+  padding: 0.39em 0.47em 0.39em 1.08em;
+  background: var(--panel);
+  border: var(--stroke) solid var(--print);
+  border-radius: 99px;
+  box-shadow: 0 0.17em 0 var(--print);
+  font-size: clamp(20px, 1.84vw, 30px);
+  scroll-margin-top: 24vh;
+}
+.folio .topicForm > svg {
+  width: 1.36em;
+  height: 1.36em;
+  stroke-width: 2.25;
+  flex: none;
+}
+html .front.folio .coverTop .topicForm input {
+  flex: 1;
+  min-width: 0;
+  width: 0;
+  font-size: 1em;
+  font-weight: 630;
+  letter-spacing: -0.03em;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  margin: 0;
+  padding: 0;
+  outline: none;
+  min-height: 1.65em;
+  color: var(--print);
+}
+.folio .topicForm input::placeholder {
+  color: color-mix(in srgb, var(--print) 58%, transparent);
+  opacity: 1;
+}
+.folio .topicForm:focus-within {
+  outline: 4px solid color-mix(in srgb, #c587f2 60%, transparent);
+  outline-offset: 5px;
+}
+.folio .topicForm button,
+.folio .coverFoot .makeAnother,
+.folio .allFeeds {
+  background: var(--pop);
+  color: #100d11;
+  padding: 0.45em 1.15em;
+  min-height: 1.98em;
+  font-weight: 770;
+  line-height: 1.1;
+  letter-spacing: -0.038em;
+  border-radius: 999px;
+}
+.folio .topicForm button:hover,
+.folio .coverFoot .makeAnother:hover {
+  background: #ff9472;
+}
+.folio
+  .coverIntro
+  :is(.topicNote, #topicError, .publicLookup, .libraryHit, .resumeMix) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 1.3em auto 0;
+  font-size: clamp(15px, 1.08vw, 18px);
+  max-width: min(90%, 45em);
+  color: inherit;
+  line-height: 1.4;
+}
+.folio .coverIntro .libraryHit span[dir],
+.folio .resumeMix b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.folio .coverIntro .libraryHit:hover {
+  text-decoration: underline;
+}
+.folio .coverIntro .publicLookup {
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+.folio .coverIntro .publicLookup details {
+  max-width: 30em;
+  text-align: left;
+}
+.folio .coverIntro .publicLookup summary {
+  text-decoration: underline;
+}
+.folio .coverIntro .publicLookup input {
+  accent-color: var(--print);
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+}
+
+/* The tab and folder share the same seam. All six covers share one asset. */
+.folio .topicFolder {
+  --folder-color: var(--tab-one);
+  --paper-edge: var(--line-art);
+  --folder-fill: var(--folder-color);
+  --card-ink: var(--line-art);
+  --tab-height: clamp(48px, 4.1vw, 67px);
+  position: relative;
+  width: min(86vw, 1370px);
+  margin-top: clamp(50px, 3.76vw, 64px);
+}
+.folio .topicFolder[data-example="Cinema"] {
+  --folder-color: var(--tab-two);
+}
+.folio .topicFolder[data-example="Food"] {
+  --folder-color: var(--tab-three);
+}
+.folio .folderTop {
+  display: flex;
+  align-items: flex-start;
+  position: relative;
+  padding-left: 1.65%;
+  height: var(--tab-height);
+}
+.folio .folderTabs {
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  isolation: isolate;
+}
+.folio .folderTabs button {
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  width: min(16vw, 252px);
+  height: 93%;
+  min-height: 0;
+  margin-left: min(-1.2vw, -12px);
+  font-size: clamp(18px, 1.84vw, 30px);
+  font-weight: 820;
+  letter-spacing: -0.029em;
+  gap: 0.45em;
+  color: var(--line-art);
+  --tab-color: var(--tab-one);
+}
+.folio .folderTabs button:first-child {
+  margin-left: 0;
+}
+.folio .folderTabs button:nth-child(2) {
+  --tab-color: var(--tab-two);
+}
+.folio .folderTabs button:nth-child(3) {
+  --tab-color: var(--tab-three);
+}
+.folio .folderTabs button:hover,
+.folio .folderTabs button[aria-selected="true"] {
+  height: 100%;
+}
+.folio .folderTabs button[aria-selected="true"] {
+  z-index: 3;
+}
+.folio .folderTabs button:focus-visible {
+  outline-color: var(--line-art);
+  outline-offset: -8px;
+  border-radius: 48px;
+}
+.folio .folderTabs button .tabPaper {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: calc(100% + 1px);
+  stroke: var(--paper-edge);
+  stroke-width: var(--stroke);
+  fill: var(--tab-color);
+  overflow: visible;
+}
+.folio .folderTabs button[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 2.2% calc(-1 * var(--stroke)) 2.2%;
+  height: calc(2 * var(--stroke));
+  background: var(--tab-color);
+}
+.folio .folderTabs button svg.lucide {
+  stroke-width: 2.6;
+}
+.folio .folderHint {
+  display: flex;
+  align-items: center;
+  gap: 0.38em;
+  font:
+    600 clamp(21px, 2.15vw, 35px)/1 Caveat,
+    cursive;
+  white-space: nowrap;
+  transform: rotate(-7deg) translate(8%, -16%);
+}
+.folio .folderHint svg {
+  width: 1.83em;
+  height: 1.15em;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 3;
+  transform: translateY(0.18em);
+}
+.folio .folderFace,
+.folio .folderSkate {
+  --folder-ink: var(--print);
+  width: 11.5%;
+  height: auto;
+  position: absolute;
+  right: 3.4%;
+  bottom: -25%;
+  z-index: 4;
+  pointer-events: none;
+  overflow: visible;
+}
+.folio .folderSkate {
+  bottom: -10%;
+  height: 165%;
+  display: grid;
+  place-items: end;
+}
+.folio .folderSkate .riderLane {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.folio .folderSkate .riderStage {
+  display: none;
+}
+.folio .folderSkate .riderRun,
+.folio .folderSkate .littleRider {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.folio .folderContent {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2.75%;
+  border: var(--stroke) solid var(--paper-edge);
+  border-radius: clamp(16px, 1.6vw, 28px);
+  box-shadow: 0.33vw 0.38vw 0 var(--line-art);
+  padding: 3.07% 3.15% 2.25%;
+  background: var(--folder-fill);
+  color: var(--card-ink);
+  font-size: clamp(19px, 1.97vw, 32px);
+}
+.folio .folderContent a {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  gap: 0.15em;
+}
+.folio .folderPhoto {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2.36;
+  border-radius: clamp(10px, 1.2vw, 21px);
+  background-image: url(/topic-covers.webp);
+  background-size: 201% auto;
+  background-position: 0 1.1%;
+  margin-bottom: 0.2em;
+}
+.folio .folderContent a:nth-child(2) .folderPhoto {
+  background-position-x: 100%;
+}
+.folio [data-example="Cinema"] .folderPhoto {
+  background-position-y: 50%;
+}
+.folio [data-example="Food"] .folderPhoto {
+  background-position-y: 98.9%;
+}
+.folio .folderSource {
+  display: flex;
+  align-items: center;
+  gap: 0.44em;
+  font-size: 0.71em;
+  letter-spacing: -0.03em;
+  font-weight: 800;
+  padding-inline: 0.25em;
+}
+.folio .folderSource > svg:first-child {
+  width: 1.55em;
+  height: 1.15em;
+}
+.folio .folderSource b {
+  background: #111015;
+  color: white;
+  border-radius: 50%;
+  width: 1.32em;
+  height: 1.32em;
+  display: grid;
+  place-items: center;
+  font-weight: 820;
+  border: 1px solid #ffffff66;
+}
+.folio .folderSource .lucide {
+  opacity: 0;
+  transform: translate(-35%, 35%);
+}
+.folio .folderContent a:is(:hover, :focus-visible) .lucide {
+  opacity: 1;
+  transform: none;
+}
+.folio .folderContent strong {
+  font-weight: 770;
+  line-height: 1.15;
+  letter-spacing: -0.038em;
+  margin-inline: 0.2em;
+  text-wrap: balance;
+}
+.folio .folderContent a:hover strong {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.1em;
+}
+.folio .topicExtras {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  margin: clamp(25px, 2.1vw, 38px) auto;
+}
+.folio .extraLinks {
+  display: flex;
+  gap: 1.25em;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  font-size: clamp(15px, 1.05vw, 17px);
+  font-weight: 600;
+}
+.folio .extraLinks span {
+  font-weight: 470;
+}
+.folio .extraLinks button {
+  min-height: 32px;
+}
+.folio .topicExtras .sampleKeys {
+  margin: 0;
+  width: auto;
+  max-width: 95%;
+  justify-content: center;
+  flex-wrap: wrap;
+  color: #121116;
+}
+.folio .topicExtras .sampleKeys button {
+  min-width: 0;
+  max-width: 100%;
+  color: #121116;
+  border-color: #121116;
+  box-shadow: none;
+}
+.folio .topicExtras .sampleKeys button.nextKeys {
+  background: var(--panel);
+  color: var(--print);
+  border-color: var(--print);
+}
+.folio .topicExtras .sampleKeys button[aria-pressed="true"] {
+  background: var(--print);
+  color: var(--sheet);
+}
+
+/* The rest of the tour shares the same grid, with one rule between stages. */
+.folio .folioSection {
+  border-top: 1.5px solid var(--rule);
+  padding-block: clamp(40px, 5.25vw, 82px);
+  font-size: clamp(19px, 1.78vw, 29px);
+  scroll-margin-top: 12px;
+}
+html .front.folio .folioSection h2 {
+  font-size: clamp(44px, 4.8vw, 82px);
+  letter-spacing: -0.029em;
+}
+.folio :is(.coverIntro, .folioSection) p {
+  color: inherit;
+}
+.folio .folioSection p {
+  font-weight: 420;
+  line-height: 1.32;
+  text-wrap: pretty;
+}
+.folio .steps {
+  text-align: center;
+}
+.folio .steps ol {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 3.5% auto 0;
+  padding: 0;
+  gap: 3%;
+}
+.folio .steps a {
+  display: block;
+}
+.folio .steps svg.howDrawing {
+  stroke: var(--line-art);
+  stroke-width: 4.9;
+  height: auto;
+  width: 72%;
+  overflow: visible;
+}
+.folio .steps h3 {
+  font-size: 1.38em;
+  font-weight: 770;
+  letter-spacing: -0.029em;
+  margin: 0.1em 0 0.3em;
+}
+.folio .steps p {
+  max-width: 13em;
+  margin: 0 auto;
+  text-wrap: balance;
+}
+.folio #tune.mixScene {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  justify-items: stretch;
+  column-gap: 5%;
+  align-items: end;
+}
+.folio .mixSide > p {
+  margin-top: 0.57em;
+  min-height: 2.65em;
+  font-size: 0.97em;
+}
+.folio .mixBox,
+.folio .previewList {
+  margin-top: 0.65em;
+  background: var(--panel);
+  border: var(--stroke) solid var(--print);
+  border-radius: 1.04em;
+  color: var(--print);
+}
+.folio .mixBox {
+  padding: 0.45em 1.15em 1.25em;
+  display: grid;
+  gap: 1.25em;
+  box-shadow: 0.29em 0.34em 0 var(--lilac-ink);
+  margin: 0 0.36em 0.4em 0;
+  font-weight: 770;
+}
+.folio .mixBox div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.folio .mixBox strong {
+  font-size: 1.1em;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  font-weight: 820;
+}
+.folio .mixBox button {
+  min-width: 42px;
+  margin-right: -0.23em;
+}
+.folio .mixBox label {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+  display: grid;
+  align-items: center;
+  grid-template-columns: 40% 1fr;
+  gap: 0;
+  --handle: var(--tab-three);
+  letter-spacing: -0.037em;
+}
+.folio .mixBox label:nth-child(3) {
+  --handle: var(--tab-two);
+}
+.folio .mixBox label:last-child {
+  --handle: var(--lilac-ink);
+}
+.folio .mixBox input[type="range"] {
+  appearance: none;
+  cursor: pointer;
+  height: max(36px, 1.6em);
+  width: 100%;
+  min-width: 0;
+  font-size: inherit;
+  border: none;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
+}
+.folio .mixBox input[type="range"]::-webkit-slider-runnable-track {
+  height: 0.27em;
+  background: color-mix(in srgb, var(--print) 66%, #a69da9);
+  border-radius: 100px;
+}
+.folio .mixBox input[type="range"]::-moz-range-track {
+  height: 0.27em;
+  background: color-mix(in srgb, var(--print) 66%, #a69da9);
+  border-radius: 100px;
+}
+.folio .mixBox input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 1.31em;
+  height: 1.4em;
+  background: var(--handle);
+  border: 2px solid #1a1618;
+  border-radius: 0.33em;
+  margin-top: -0.56em;
+  box-shadow: 0 2px #120d10;
+}
+.folio .mixBox input[type="range"]::-moz-range-thumb {
+  width: 1.31em;
+  height: 1.4em;
+  background: var(--handle);
+  border: 2px solid #1a1618;
+  border-radius: 0.33em;
+  box-shadow: 0 2px #120d10;
+}
+.folio .previewList {
+  overflow: hidden;
+  border-radius: 0.75em;
+  min-width: 0;
+  align-self: end;
+  min-height: 13.7em;
+  margin: 0;
+}
+.folio .previewList h3 {
+  padding: 0.3em 0.72em;
+  font-size: 1.12em;
+  letter-spacing: -0.035em;
+  display: flex;
+  gap: 0.45em;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--lilac-ink);
+  color: #150f16;
+  font-weight: 810;
+}
+.folio .previewList h3 span {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.folio .previewList h3 small {
+  color: inherit;
+  font-weight: 640;
+  font-size: 0.67em;
+  letter-spacing: -0.025em;
+}
+.folio .previewList p,
+.folio .previewList button {
+  padding: 1em;
+}
+.folio .previewItem {
+  display: flex;
+  align-items: center;
+  gap: 0.72em;
+  margin: 0 0.9em;
+  padding: 0.57em 0;
+}
+.folio .previewItem + .previewItem {
+  border-top: 1px solid var(--rule);
+}
+.folio .previewItem :is(.travelCover, img, .sourceTile) {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34%;
+  aspect-ratio: 1.7;
+  object-fit: cover;
+  background: color-mix(in srgb, var(--print) 10%, transparent);
+  border-radius: 0.5em;
+}
+.folio .previewItem .travelCover {
+  background-image: url(/mixer-examples.webp);
+  background-size: auto 304%;
+  background-position: 50% 0.45%;
+}
+.folio .travelCover[data-cover="1"] {
+  background-position-y: 50%;
+}
+.folio .travelCover[data-cover="2"] {
+  background-position-y: 99.55%;
+}
+.folio .previewItem > div {
+  min-width: 0;
+}
+.folio .previewItem strong {
+  font-size: 0.97em;
+  line-height: 1.15;
+  font-weight: 770;
+  letter-spacing: -0.035em;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+  overflow: hidden;
+}
+.folio .previewItem small {
+  display: block;
+  color: inherit;
+  font-size: 0.78em;
+  margin-top: 0.25em;
+  font-weight: 480;
+}
+.folio .previewItem > svg {
+  margin-left: auto;
+  width: 1.45em;
+  height: 1.45em;
+  flex: none;
+}
+.folio .previewItem .lucide-trending-up {
+  align-self: end;
+  color: #37bd7a;
+  stroke-width: 3;
+}
+.folio .mixActions {
+  display: flex;
+  gap: 1.5em;
+  align-items: center;
+  margin-top: 0.85em;
+  font-size: 0.76em;
+  font-weight: 660;
+  grid-column: 1/-1;
+}
+.folio .exploreScene {
+  display: grid;
+  grid-template-columns: 1.16fr 1fr;
+  align-items: center;
+  gap: 6%;
+  padding-block: 3.4%;
+}
+.folio .exploreScene p {
+  margin: 0.7em 0 1em;
+  max-width: 21em;
+}
+.folio .allFeeds {
+  display: inline-flex;
+  gap: 0.8em;
+  align-items: center;
+  background: var(--tab-two);
+  font-size: 0.98em;
+  padding: 0.72em 1.35em;
+}
+.folio .allFeeds:hover {
+  background: var(--tab-one);
+}
+.folio .feedGlobe {
+  min-width: 0;
+  text-align: center;
+}
+.folio .globeDrawing {
+  position: relative;
+  aspect-ratio: 600/490;
+}
+.folio .globeDrawing > svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+.folio .globeDrawing a {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  max-width: 44%;
+  width: max-content;
+  display: flex;
+  align-items: center;
+  gap: 0.36em;
+  background: var(--sheet);
+  border: 2px solid var(--print);
+  border-radius: 50px;
+  font-weight: 750;
+  font-size: clamp(14px, 1.25vw, 21px);
+  padding: 0.5em 0.85em;
+}
+.folio .globeDrawing a:nth-of-type(3) {
+  transform: translate(-30%, -50%);
+  background: #ffa5cb;
+  color: #161419;
+}
+.folio .globeDrawing span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.folio .globeDrawing a svg {
+  flex: none;
+  color: #b079eb;
+  fill: #e4b2ff44;
+}
+.folio .globeDrawing a:hover,
+.folio .globeDrawing a:focus-visible {
+  background: var(--tab-one);
+  color: #17151a;
+}
+.folio .feedGlobe > :is(button, a) {
+  font-size: 0.86em;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55em;
+}
+.folio .feedGlobe > button:hover {
+  text-decoration: underline;
+}
+.folio .folioDirectory {
+  font-size: clamp(15px, 1.1vw, 20px);
+  margin-bottom: 1.15em;
+}
+.folio .folioDirectory > summary,
+.folio .folioFAQ summary,
+.folio .coverLinks summary {
+  display: flex;
+  align-items: center;
+  gap: 0.53em;
+  color: inherit;
+  background: none;
+  border: 0;
+  height: auto;
+  min-height: 42px;
+  padding: 0;
+  list-style: none;
+  border-radius: 0;
+  letter-spacing: -0.02em;
+  font-weight: 680;
+}
+.folio summary::-webkit-details-marker {
+  display: none;
+}
+.folio .folioDirectory > summary {
+  justify-content: center;
+}
+.folio .folioDirectory .directory {
+  width: 100%;
+  padding-block: 1em;
+  --ink: #161419;
+}
+.folio .folioFAQ {
+  display: grid;
+  grid-template-columns: 31% 1fr;
+  gap: 4%;
+  padding-block: 3.2%;
+  align-items: start;
+}
+html .front.folio .folioFAQ h2 {
+  font-size: clamp(36px, 3.85vw, 64px);
+  line-height: 1.05;
+}
+.folio .folioFAQ details {
+  margin: 0;
+  font-size: inherit;
+  border-bottom: 1px solid var(--rule);
+  padding: 0.33em 0;
+}
+.folio .folioFAQ details:first-child {
+  padding-top: 0;
+}
+.folio .folioFAQ summary {
+  width: 100%;
+  font-size: 0.98em;
+  justify-content: space-between;
+  font-weight: 750;
+  line-height: 1.23;
+}
+.folio .folioFAQ summary svg {
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
+  stroke-width: 3;
+}
+.folio .folioFAQ details[open] summary svg path:last-child {
+  display: none;
+}
+.folio .folioFAQ p {
+  font-size: 0.9em;
+  margin: 0.25em 0;
+}
+.folio .folioFAQ a {
+  font-size: 0.73em;
+  font-weight: 620;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  margin-bottom: 0.42em;
+}
+.folio .coverFoot {
+  padding-block: 2.7% max(53px, 5vw);
+}
+.folio .coverLinks {
+  display: flex;
+  align-items: center;
+  gap: 1.55em;
+  font-weight: 750;
+  font-size: 0.88em;
+}
+.folio .coverLinks details {
+  position: relative;
+  margin: 0;
+  font-size: inherit;
+}
+.folio .coverLinks details[open] summary svg {
+  transform: rotate(45deg);
+}
+.folio .coverLinks details > div {
+  position: absolute;
+  bottom: 110%;
+  right: 0;
+  z-index: 4;
+  display: grid;
+  min-width: 9.5em;
+  padding: 0.7em;
+  border-radius: 0.75em;
+  background: var(--panel);
+  border: 2px solid var(--print);
+  text-align: left;
+}
+.folio .coverLinks details :is(a, button) {
+  text-align: left;
+  justify-content: start;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+}
+.folio .coverLinks .makeAnother {
+  margin-right: auto;
+  padding: 0.58em 1.35em;
+}
+.folio .coverFoot .endMark {
+  display: block;
+  width: 100%;
+  margin-top: 1.15em;
+}
+.folio .coverFoot .endMark svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  pointer-events: none;
+}
+.folio .coverFoot .endMark text {
+  font-family: inherit;
+  font-size: 306px;
+  letter-spacing: -0.037em;
+  fill: var(--print);
+  font-weight: 930;
+}
+.folio .coverFoot .endMark path {
+  fill: var(--lilac-ink);
+  stroke: none;
+}
+
+html:is([data-mode="pitch"], [data-site-skin="Carbon"]) .front.folio .coverTop {
+  background: var(--sheet);
+}
+html:is([data-mode="pitch"], [data-site-skin="Carbon"])
+  .folio
+  .coverBar.frontNav {
+  --nav-surface: var(--sheet);
+  color: var(--print);
+}
+html:is([data-mode="pitch"], [data-site-skin="Carbon"]) .folio .topicFolder {
+  --folder-fill: color-mix(in srgb, var(--folder-color) 4%, #131217);
+  --paper-edge: var(--folder-color);
+  --card-ink: var(--print);
+}
+html:is([data-mode="pitch"], [data-site-skin="Carbon"]) .folio .folderContent {
+  box-shadow: none;
+}
+html:is([data-mode="pitch"], [data-site-skin="Carbon"]) .folio .tabPaper {
+  stroke: var(--sheet);
+}
+html:is([data-mode="pitch"], [data-site-skin="Carbon"])
+  .folio
+  .folderTabs
+  button[aria-selected="true"]
+  .tabPaper {
+  stroke: var(--print);
+}
+html:is([data-mode="pitch"], [data-site-skin="Carbon"])
+  .folio
+  .folderTabs
+  button[aria-selected="true"]::after {
+  bottom: 0;
+}
+html:is([data-mode="pitch"], [data-site-skin="Carbon"]) .folio .topicForm {
+  box-shadow: none;
+}
+html:is([data-mode="pitch"], [data-site-skin="Carbon"])
+  .folio
+  :is(.mixBox, .previewList) {
+  border-color: var(--lilac-ink);
+}
+html:is([data-mode="pitch"], [data-site-skin="Carbon"]) .folio .folderFace {
+  filter: drop-shadow(0 0 1.5px #ffffff7a);
+}
+html:is([data-mode="pitch"], [data-site-skin="Carbon"])
+  .folio
+  .folioDirectory
+  .directory {
+  --ink: var(--print);
+}
+html[data-site-skin="Carbon"] .front.folio > :not(.frontTop) {
+  color: var(--print);
+}
+@media (max-width: 1150px) {
+  html:has(.folio) {
+    --gutter: 3.6vw;
+  }
+  .folio .topicFolder {
+    width: 94%;
+    --tab-height: 5vw;
+  }
+  html .front.folio .coverIntro h1 {
+    font-size: 6.55vw;
+  }
+  .folio .coverIntro > p:first-of-type {
+    font-size: 2.43vw;
+  }
+  .folio .topicForm {
+    width: 64%;
+    font-size: 2.29vw;
+  }
+  .folio .folderContent {
+    font-size: 2.25vw;
+  }
+  .folio .folderTabs button {
+    width: 17.5vw;
+    font-size: 2.1vw;
+    margin-left: -1.6vw;
+  }
+  .folio .folderTabs button svg.lucide {
+    width: 1.15em;
+  }
+  .folio .folderHint {
+    font-size: 2.43vw;
+  }
+  .folio .folderFace {
+    width: 12.8%;
+  }
+  .folio .folioSection {
+    font-size: 2.15vw;
+  }
+  html .front.folio .folioSection h2 {
+    font-size: 5.3vw;
+  }
+  .folio #tune.mixScene .mixSide > p {
+    min-height: 2.8em;
+  }
+  .folio .mixBox {
+    gap: 1em;
+  }
+  .folio .previewList {
+    min-height: 15.8vw;
+  }
+  .folio .globeDrawing a {
+    font-size: 1.7vw;
+  }
+  .folio .previewItem {
+    padding: 0.66em 0;
+  }
+  .folio .coverIntro {
+    margin-top: 3.8vw;
+  }
+  .folio .folioFAQ summary {
+    min-height: 34px;
+  }
+  .folio .steps svg.howDrawing {
+    width: 90%;
+  }
+}
+@media (max-width: 850px) {
+  .folio .coverBar.frontNav {
+    gap: 2.6vw;
+  }
+  .folio .coverBar .coverLogo {
+    font-size: 3.75vw;
+  }
+  .folio .coverBar .myFeeds {
+    font-size: 15px;
+    min-height: 34px;
+  }
+  .folio .coverIntro {
+    margin-top: 4.5vw;
+  }
+  html .front.folio .coverIntro h1 {
+    font-size: 6.9vw;
+  }
+  .folio .coverIntro > p:first-of-type {
+    font-size: 2.64vw;
+    margin-top: 0.92em;
+  }
+  .folio .topicForm {
+    width: 69%;
+    font-size: max(16px, 2.43vw);
+    margin-top: 2.48vw;
+    padding-block: 0.45em;
+  }
+  .folio .topicFolder {
+    margin-top: 5.65vw;
+    --tab-height: 5.45vw;
+  }
+  .folio .folderTabs button {
+    font-size: 2.3vw;
+  }
+  .folio .folderContent {
+    padding: 3.2% 3.8% 2.36%;
+    font-size: 2.53vw;
+  }
+  .folio .folderFace {
+    width: 12.6%;
+  }
+  .folio .folderHint {
+    font-size: 2.86vw;
+  }
+  .folio .folioSection {
+    font-size: 2.37vw;
+  }
+  html .front.folio .steps h2 {
+    font-size: 6vw;
+  }
+  .folio .steps h3 {
+    font-size: 1.4em;
+  }
+  .folio .steps p {
+    max-width: 11em;
+  }
+  .folio .previewItem {
+    padding: 0.68em 0;
+  }
+  .folio .mixBox {
+    gap: 0.64em;
+    padding: 0.28em 1em 0.7em;
+  }
+  .folio .mixBox label {
+    grid-template-columns: 39% 1fr;
+  }
+  .folio .mixSide > p {
+    min-height: 2.45em;
+  }
+  .folio .mixActions {
+    font-size: 15px;
+  }
+  .folio .globeDrawing a {
+    font-size: 1.83vw;
+    padding: 0.43em 0.66em;
+  }
+  .folio .folioFAQ summary {
+    min-height: 30px;
+    font-size: 0.96em;
+  }
+}
+@media (max-width: 680px) {
+  html:has(.folio) {
+    --gutter: 4.6vw;
+  }
+  .folio .coverBar.frontNav {
+    gap: 3.2vw;
+    font-size: clamp(13px, 3.4vw, 17px);
+    padding-block: 13px;
+  }
+  .folio .coverBar .coverLogo {
+    font-size: clamp(23px, 6.65vw, 32px);
+  }
+  .folio .coverBar .coverExplore {
+    display: none;
+  }
+  .folio .coverBar .myFeeds {
+    padding: 0.6em 0.87em;
+    font-size: inherit;
+    min-height: 36px;
+  }
+  .folio .coverBar button.modeIcon {
+    width: 33px;
+    margin-inline: -0.55em;
+  }
+  .folio .coverBar button.modeIcon svg {
+    width: 19px;
+  }
+  .folio .coverIntro {
+    width: 96%;
+    margin-top: clamp(23px, 6.5vw, 40px);
+  }
+  html .front.folio .coverIntro h1 {
+    font-size: clamp(36px, 11.5vw, 64px);
+    line-height: 1.06;
+    max-width: 8em;
+    margin: auto;
+  }
+  .folio .coverIntro > p:first-of-type {
+    font-size: clamp(16px, 4.2vw, 21px);
+    text-wrap: balance;
+    line-height: 1.3;
+    max-width: 93%;
+    margin-top: 1.16em;
+  }
+  .folio .topicForm {
+    width: 94%;
+    margin-top: 1.28em;
+    font-size: clamp(16px, 4.24vw, 21px);
+    gap: 0.5em;
+    padding: 0.33em 0.38em 0.33em 0.78em;
+    box-shadow: 0 3px 0 var(--print);
+  }
+  .folio .topicForm > svg {
+    width: 1.28em;
+  }
+  .folio .topicForm button {
+    padding: 0.62em 0.86em;
+    min-height: 40px;
+    font-size: 0.94em;
+  }
+  .folio .topicFolder {
+    --tab-height: clamp(36px, 9.55vw, 50px);
+    width: var(--content);
+    margin-top: clamp(46px, 11vw, 60px);
+  }
+  .folio .folderHint {
+    position: absolute;
+    left: 26%;
+    top: -2.15em;
+    transform: rotate(-5deg);
+    font-size: 17px;
+    gap: 0.18em;
+  }
+  .folio .folderHint svg {
+    width: 1.4em;
+  }
+  .folio .folderTabs button {
+    width: 25.65vw;
+    font-size: clamp(13px, 3.55vw, 19px);
+    margin-left: -2vw;
+    gap: 0.25em;
+  }
+  .folio .folderTabs button svg.lucide {
+    width: 1.04em;
+    height: 1.04em;
+  }
+  .folio .folderFace,
+  .folio .folderSkate {
+    width: 19%;
+    right: 1.5%;
+    bottom: -17%;
+  }
+  .folio .folderContent {
+    grid-template-columns: 1fr;
+    gap: 1em;
+    box-shadow: 3px 4px 0 var(--line-art);
+    padding: 5% 4.6%;
+    font-size: clamp(19px, 4.7vw, 25px);
+  }
+  .folio .folderContent a {
+    gap: 0.19em;
+  }
+  .folio .folderContent .folderPhoto {
+    margin-bottom: 0.28em;
+  }
+  .folio .folderSource {
+    font-size: 0.74em;
+  }
+  .folio .extraLinks {
+    font-size: 14px;
+    gap: 0 1em;
+  }
+  .folio .topicExtras {
+    gap: 9px;
+    margin-block: 1.35em;
+  }
+  .folio .topicExtras .sampleKeys {
+    max-width: 100%;
+  }
+  .folio .folioSection {
+    font-size: 17px;
+    padding-block: 34px;
+  }
+  html .front.folio .folioSection h2,
+  html .front.folio .folioFAQ h2 {
+    font-size: clamp(34px, 9.6vw, 52px);
+    max-width: 12em;
+  }
+  .folio .steps ol {
+    display: flex;
+    flex-direction: column;
+    gap: 1.35em;
+    margin-top: 1.6em;
+  }
+  .folio .steps h2 {
+    margin: auto;
+  }
+  .folio .steps a {
+    display: flex;
+    align-items: center;
+    gap: 4vw;
+    text-align: left;
+  }
+  .folio .steps svg.howDrawing {
+    width: 32%;
+    flex: none;
+  }
+  .folio .steps p {
+    max-width: 20em;
+    margin: 0;
+    font-size: 0.95em;
+  }
+  .folio .steps h3 {
+    font-size: 1.25em;
+    margin: 0 0 0.14em;
+  }
+  .folio #tune.mixScene,
+  .folio .folioFAQ,
+  .folio .exploreScene {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.15em;
+  }
+  .folio .mixSide > p {
+    margin: 0.8em 0;
+    min-height: 2.55em;
+  }
+  .folio .mixBox {
+    padding: 0.45em 1.2em 1.1em;
+    gap: 0.85em;
+    font-size: clamp(17px, 4.6vw, 23px);
+  }
+  .folio .mixBox input[type="range"] {
+    height: 39px;
+  }
+  .folio .previewList {
+    margin: 0;
+  }
+  .folio .previewItem :is(.travelCover, img, .sourceTile) {
+    width: 29%;
+  }
+  .folio .mixActions {
+    justify-content: space-between;
+    margin-top: 0;
+  }
+  .folio .exploreScene {
+    padding-bottom: 10px;
+  }
+  .folio .exploreScene > div:last-child {
+    grid-row: 1;
+  }
+  .folio .exploreScene br {
+    display: none;
+  }
+  .folio .exploreScene p {
+    max-width: none;
+  }
+  .folio .globeDrawing a {
+    font-size: clamp(12px, 3.4vw, 18px);
+  }
+  .folio .feedGlobe {
+    width: min(95%, 460px);
+    margin: auto;
+  }
+  .folio .folioFAQ summary {
+    font-size: 1em;
+    min-height: 40px;
+  }
+  .folio .coverFoot {
+    padding-bottom: 55px;
+  }
+  .folio .coverLinks {
+    gap: 0.78em;
+    flex-wrap: wrap;
+    justify-content: center;
+    font-size: clamp(12px, 3.3vw, 16px);
+  }
+  .folio .coverLinks .makeAnother {
+    margin-right: auto;
+    padding: 0.73em 0.84em;
+  }
+  .folio .coverLinks details summary svg {
+    display: none;
+  }
+  .folio .coverLinks > details {
+    margin-left: 0;
+  }
+  .folio .coverFoot .endMark {
+    margin-top: 0.8em;
+  }
+}
+@media (max-width: 380px) {
+  .folio .folderTabs button {
+    gap: 0.14em;
+  }
+  .folio .coverBar.frontNav {
+    width: 94%;
+    font-size: 12px;
+    gap: 2.65vw;
+  }
+  .folio .coverBar .coverLogo {
+    font-size: 22px;
+  }
+  .folio .coverBar .myFeeds {
+    padding: 0.55em 0.75em;
+  }
+  .folio .folderTabs button {
+    font-size: 3.55vw;
+  }
+  .folio .coverLinks {
+    gap: 0.57em;
+    font-size: clamp(11px, 3.52vw, 13px);
+  }
+  .folio .topicForm button {
+    padding-inline: 0.69em;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .folio .folderTabs button {
+    transition: height 0.15s ease;
+  }
+  .folio .folderSource .lucide {
+    transition:
+      transform 0.15s ease,
+      opacity 0.15s ease;
+  }
+  .folio .steps a svg {
+    transition: transform 0.18s ease;
+  }
+  .folio .steps a:hover svg {
+    transform: translateY(-5px) rotate(-3deg);
+  }
+}
