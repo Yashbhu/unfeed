@@ -9,22 +9,17 @@ import { safeKeyword, topicEvidence } from "./topics";
 export { safeKeyword } from "./topics";
 import { archiveItems, archiveURL } from "./open-images";
 
-export const publicLookups = [
-  "Medium",
-  "Wikimedia Commons",
-  "News",
-  "Hacker News",
-  "Art Institute of Chicago",
-  "GitHub",
-] as const;
-export const topicProviders = [
-  "Instagram",
-  "Pinterest",
-  "YouTube",
-  "Threads",
-  ...publicLookups,
-] as const;
-export type TopicProvider = (typeof topicProviders)[number];
+import { topicProviders, type TopicProvider } from "./direct-sources";
+export {
+  publicLookups,
+  topicProviders,
+  type TopicProvider,
+} from "./direct-sources";
+import {
+  federationURL,
+  federationItems,
+  nextFederationPage,
+} from "./federation";
 function instagramAccount() {
   const {
     IG_SEARCH_TOKEN: token,
@@ -132,6 +127,9 @@ async function download(
 ) {
   const page: Record<string, string> = cursor ? { page: cursor } : {};
   switch (source) {
+    case "Mastodon":
+    case "PeerTube":
+      return get(federationURL(source, term, cursor), signal);
     case "News": {
       const site = deskFor(publisher);
       if (!site) throw Error("Unknown news publisher");
@@ -484,7 +482,12 @@ export function topicItems(
   publisher?: string,
 ) {
   const rows: Post[] = [];
-  if (source === "Wikimedia Commons" || source === "Art Institute of Chicago") {
+  if (source === "Mastodon" || source === "PeerTube") {
+    rows.push(...federationItems(source, term, JSON.parse(body)));
+  } else if (
+    source === "Wikimedia Commons" ||
+    source === "Art Institute of Chicago"
+  ) {
     const envelope = JSON.parse(body);
     if (envelope?.error) throw new SourceBackoff(new Date(now + 900000));
     rows.push(...archiveItems(source, envelope, now));
@@ -541,6 +544,9 @@ export function continuation(
   const page = Number(cursor ?? (source === "Hacker News" ? 0 : 1));
   let next: unknown;
   switch (source) {
+    case "Mastodon":
+    case "PeerTube":
+      return nextFederationPage(source, data, cursor);
     case "GitHub":
       if (data.items?.length === 20 && data.total_count > page * 20)
         next = page + 1;

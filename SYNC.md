@@ -27,9 +27,24 @@ Only the separate worker can submit a Mindcase search. The browser never receive
 - [x] Run free checks before the optional paid worker. A failed free step blocks the paid step. Scheduled single-endpoint topic providers also require a recent completed direct lookup for a topical gap. A stale marker alone cannot authorize that purchase. The operator still has to configure paid sync separately.
 - [x] Apply `topicSchema` in `scripts/topic-schema.ts` as the owner before deploying the worker. The public-topic entry point and cooldown function are restricted to the worker, the internal claim function stays owner-only, and reader access stays limited to signed-in committed selections. Run `tests/shared-retrieval.test.ts` on a disposable database to check parallel requests, reuse, source isolation and removals.
 
+## Using the Unfeed retrieval engine
+
+The worker and signed-in readers share the same PostgreSQL receipts, topic checks, cache, provider cooldowns and cursor validation. Only the worker can submit operator-selected words. Browser traffic can never invoke the operator interface.
+
+Run from a trusted checkout with a configured database. Use `DATABASE_URL` for the worker and leave the restricted `UNFEED_WEB_DATABASE_URL` for the web deployment. This CLI does not load dotenv files.
+
+```sh
+npm run --silent retrieve -- --topic skincare --limit 10
+npm run --silent retrieve -- --topic skincare --source Mastodon --source PeerTube --limit 10 --refresh
+```
+
+The first command reads verified posts only. The second allows one bounded free pass for selected sources with sparse recent coverage. Both return JSON with source modes, completed checks and normalized results with their original URL, provider and retrieval time. Existing verified posts can include historical Mindcase imports. Neither command can purchase data. The command needs the worker role for refresh. Keep it off public request handlers.
+
+For an existing database, apply `scripts/youtube-feed.sql` and then `topicSchema` from `scripts/topic-schema.ts` as the schema owner. Deploy the reader before enabling the updated worker. YouTube rotation accepts independent topic-search receipts, verified collection seeds and historical paid receipts. Feed descendants cannot resubscribe a removed seed.
+
 ## Direct topic searches
 
-The 28 catalog entries describe import formats. Stored coverage, a working search connection and an approved paid search are different things. The source picker shows which services can look for new posts by topic on this deployment. A saved selection can remain empty.
+Unfeed has 32 source choices. The 28 paid connector definitions are separate from four direct-only sources. Eight services support credential-free topic requests. YouTube can also check known channel feeds. Stored coverage, a working search connection and an approved paid search are different things. The source picker shows which services can look for new posts by topic on this deployment. A saved selection can remain empty.
 
 - **Find new posts** appears for signed-in readers when connected sources are available. A fork starts with the option off. Changing the option does not authorize paid searches.
 - Press Enter to save interests and open Home with existing posts. A separate authenticated request checks the saved preferences and fills missing coverage. The browser checks the database for new matches during and after the search. Active entry can refresh Home or a feed the reader owns. Guests, previews, passive reads and sample databases do not start searches.
@@ -42,6 +57,8 @@ Run `npm run setup` on a new database. For existing deployments, install both se
 
 | Direct source | Configuration |
 | --- | --- |
+| Mastodon | [Local public hashtag timelines](https://docs.joinmastodon.org/methods/timelines/#tag) on mastodon.social. Only public originals from unlocked, non-bot accounts with [indexing enabled](https://docs.joinmastodon.org/entities/Account/#indexable). No attached media, sensitive posts or content warnings. |
+| PeerTube | Public, non-sensitive, published video metadata via [Sepia Search](https://joinpeertube.org/news/release-sepiasearch). Verify the video, account and channel share a host. Never crawl returned hosts. |
 | Medium | Public [tag feeds](https://help.medium.com/hc/en-us/articles/214874118-Using-RSS-feeds-of-profiles-publications-and-topics). Headlines and canonical links. |
 | GitHub, Hacker News | Public [repository search](https://docs.github.com/en/rest/search/search#search-repositories) and [Algolia story search](https://hn.algolia.com/api). |
 | Art Institute of Chicago, Wikimedia Commons | Public-domain works and CC0 previews with source links. |

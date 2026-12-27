@@ -81,6 +81,9 @@ test(
         assert.equal(init?.redirect, "error");
         if (String(input) === url) return Response.json(batch);
         const u = new URL(String(input));
+        if (u.hostname === "mastodon.social") return Response.json([]);
+        if (u.hostname === "sepiasearch.org")
+          return Response.json({ data: [], total: 0 });
         if (u.hostname === "api.github.com")
           return Response.json({ items: [repo] });
         if (u.hostname === "medium.com")

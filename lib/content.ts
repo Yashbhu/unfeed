@@ -216,8 +216,13 @@ export function normalize(source: Source, row: unknown): Post {
   ) {
     post = additional(source, row);
   } else {
-    if (source === "Wikimedia Commons" || source === "Art Institute of Chicago")
-      throw Error("Archive requires public API evidence");
+    if (
+      source === "Wikimedia Commons" ||
+      source === "Art Institute of Chicago" ||
+      source === "Mastodon" ||
+      source === "PeerTube"
+    )
+      throw Error("Source requires public API evidence");
     post = publication(source, row);
     if (!post) throw Error("Unrecognized source");
   }

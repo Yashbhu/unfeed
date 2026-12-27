@@ -33,7 +33,10 @@ export const archives = [
   "Art Institute of Chicago",
   "Wikimedia Commons",
 ] as const;
-export const sources = [...paidSources, ...archives] as const;
+// Native connectors have no paid fallback, even if a reader selects every source.
+export const federation = ["Mastodon", "PeerTube"] as const;
+export const directOnly = [...federation, ...archives] as const;
+export const sources = [...paidSources, ...directOnly] as const;
 export type PaidSource = (typeof paidSources)[number];
 export type Source = (typeof sources)[number];
 
@@ -420,6 +423,8 @@ export const platforms: Record<PaidSource, Connector> = {
 };
 export const branding = {
   ...platforms,
+  Mastodon: { label: "m", color: "#5341b8" },
+  PeerTube: { label: "▶", color: "#b84e10" },
   "Art Institute of Chicago": { label: "A", color: "#96243b" },
   "Wikimedia Commons": { label: "W", color: "#146984" },
 };

@@ -22,7 +22,17 @@ begin
     with channels as (
       select p.data->>'creator' cid, max(p.published) latest
       from posts p join runs r on r.id=p.run and p.source=r.source
-      where p.source='YouTube' and r.provider='mindcase' and r.status='completed' and r.job is not null
+      where p.source='YouTube' and r.status='completed' and r.job is not null
+        and (r.provider='mindcase' or (r.reserved=0 and r.charged=0
+          and p.data->>'source'=p.source and p.data->>'id'=p.id and (
+            (r.provider='topic-search' and r.job ~ '^topic:[0-9a-f]{64}$' and r.query ~ '^q:[0-9a-f]{64}$'
+              and split_part(r.slot,':',3)='')
+            -- Channel-feed results cannot renew their own subscription after
+            -- the original seed is removed. Only independent evidence counts.
+            or (r.provider='collection' and r.job ~ '^snapshot:[a-f0-9]{64}$'
+              and r.query ~ '^https://raw[.]githubusercontent[.]com/[A-Za-z0-9_-]+/[A-Za-z0-9_.-]+/[a-f0-9]{40}/([A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+[.]json$'
+              and r.slot='collection:'||encode(sha256(convert_to(r.query,'UTF8')),'hex')||':YouTube')
+          )))
         and p.data->>'creator' ~ '^UC[A-Za-z0-9_-]{22}$'
         and p.id ~ '^YouTube:[A-Za-z0-9_-]{11}$'
         and p.data->>'url'='https://www.youtube.com/watch?v='||split_part(p.id,':',2)
@@ -31,7 +41,10 @@ begin
     ), due as (
       select c.cid
       from channels c left join lateral (
-        select created from runs where provider='youtube-atom' and query=c.cid order by created desc limit 1
+        select created from runs where source='YouTube'
+          and ((provider='youtube-atom' and query=c.cid)
+             or (provider='topic-search' and split_part(slot,':',3)='@'||c.cid))
+          order by created desc limit 1
       ) last_check on true
       where last_check.created is null or last_check.created<=now()-interval '5 minutes'
       order by last_check.created asc nulls first,c.latest desc,c.cid limit 3

@@ -16,6 +16,18 @@ and r.reserved=0 and r.charged=0 and r.job ~ '^topic:[0-9a-f]{64}$'
 and r.query ~ '^q:[0-9a-f]{64}$'
 and p.data->>'source'=p.source and p.data->>'id'=p.id
 and p.id like p.source||':%' and case p.source
+ when 'Mastodon' then p.id ~ '^Mastodon:[1-9][0-9]{1,24}$'
+  and p.data->>'author' ~ '^@[A-Za-z0-9_]{1,30}$'
+  and p.data->>'creator' ~ '^Mastodon:[1-9][0-9]{0,24}$'
+  and p.data->>'url'='https://mastodon.social/'||(p.data->>'author')||'/'||split_part(p.id,':',2)
+  and p.data->>'title'='' and length(p.data->>'body') between 1 and 400
+  and p.data->>'community'='' and not (p.data ? 'media')
+ when 'PeerTube' then p.id ~ '^PeerTube:[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$'
+  and p.data->>'url' ~ '^https://([a-z0-9-]+[.])+[a-z]{2,63}/videos/watch/[a-f0-9-]+$'
+  and p.data->>'url'='https://'||split_part(p.data->>'url','/',3)||'/videos/watch/'||split_part(p.id,':',2)
+  and p.data->>'creator' ~ '^PeerTube:[A-Za-z0-9_.-]+@[a-z0-9.-]+$'
+  and split_part(p.data->>'creator','@',2)=split_part(p.data->>'url','/',3)
+  and p.data->>'community'='' and p.data->'media'='{"kind":"video","images":[]}'::jsonb
  when 'Art Institute of Chicago' then p.id ~ '^Art Institute of Chicago:[1-9][0-9]{0,15}$'
  and p.data->>'url'='https://www.artic.edu/artworks/'||split_part(p.id,':',2)
  and p.data->>'dateBasis'='discovered' and p.data->>'body' like '%Public domain'

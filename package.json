@@ -36,6 +36,7 @@
     "test": "node --import tsx --test tests/*.test.ts",
     "setup": "node --import tsx --env-file-if-exists=.env.local scripts/setup.ts",
     "direct": "node --import tsx scripts/direct.ts",
+    "retrieve": "node --import tsx scripts/retrieve.ts",
     "refresh": "node --import tsx --env-file-if-exists=.env.local scripts/refresh.ts",
     "integration": "sh scripts/integration.sh",
     "evaluate": "node --import tsx --env-file-if-exists=.env.local scripts/evaluate.ts",

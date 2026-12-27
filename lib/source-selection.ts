@@ -5,7 +5,7 @@ import { db } from "./db";
 import { checkFreeSources } from "./free-feeds";
 import { publicSources } from "./public-feeds";
 import { isAccountViewer } from "./person";
-import { type Source, archives, sources } from "./platforms";
+import { type Source, directOnly, sources } from "./platforms";
 import { choices, coveredRows } from "./topic-coverage";
 export { choices, coveredRows, normalTerm } from "./topic-coverage";
 export type Selection = {
@@ -57,7 +57,7 @@ export async function requestSources(
       exclude: readonly Source[] = [
         "Hacker News",
         ...publicSources,
-        ...archives,
+        ...directOnly,
       ],
     ) => {
       const { rows } = await db.query<{ source: Source }>(
@@ -131,7 +131,7 @@ export async function requestSources(
           result?.continuing?.includes(s),
       );
       const missing = await inspect(!!result, [
-        ...archives,
+        ...directOnly,
         ...defer,
         ...(result?.failed ?? []),
       ]);

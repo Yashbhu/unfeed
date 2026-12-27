@@ -49,14 +49,24 @@ export async function fillTopics(
 
 // Worker role only. Never enumerate accounts or treat reader input as an
 // operator topic. Public warmups share the same web claims and page cursors.
-export async function warmLibrary(approved: string[]) {
+export async function warmLibrary(
+  approved: string[],
+  only?: readonly Source[],
+  maxPasses = 3,
+) {
+  if (!Number.isInteger(maxPasses) || maxPasses < 1 || maxPasses > 3)
+    throw Error("Invalid public lookup budget");
   const words = [...new Set(approved.map(safeKeyword).filter(Boolean))];
   if (!words.length || words.length > 8)
     throw Error("Expected 1–8 public topics");
-  const eligible: string[] = configuredLookups();
-  if (!eligible.includes("YouTube")) eligible.push("YouTube:channels");
+  const eligible: string[] = configuredLookups().filter(
+    (s) => !only || only.includes(s),
+  );
+  if ((!only || only.includes("YouTube")) && !eligible.includes("YouTube"))
+    eligible.push("YouTube:channels");
+  if (!eligible.length) return [];
   const reports: SearchReport[] = [];
-  for (let pass = 0; pass < 3; pass++) {
+  for (let pass = 0; pass < maxPasses; pass++) {
     const { rows } = await db.query<Ticket>(
       "select * from unfeed_library_claim($1,$2,$3)",
       [words, eligible, pass > 0],

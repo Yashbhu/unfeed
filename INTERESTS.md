@@ -48,3 +48,9 @@ At most 10 tickets per batch, 12 per reader per ten minutes, 40 globally per min
 Run `npm run integration` against an isolated PostgreSQL database. Tests cover guest rejection, concurrent account lookups, consent changes, cache reuse, opt-out, mutes, limits, provenance, backoff, word boundaries and mixed-interest ranking.
 
 A local production build started with an empty library. Submitting “Sarvam AI” on desktop brought in two Medium posts without a reload. At 390 × 844, a second account reused both posts via Enter in setup. Both links persisted on reload. PostgreSQL recorded one lookup per connected service across the two accounts. No Mindcase credits were used. Counts are observations from that run and can vary.
+
+## Native social retrieval
+
+- [x] Generate SQL eligibility and maximum provider count from the same source registry as the app. Keep per-person, host and global call limits separate from catalog size.
+- [x] Share signed-in lookups, trusted CLI requests and free scheduled ingestion through one ledger. Test private and sensitive content exclusions, account opt-out, canonical identity, pagination, moderation and repeat reads.
+- [x] A local first page from Mastodon and PeerTube added 21 makeup posts, 10 skincare posts and zero Sarvam posts. The same three saved checks made no new requests. These are point-in-time test observations, not guaranteed counts.

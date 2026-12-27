@@ -74,7 +74,13 @@ export function TopicSearch({
             ? "When needed, send saved topics to " +
               active
                 .map((s) =>
-                  s === "News" ? "News (Global Voices, Mongabay, NASA)" : s,
+                  s === "News"
+                    ? "News (Global Voices, Mongabay, NASA)"
+                    : s === "Mastodon"
+                      ? "Mastodon (mastodon.social)"
+                      : s === "PeerTube"
+                        ? "PeerTube (Sepia Search)"
+                        : s,
                 )
                 .join(", ") +
               ". Public results are shared and more can load as you scroll."

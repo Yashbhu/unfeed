@@ -3,7 +3,7 @@ import { checkFreeSources } from "./free-feeds";
 export { checkFreeSources } from "./free-feeds";
 import { publicSources } from "./public-feeds";
 import { db } from "./db";
-import { archives, sources, type Source } from "./platforms";
+import { directOnly, sources, type Source } from "./platforms";
 import { feedVisible } from "./visibility";
 
 // Only free adapters run in a reader request. Resolve the recipe
@@ -49,7 +49,7 @@ export async function refreshLibrary(
       feed ?? null,
       channel ? [channel] : sources,
       manual,
-      ["Hacker News", ...publicSources, ...archives],
+      ["Hacker News", ...publicSources, ...directOnly],
     ],
   );
   const selected = rows.map((r) => r.source);

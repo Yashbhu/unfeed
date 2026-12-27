@@ -52,22 +52,24 @@ export default function Privacy() {
           Unfeed checks that library first. With “Find new posts for my topics”
           enabled, Unfeed can send topic words to the selected search services
           on submit, as you scroll and during signed-in refreshes. Hacker News
-          search uses Algolia. News searches can send those words to Global
-          Voices, Mongabay and NASA. YouTube channel checks use only channel
-          IDs. If direct YouTube search is connected, it can receive your
-          selected topic words. The shared index also collects public RSS and
-          Atom headlines on a schedule, without sending anyone’s topics. Typing
-          in Discover only searches the shared index. If you choose to find more
-          posts, the topic can carry through sign-in as a draft in this tab for
-          up to ten minutes. Review and save it to update your feed. Collection
-          images from Wikimedia Commons and links to works at the Art Institute
-          of Chicago show when we found them. Opening previews can connect your
-          browser to the image host. Turn this off before saving sensitive
-          topics. Unfeed sends no account identifier, muted words or reactions
-          with these searches. A separate scheduled importer can use Mindcase
-          for approved public topics. It checks for gaps after free lookups.
-          Public posts may be cached for 15 minutes in Redis and appear in other
-          feeds. The cache does not include your likes or account details.
+          search uses Algolia. Mastodon looks up hashtags on mastodon.social.
+          PeerTube searches use Sepia Search. News searches can send those words
+          to Global Voices, Mongabay and NASA. YouTube channel checks use only
+          channel IDs. If direct YouTube search is connected, it can receive
+          your selected topic words. The shared index also collects public RSS
+          and Atom headlines on a schedule, without sending anyone’s topics.
+          Typing in Discover only searches the shared index. If you choose to
+          find more posts, the topic can carry through sign-in as a draft in
+          this tab for up to ten minutes. Review and save it to update your
+          feed. Collection images from Wikimedia Commons and links to works at
+          the Art Institute of Chicago show when we found them. Opening previews
+          can connect your browser to the image host. Turn this off before
+          saving sensitive topics. Unfeed sends no account identifier, muted
+          words or reactions with these searches. A separate scheduled importer
+          can use Mindcase for approved public topics. It checks for gaps after
+          free lookups. Public posts may be cached for 15 minutes in Redis and
+          appear in other feeds. The cache does not include your likes or
+          account details.
         </p>
         <p>
           Publishing shares your feed rules and cover. Keep private details out

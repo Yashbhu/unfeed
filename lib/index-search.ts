@@ -11,7 +11,7 @@ import { verifiedReceipt } from "./provenance";
 // The browser supplies plain words only. Never forward them to a provider here.
 export async function searchIndex(
   term: string,
-  source?: Source,
+  source?: Source | readonly Source[],
 ): Promise<Entry[]> {
   const parts = tokens(term);
   const words = [...new Set(parts)];
@@ -29,7 +29,7 @@ export async function searchIndex(
     select p.id,p.data,p.source,p.published,
     (${contentWords("p.data")} @@ q.phrase)::int + ts_rank_cd(${contentWords("p.data")},q.terms,32) as relevance
     from posts p join runs r on r.id=p.run cross join q
-    where ($3::text is null or p.source=$3) and (p.document @@ q.terms or ${contentWords("p.data")} @@ q.terms)
+    where ($3::text[] is null or p.source=any($3)) and (p.document @@ q.terms or ${contentWords("p.data")} @@ q.terms)
     and not exists(select from removed where target=p.id)
     and ${verifiedReceipt}
     order by relevance desc,p.published desc,p.id limit $4
@@ -39,7 +39,12 @@ export async function searchIndex(
     left(ts_headline('simple',concat_ws(' ',data->>'title',data->>'body'),q.terms,
     'StartSel="", StopSel="", MaxWords=42, MinWords=12, MaxFragments=2'),400) excerpt
   from ranked cross join q order by relevance desc,published desc,id`,
-    [full, term, source ?? null, windowCap],
+    [
+      full,
+      term,
+      typeof source === "string" ? [source] : (source ?? null),
+      windowCap,
+    ],
   );
   return rows.filter((p) => !lowSignal(p.source, p.excerpt));
 }

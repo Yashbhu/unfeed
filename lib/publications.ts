@@ -4,7 +4,7 @@ import type { Post, Source } from "./content";
 
 type Publication = Exclude<
   Source,
-  | (typeof import("./platforms").archives)[number]
+  | (typeof import("./platforms").directOnly)[number]
   | "Reddit"
   | "X"
   | "YouTube"
@@ -40,7 +40,7 @@ const key = (value: string) =>
 
 // Only links from the result row are used. No server-side requests to publishers,
 // redirects, external thumbnails, or article bodies.
-function publisherLink(input: unknown) {
+export function publisherLink(input: unknown) {
   const raw = text.max(2048).parse(input);
   if (!/^https:\/\/[a-z0-9.-]+\/[^\s\\]+$/i.test(raw))
     throw Error("Invalid publisher link");

@@ -1,3 +1,4 @@
+import { topicProviders } from "../lib/direct-sources";
 import { contentWords } from "../lib/search-document";
 import { searchable } from "../lib/web-sources";
 import { channelSubscriptions } from "../lib/channels";
@@ -54,7 +55,7 @@ begin
   if (approved is null and (viewer is null or scope_key is null or not exists(select from accounts where id::text=viewer)))
     or (approved is not null and (viewer is not null or cardinality(approved) not between 1 and 8))
     or target_count is null or target_count not between 1 and 100 or advancing is null
-    or cardinality(eligible) not between 1 and 10
+    or cardinality(eligible) not between 1 and ${topicProviders.length}
     or (exists(select from posts) and not exists(select from posts where run is not null))
   then return; end if;
   perform pg_advisory_xact_lock(152318);
@@ -87,7 +88,7 @@ begin
       else array[''] end) desks(desk)
     where opts->>'topicSearch'='true' and ord<=8
      and coalesce((prefs->'platforms') ? platform,true) and coalesce((opts->'sources') ? platform,true)
-     and platform in ('News','Instagram','Pinterest','Threads','YouTube','GitHub','Hacker News','Medium','Art Institute of Chicago','Wikimedia Commons')
+     and platform in (${topicProviders.map((s) => "'" + s.replaceAll("'", "''") + "'").join(",")})
      and length(term) between 2 and 48 and term ~ '^[[:alpha:]][[:alnum:]]*([ -][[:alnum:]]+){0,4}$' and term !~ '[0-9]{4}'
      and not exists(select from jsonb_array_elements_text(coalesce(prefs->'muted','[]')||coalesce(opts->'exclude','[]')) muted
        where ${normalTerm("muted")}<>'' and strpos(' '||replace(term,'-',' ')||' ',' '||replace(${normalTerm("muted")},'-',' ')||' ')>0)
@@ -179,6 +180,8 @@ begin
          and (item->>'views')::bigint between 0 and 9007199254740991
          and item->>'likes'='0' and item->>'comments'='0' and item->>'body'=''
          and item->>'community'='' and not (item?'media')
+       when platform='PeerTube' then jsonb_typeof(item->'views')='number'
+         and (item->>'views')::bigint between 0 and 9007199254740991
        else item->>'views'='0' end
        and (not(item?'dateBasis') or (platform in ('Pinterest','Art Institute of Chicago','Wikimedia Commons') and item->>'dateBasis'='discovered'))
        and item-array['dateBasis','id','source','date','url','title','author','creator','body','community','views','shares','comments','likes','media']='{}'::jsonb
