@@ -34,7 +34,10 @@ export default function Privacy() {
           measure how quickly pages load and respond. We group feeds under one
           screen name and strip query strings and fragments from reported page
           URLs. We skip account, profile and saved pages. We don’t send your
-          handle, topics or post text as analytics events.
+          handle, topics or post text as analytics events. Unfeed also counts
+          how many guest browsers reach the start page, request their first feed
+          and see matching posts. We group these events by day using a
+          pseudonymous reader ID.
         </p>
         <h2>Your feed</h2>
         <p>

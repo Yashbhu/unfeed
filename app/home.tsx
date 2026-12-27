@@ -385,10 +385,24 @@ export default function Home({
       metric("read");
   }, [page, id, editor, data?.items.length]);
 
+  // First-party daily counts. No topics, source names or algorithm IDs.
+  const firstGuest =
+    page === "Discover" &&
+    !editor &&
+    !error &&
+    data?.samples === false &&
+    !data.handle &&
+    !data.prefs.paused &&
+    !data.prefs.interests.length;
+  useEffect(() => {
+    if (firstGuest) void metric("guest_landing", "");
+  }, [firstGuest]);
+
   // Only an explicit build can arm a matching, committed Home read.
   const submittedHomeRead = useRef<{
     id: number;
     run: FeedRun;
+    firstGuest?: boolean;
     expires: number;
   } | null>(null);
   useEffect(() => {
@@ -406,6 +420,8 @@ export default function Home({
       const matches = data.items.filter((r) => !r.discovery).length;
       if (!matches && pendingSelection) return;
       pending.run.result(data.samples, matches);
+      if (pending.firstGuest && !data.samples && matches > 0)
+        void metric("guest_matches", "");
     }
     submittedHomeRead.current = null;
   }, [
@@ -729,6 +745,7 @@ export default function Home({
       reader: { order: "personal", take: firstWindow },
     });
     pendingSettings.current = save;
+    if (firstGuest) void metric("guest_build", "");
     views.clear();
     try {
       const { selection, reader } = await save;
@@ -740,6 +757,7 @@ export default function Home({
       submittedHomeRead.current = {
         id: seq.current,
         run,
+        firstGuest,
         expires: Date.now() + 180000,
       };
     } finally {

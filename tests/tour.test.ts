@@ -94,7 +94,7 @@ test("The illustrated guide, interactive scenes, directory and footer lead to pu
   assert.match(guide, /href="#tune"/);
   assert.match(guide, /href="\/\?view=Explore"/);
   assert.match(page, /Move the mascot to the other side/);
-  assert.match(page, /Show my feed/);
+  assert.match(page, /Mix all 3/);
   assert.match(page, /Open feed editor/);
   assert.match(page, /No signup needed/);
   assert.doesNotMatch(page, /X · Reddit|YouTube ·|Cat mascot/);
@@ -196,13 +196,25 @@ test("starter suggestions have real evidence, avoid partial words and prefer dis
 
 test("only fresh guests get direct topic builds and existing choices remain editable", () => {
   const build = /aria-label="Build my [^"]+ feed"/;
-  assert.match(landing(), build);
+  const page = landing();
+  assert.match(page, build);
+  const terms = [...page.matchAll(/aria-label="Build my ([^"]+) feed"/g)].map(
+    (m) => m[1],
+  );
+  assert.equal(terms.length, 3);
+  assert.ok(
+    page.includes('title="Build a feed with ' + terms.join(", ") + '"'),
+  );
+  assert.match(page, /Mix all 3/);
+  assert.match(page, /Browse feed/);
   for (const html of [
     landing(original, false, ["music"]),
     landing(original, false, [], true),
     landing(original, false, [], false, true),
   ]) {
     assert.doesNotMatch(html, build);
+    assert.doesNotMatch(html, /Mix all 3|Mix both/);
+    assert.match(html, /Show my feed/);
     assert.match(html, /aria-pressed="false"/);
   }
   assert.doesNotMatch(landing(original, true), build);

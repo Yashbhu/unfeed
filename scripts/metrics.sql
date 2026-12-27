@@ -19,3 +19,20 @@ select feed,count(*) referred,
  count(*) filter(where exists(select from metrics m where m.reader=r.reader and m.feed=r.feed and m.day=r.first_seen+1 and m.event='read')) d1,
  count(*) filter(where exists(select from metrics m where m.reader=r.reader and m.feed=r.feed and m.day=r.first_seen+7 and m.event='read')) d7
 from referrals r group by feed;
+
+-- First guest Home builds. Same UTC day, one observation per guest browser.
+-- Separate from the organizer's verified user count. A session spanning
+-- midnight may have its results on the next day.
+with guest_day as (
+  select day,reader,
+    bool_or(event='guest_landing') as landed,
+    bool_or(event='guest_build') as built,
+    bool_or(event='guest_matches') as matched
+  from metrics where event in ('guest_landing','guest_build','guest_matches')
+  group by day,reader
+)
+select day, count(*) as guest_landings,
+  count(*) filter (where built) as builds_requested,
+  count(*) filter (where built and matched) as saw_matches,
+  round(100.0 * count(*) filter (where built and matched) / count(*),1) as activation_pct
+from guest_day where landed group by day order by day desc;

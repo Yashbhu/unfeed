@@ -234,6 +234,16 @@ export function Landing({
   const picks = close.length
     ? close
     : [...starters.slice(startAt), ...starters.slice(0, startAt)];
+  // The primary action and the topic shortcuts must use the same visible
+  // selection, even immediately after shuffling. Never infer a saved interest.
+  const visiblePicks = picks.slice(0, 3);
+  const starterLabel = instant
+    ? visiblePicks.length === 3
+      ? "Mix all 3"
+      : visiblePicks.length === 2
+        ? "Mix both"
+        : "Build feed"
+    : undefined;
   const selected = (term: string) =>
     input
       .split(/[,，]/)
@@ -311,7 +321,11 @@ export function Landing({
               ) : prefs.interests.length ? (
                 "Add topics to your feed or make a separate one in the editor."
               ) : instant ? (
-                "Tap a topic to build your feed across the web. No signup needed."
+                visiblePicks.length > 1 ? (
+                  "Pick one topic or mix them in one feed. No signup needed."
+                ) : (
+                  "Pick a topic to build your feed. No signup needed."
+                )
               ) : (
                 <>
                   Pick a topic. Get your feed.
@@ -325,7 +339,7 @@ export function Landing({
                 role="group"
                 aria-label="Topics in the library"
               >
-                {picks.slice(0, 3).map((term) => (
+                {visiblePicks.map((term) => (
                   <button
                     key={term}
                     type="button"
@@ -362,8 +376,11 @@ export function Landing({
               id="start"
               onSubmit={(e) => {
                 e.preventDefault();
+                const typed = String(
+                  new FormData(e.currentTarget).get("topics") ?? "",
+                );
                 void submit(
-                  String(new FormData(e.currentTarget).get("topics") ?? ""),
+                  instant && !typed.trim() ? visiblePicks.join(", ") : typed,
                 );
               }}
             >
@@ -385,12 +402,20 @@ export function Landing({
                   showError("");
                 }}
               />
-              <button disabled={saving} aria-busy={saving}>
+              <button
+                disabled={saving}
+                aria-busy={saving}
+                title={
+                  instant
+                    ? "Build a feed with " + visiblePicks.join(", ")
+                    : undefined
+                }
+              >
                 {saving
                   ? canLookup && lookup
                     ? "Finding…"
                     : "Opening…"
-                  : choice.label}{" "}
+                  : (starterLabel ?? choice.label)}{" "}
                 <ArrowRight />
               </button>
             </form>

@@ -164,6 +164,15 @@ test(
       assert.equal((await call(read)).history.authors.length, 0);
       assert.deepEqual((await call(read)).signals, []);
       assert.equal((await call({ op: "read", saved: true })).items.length, 1);
+      for (const event of ["guest_landing", "guest_build", "guest_matches"]) {
+        await call({ op: "event", event, id: home.featured });
+        await call({ op: "event", event });
+      }
+      const funnel = await db.query(
+        "select event,feed from metrics where event like 'guest_%'",
+      );
+      assert.equal(funnel.rows.length, 3);
+      assert.ok(funnel.rows.every(({ feed }) => feed === ""));
       await call({ op: "event", event: "read" });
       await call({ op: "event", event: "read" });
       assert.equal(

@@ -70,7 +70,17 @@ const request = z.discriminatedUnion("op", [
   z.object({ op: z.literal("reset"), scope: key }),
   z.object({
     op: z.literal("event"),
-    event: z.enum(["visitor", "read", "referred", "share", "open", "useful"]),
+    event: z.enum([
+      "visitor",
+      "read",
+      "referred",
+      "share",
+      "open",
+      "useful",
+      "guest_landing",
+      "guest_build",
+      "guest_matches",
+    ]),
     id: key.optional(),
   }),
   z.object({
@@ -229,7 +239,9 @@ export async function service(
   }
   if (b.op === "friends") return friends(person, b.change, b.page);
   if (b.op === "event") {
-    await record(person, b.event, b.id);
+    if (b.event.startsWith("guest_")) {
+      if (!isAccountViewer(person)) await record(person, b.event);
+    } else await record(person, b.event, b.id);
     return {};
   }
   if (b.op === "reset") {
