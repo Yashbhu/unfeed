@@ -36,6 +36,18 @@ body:has(dialog:is(.issue, .atlas)[open]) {
 }
 .shell .stream .personalTitle {
   margin-right: auto;
+  min-height: 40px;
+}
+.shell[data-skin] .stream .personalTitle h1 {
+  margin: 0;
+  font-size: clamp(24px, 17px + 2.1cqi, 31px);
+  line-height: 1.12;
+}
+/* The date picker takes the remaining space after the title when visible. */
+@container reader (min-width: 530px) {
+  .shell .stream .personalTitle:has(+ .agePicker) {
+    margin-right: 4px;
+  }
 }
 @media (min-width: 741px) {
   .shell .stream .row:has(.five) .mobileTune {
