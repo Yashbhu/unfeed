@@ -12,11 +12,15 @@ export async function searchIndex(
   term: string,
   source?: Source,
 ): Promise<Entry[]> {
-  const words = [...new Set(tokens(term))];
+  const parts = tokens(term);
+  const words = [...new Set(parts)];
   if (!words.length || words.length > 12) return [];
-  const full = words
+  const allWords = words
     .map((w) => "(" + [w, ...expand([w])].join(" | ") + ")")
     .join(" & ");
+  // Match the same joined hashtag spelling as the ranker, e.g. #IndieGames.
+  const full =
+    parts.length > 1 ? "(" + allWords + ") | " + parts.join("") : allWords;
   const { rows } = await db.query<Entry>(
     `
   with q as (select to_tsquery('simple',$1) terms, phraseto_tsquery('simple',$2) phrase),

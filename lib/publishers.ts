@@ -137,7 +137,7 @@ function article(source: RssSource, fields: Fields): Post | undefined {
   });
 }
 
-function articles(source: RssSource, xml: string) {
+function articles(source: RssSource, xml: string, topicTags: boolean) {
   const parser = new SaxesParser();
   // Reject real declarations without rejecting inert markup in CDATA.
   parser.on("doctype", () => {
@@ -146,6 +146,7 @@ function articles(source: RssSource, xml: string) {
   const path: string[] = [],
     posts: Post[] = [];
   let atom = false;
+  const categories = new Set<string>();
   let fields: Fields = {},
     count = 0;
   const keys = new Set([
@@ -156,6 +157,7 @@ function articles(source: RssSource, xml: string) {
     "source",
     "dc:creator",
   ]);
+  if (topicTags && source === "Medium") keys.add("category");
   const read = (s: string) => {
     const key = path[3];
     if (path.length === 4 && path[2] === "item" && keys.has(key)) {
@@ -205,13 +207,36 @@ function articles(source: RssSource, xml: string) {
     if (path.length === 3 && name === "item") {
       if (++count > 1024) throw Error("Too many items");
       fields = {};
+      categories.clear();
     }
   });
   parser.on("closetag", () => {
-    if (path.pop() === "item" && path.length === 2 && count <= 40) {
+    const tag = path.pop();
+    if (
+      tag === "category" &&
+      path.length === 3 &&
+      path[2] === "item" &&
+      fields.category
+    ) {
+      // Only explicit public RSS categories, never the request term or article HTML.
+      const label = fields.category.trim().normalize("NFKC");
+      if (
+        categories.size < 5 &&
+        label.length <= 48 &&
+        /^[\p{L}\p{N}][\p{L}\p{N}\p{M}]*(?:[ -][\p{L}\p{N}\p{M}]+)*$/u.test(
+          label,
+        )
+      )
+        categories.add("#" + label.replaceAll(" ", "-"));
+      delete fields.category;
+    }
+    if (tag === "item" && path.length === 2 && count <= 40) {
       try {
         const post = article(source, fields);
-        if (post) posts.push(post);
+        if (post) {
+          if (categories.size) post.body = [...categories].join(" ");
+          posts.push(post);
+        }
       } catch {
         /* Ignore individual malformed links. */
       }
@@ -227,10 +252,13 @@ export function candidates(
   text: string,
   now = Date.now(),
   endpoint?: string,
+  topicTags = false,
 ) {
   if (Buffer.byteLength(text) > maxBytes) throw Error("Response too large");
   const posts =
-    source === "GitHub" ? repositories(text) : articles(source, text);
+    source === "GitHub"
+      ? repositories(text)
+      : articles(source, text, topicTags);
   const publisher =
     source === "News" && endpoint
       ? publishers.find((s) => s.feed === endpoint)

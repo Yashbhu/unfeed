@@ -1,5 +1,9 @@
 # Shared interest lookups
 
+- [x] Discover shows matching posts when there are no matching feeds. An explicit search action on thin results opens the editable Home setup. Guests sign in first. The pending handoff is tab-local, expires in ten minutes and stays out of URLs. Only saving with lookup enabled authorizes a new source check.
+- [x] Use up to five explicit public RSS categories on Medium topic imports. Keep scheduled headlines unchanged. Search joined hashtags in both PostgreSQL and the client. Use the same creation window in GitHub search as in the ingestion validator.
+- [x] Let readers include older posts on short feeds. An empty first page with a source continuation offers a bounded next page. Existing date, mute and source filters still apply.
+
 - [x] Type a topic and press Enter. Home immediately shows ranked posts from PostgreSQL. Guests only browse the shared library.
 - [x] Signed-in readers with **Find new posts** enabled automatically check missing coverage after saving. The reader also checks on active entry to Home or an owned feed. Late matches appear at the top or behind a new-posts prompt if the reader has scrolled. Typing, previewing, hidden tabs and passive reads never initiate a topic search.
 - [x] The client sends no terms in the second request. The server reads current topics, allowed sources and consent again. Only normalized terms go to connected search services. Pausing or switching off lookups stops future checks.

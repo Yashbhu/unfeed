@@ -5,13 +5,14 @@ import { readMedia } from "./media";
 import { reservePublisher, deferPublisher } from "./web-window";
 import { deskFor } from "./web-sources";
 import { candidates } from "./publishers";
-import { topicEvidence } from "./topics";
+import { safeKeyword, topicEvidence } from "./topics";
+export { safeKeyword } from "./topics";
 import { archiveItems, archiveURL } from "./open-images";
 
 export const publicLookups = [
-  "News",
-  "Wikimedia Commons",
   "Medium",
+  "Wikimedia Commons",
+  "News",
   "Hacker News",
   "Art Institute of Chicago",
   "GitHub",
@@ -54,20 +55,6 @@ export function configuredLookups(): TopicProvider[] {
     }
   });
 }
-// Never turn handles, URLs, arbitrary query operators, IDs or long pasted text
-// into upstream searches. Only committed, opted-in choices qualify.
-export function safeKeyword(term: string) {
-  const s = term.normalize("NFKC").toLowerCase().trim().replace(/\s+/g, " ");
-  if (
-    !/^(?=.{2,48}$)\p{L}[\p{L}\p{M}\p{N}]*(?:[ -][\p{L}\p{M}\p{N}]+){0,4}$/u.test(
-      s,
-    ) ||
-    /\d{4}/.test(s)
-  )
-    return;
-  return s;
-}
-
 export class SourceBackoff extends Error {
   constructor(readonly until: Date) {
     super("Source requested a pause");
@@ -191,7 +178,13 @@ async function download(
     case "GitHub":
       return get(
         url("https://api.github.com/search/repositories", {
-          q: '"' + term + '" in:name,description stars:>=20 fork:false',
+          // The receipt accepts recent creations only. Updated legacy repos
+          // otherwise consume the entire page and get discarded locally.
+          q:
+            '"' +
+            term +
+            '" in:name,description stars:>=20 fork:false archived:false created:>=' +
+            new Date(Date.now() - 604800000).toISOString().slice(0, 10),
           sort: "updated",
           per_page: "20",
           ...page,
@@ -493,7 +486,7 @@ export function topicItems(
     if (envelope?.error) throw new SourceBackoff(new Date(now + 900000));
     rows.push(...archiveItems(source, envelope, now));
   } else if (source === "Medium" || source === "GitHub") {
-    rows.push(...candidates(source, body, now));
+    rows.push(...candidates(source, body, now, undefined, source === "Medium"));
   } else {
     const parsed = JSON.parse(body);
     const raw =

@@ -53,6 +53,24 @@ const save = (id: string, patch: object) =>
       search: { added: number; failed: string[] };
     };
   }>;
+test("topic RSS uses verified tags without ingesting article bodies or inventing matches", () => {
+  const body =
+    "<rss><channel>" +
+    medium(1, "Foundation tips").replace(
+      "</item>",
+      "<category><![CDATA[makeup]]></category><category>skin-care</category><category>makeup</category>" +
+        "<category>https://invalid.example</category><description>private contents</description></item>",
+    ) +
+    medium(2, "Other") +
+    "</channel></rss>";
+  const posts = topicItems("Medium", "makeup", body);
+  assert.equal(posts.length, 1);
+  assert.equal(posts[0].body, "#makeup #skin-care");
+  assert.equal(topicItems("Medium", "skin care", body).length, 1);
+  assert.equal(topicItems("Medium", "private", body).length, 0);
+  assert.equal(topicItems("Medium", "unrelated", body).length, 0);
+});
+
 test("strict topic identities and matching, no user URLs or query operators", () => {
   for (const term of [
     "https://example.com",
@@ -142,7 +160,12 @@ test(
               medium(8, "Cars"),
           );
         if (u.href === "https://medium.com/feed/tag/sarvam-ai")
-          return xml(medium(50, "Sarvam AI"));
+          return xml(
+            medium(50, "Sarvam AI").replace(
+              "</item>",
+              "<category>IndieGames</category></item>",
+            ),
+          );
         if (u.href === "https://medium.com/feed/tag/empty-lookup")
           return xml(medium(51, "Unrelated"));
         if (u.host === "hn.algolia.com")
@@ -369,6 +392,23 @@ test(
           assert.equal(calls.length, before);
           await quick(other, "sarvam ai");
           assert.equal((await check(other)).selection?.search?.added, 1);
+          assert.equal(calls.length, before + 1);
+          const found = (await service(guest, {
+            op: "indexSearch",
+            term: "indie games",
+          })) as { entries: import("../lib/discovery").Entry[] };
+          assert.ok(found.entries.some((e) => e.id === "Medium:000000000050"));
+          const { discover } = await import("../lib/discovery");
+          assert.equal(
+            discover([], found.entries, "indie games").Posts.length,
+            1,
+          );
+          assert.equal(
+            (await quick(guest, "indie games")).reader.items.filter((r) =>
+              r.post.title.includes("Sarvam AI"),
+            ).length,
+            1,
+          );
           assert.equal(calls.length, before + 1);
           const cached = await quick(member, "sarvam ai");
           assert.ok(

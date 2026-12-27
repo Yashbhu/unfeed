@@ -23,7 +23,7 @@ import {
 } from "../lib/onboarding";
 import { orbitTopics, recentExamples, starterTopics } from "../lib/tour";
 import { suggestions } from "../lib/suggestions";
-import { loadView, storeView } from "./memory";
+import { loadView, storeView, readLookup, stageLookup } from "./memory";
 import { Computer } from "./net-art";
 import {
   Brand,
@@ -70,6 +70,7 @@ export function Setup({ data, userKey, look, skip, generate }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const saved = useRef(false);
   const initial = useRef({ selected, platforms, muted });
+  const [review, reviewing] = useState(false);
   useEffect(() => {
     const draft = loadView(key, setupDraft);
     if (draft) {
@@ -79,6 +80,22 @@ export function Setup({ data, userKey, look, skip, generate }: Props) {
       mute(draft.muted);
       rotate(draft.offset);
       expand(draft.step === 1);
+    }
+    const request = data.handle && readLookup();
+    if (!data.handle) stageLookup();
+    if (request) {
+      stageLookup();
+      const existing = draft?.interests ?? data.prefs.interests;
+      const input = [draft?.extra, ...request].filter(Boolean).join(", ");
+      const next = setupValues(existing, input, "");
+      // Keep an over-limit draft editable. Never evict an existing topic.
+      if (next.topicIssue) type(input);
+      else {
+        select(next.interests);
+        type("");
+      }
+      expand(false);
+      reviewing(true);
     }
     mount(true);
   }, [key]);
@@ -202,7 +219,9 @@ export function Setup({ data, userKey, look, skip, generate }: Props) {
             ? "Choose where your posts come from."
             : data.prefs.paused
               ? "Personalization is paused. Your topics will apply when you resume."
-              : "Pick one or more topics. You can change them anytime."}
+              : review
+                ? "Review your topics and sources. Saving updates your Home feed."
+                : "Pick one or more topics. You can change them anytime."}
         </p>
         <fieldset disabled={busy}>
           <div hidden={show}>
@@ -358,7 +377,9 @@ export function Setup({ data, userKey, look, skip, generate }: Props) {
               ? canRequest && topicSearch && interests.length
                 ? "Finding posts…"
                 : "Opening…"
-              : "Show my feed"}
+              : review && canRequest && topicSearch && interests.length
+                ? "Save and find posts"
+                : "Show my feed"}
             <ArrowRight />
           </button>
           <button

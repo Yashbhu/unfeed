@@ -58,6 +58,7 @@ export function Landing({
   entries,
   samples,
   create,
+  findPosts,
   library,
   build,
   prefs,
@@ -78,6 +79,7 @@ export function Landing({
   entries: Entry[];
   samples: boolean;
   create: (text: string) => void;
+  findPosts?: (term: string) => void;
   library: () => void;
   build: (rule: Config) => void;
   prefs: Pref;
@@ -554,6 +556,8 @@ export function Landing({
         }
       />
       <FeedMap
+        signed={signed}
+        findPosts={findPosts}
         day={day}
         feeds={pool}
         entries={entries}

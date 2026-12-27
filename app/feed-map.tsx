@@ -1,3 +1,4 @@
+import { safeKeyword } from "../lib/topics";
 import { useIndex } from "./use-index";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -28,7 +29,11 @@ export function FeedMap({
   entries: recent,
   samples,
   create,
+  signed,
+  findPosts,
 }: {
+  signed?: boolean;
+  findPosts?: (term: string) => void;
   day?: number;
   feeds: Algo[];
   entries: Entry[];
@@ -70,6 +75,8 @@ export function FeedMap({
       ? directory[active].find((g) => g.id === group)
       : undefined;
   const term = query.trim();
+  const lookup =
+    !pending && term.length <= 50 && safeKeyword(term) && findPosts;
   const total = available.reduce((n, key) => n + directory[key].length, 0);
   const count =
     selection?.posts.length ??
@@ -198,7 +205,6 @@ export function FeedMap({
           onSubmit={(e) => {
             e.preventDefault();
             if (!count && choices.length) change(choices[0]);
-            else if (term && !count && !pending) create(term);
             else if (
               !selection &&
               active === "All" &&
@@ -270,6 +276,14 @@ export function FeedMap({
       {samples && <p>Sample library. No verified posts yet.</p>}
       {term && (
         <div className="topicAction">
+          {lookup && directory.Posts.length < 8 && (
+            <button onClick={() => lookup(term)}>
+              {signed
+                ? "Find posts from sources"
+                : "Sign in to find more posts"}
+              <ArrowRight />
+            </button>
+          )}
           <button onClick={() => create(term)}>
             <Plus />
             Make a feed about “{term}”
@@ -285,9 +299,15 @@ export function FeedMap({
       <div aria-live="polite" className="indexLive">
         {count} results
       </div>
-      {!count ? (
+      {!count && pending ? null : !count ? (
         <div className="noMatch">
-          <h3>{term ? "No matches here" : "Nothing here yet"}</h3>
+          <h3>
+            {term
+              ? status
+                ? "No recent matches"
+                : "No matches here"
+              : "Nothing here yet"}
+          </h3>
           {choices.length ? (
             <button onClick={() => change(choices[0])}>
               See {directory[choices[0]].length} {choices[0].toLowerCase()}{" "}
@@ -296,7 +316,11 @@ export function FeedMap({
           ) : !term ? (
             <button onClick={() => create("")}>Make a feed</button>
           ) : (
-            <p>Try different words or make a feed for future matches.</p>
+            <p>
+              {lookup
+                ? "Review your topics to check connected sources."
+                : "Try different words or make a feed for future matches."}
+            </p>
           )}
         </div>
       ) : (

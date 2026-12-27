@@ -56,6 +56,24 @@ export function storeView(key: string, value: unknown) {
   } catch {}
 }
 
+// Only an explicit "find more" action crosses sign-in. Never put terms in
+// a URL, analytics, or an API request before the reader reviews the draft.
+const lookup = z.object({
+  topics: z.array(z.string().min(1).max(50)).min(1).max(8),
+  expires: z.number(),
+});
+export function stageLookup(topics?: string[]) {
+  storeView(
+    "lookup",
+    topics ? { topics, expires: Date.now() + 10 * 60_000 } : undefined,
+  );
+}
+export function readLookup() {
+  const next = loadView("lookup", lookup);
+  if (next && next.expires > Date.now()) return next.topics;
+  if (next) stageLookup();
+}
+
 const positions = z
   .object({
     offsets: z.record(z.string(), z.number().nonnegative()),

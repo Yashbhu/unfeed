@@ -853,6 +853,20 @@
 .front .directoryActions a {
   margin-left: auto;
 }
+.front .topicAction {
+  display: flex;
+  gap: 0 12px;
+  flex-wrap: wrap;
+}
+.front .topicAction button {
+  min-width: 0;
+  max-width: 100%;
+}
+.front .topicAction button:first-child:not(:only-child) {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
 .front .noMatch {
   margin-block: 2em;
 }

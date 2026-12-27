@@ -61,7 +61,10 @@ import {
   draftKey,
   loadView,
   storeView,
+  readLookup,
+  stageLookup,
 } from "./memory";
+import { safeKeyword } from "../lib/topics";
 import {
   Borders,
   Handles,
@@ -648,6 +651,8 @@ export default function Home({
       window.scrollTo({ top: 0, behavior });
       return;
     }
+    if ((page === "Login" || page === "Join") && p !== "Login" && p !== "Join")
+      stageLookup();
     // Keep the originating tab through nested feeds, editor saves and reloads.
     const entry = {
       unfeedFrom: page,
@@ -728,6 +733,16 @@ export default function Home({
     }
     read(p, i, null, order, false, false, !firstFeed, firstFeed);
   }
+  function reviewTopics(topics: string[]) {
+    stageLookup(topics);
+    navigate(data?.handle ? "Setup" : "Login");
+  }
+  // Returning accounts land on Home. New accounts already land in Setup.
+  // Neither path opts anyone in or sends the guest query automatically.
+  useEffect(() => {
+    if (page === "Home" && data?.handle && !editor && readLookup())
+      navigate("Setup");
+  }, [page, data?.handle, !!editor]);
   // The landing page and account setup both submit one explicit choice.
   // Reuse the server's ranked response so we don't need a second round trip.
   async function firstRead(
@@ -1800,6 +1815,24 @@ export default function Home({
     !data?.hasMore &&
     limit >= shownItems.length &&
     (pageError || exhausted !== resumeKey);
+  const matchesInView =
+    page === "Home" ? shownItems.filter((item) => !item.discovery).length : 0;
+  const thinHome =
+    page === "Home" &&
+    !editor &&
+    !!data &&
+    !data.samples &&
+    !data.prefs.paused &&
+    !data.languageMiss &&
+    !loading &&
+    !waiting &&
+    !pendingSelection?.checking &&
+    !error &&
+    matchesInView < 8 &&
+    !!data.prefs.interests.length;
+  const canLookUp =
+    !!data?.prefs.interests.some((t) => safeKeyword(t)) &&
+    !!data?.topicProviders?.length;
   const onboarding = ["Setup", "Login", "Join"].includes(page) && !editor;
   const personalGraph =
     !!data &&
@@ -1880,6 +1913,10 @@ export default function Home({
       }}
     />
   );
+  const findPosts =
+    !data?.samples && !data?.prefs.paused && data?.topicProviders?.length
+      ? (term: string) => reviewTopics([term])
+      : undefined;
   const landing = discover && !editor && !!data && !error;
   // Preview is scoped to Studio. Only applied settings reach public pages.
   const appliedPalette = data ? appearance(data.prefs.theme) : undefined;
@@ -1895,6 +1932,7 @@ export default function Home({
       <>
         <Layer items={theme.decals} />
         <Landing
+          findPosts={findPosts}
           navigate={navigate}
           localLink={localLink}
           userKey={userKey}
@@ -2742,6 +2780,8 @@ export default function Home({
           ))}
         {data && explore && !editor && (
           <Market
+            findPosts={findPosts}
+            signed={!!data.handle}
             seed={data === initialData ? initialPreview : undefined}
             entries={data.entries ?? []}
             day={data.day}
@@ -2770,9 +2810,18 @@ export default function Home({
                     topics: [term],
                     sources: s
                       ? [s]
-                      : imported.length
-                        ? imported
-                        : base.sources,
+                      : (data.prefs.platforms ??
+                        (imported.length
+                          ? [
+                              ...new Set([
+                                ...imported,
+                                ...(canRequest
+                                  ? (data.topicProviders ?? [])
+                                  : []),
+                              ]),
+                            ]
+                          : base.sources)),
+                    topicSearch: canRequest && (data.prefs.topicSearch ?? true),
                   })
                 : start()
             }
@@ -3655,7 +3704,7 @@ export default function Home({
                           " added to the shared library."
                         : pendingSelection.search.checked.length
                           ? "Checked public sources. No new matches."
-                          : "Showing results from the shared library."}
+                          : "No fresh source check was available. Showing the shared library."}
                       {pendingSelection.search.failed.length > 0 &&
                         (pendingSelection.search.failed.some((s) =>
                           pendingSelection.search?.checked.includes(s),
@@ -3680,6 +3729,39 @@ export default function Home({
                     </>
                   )}
                 </aside>
+              )}
+              {thinHome && !!data.items.length && (
+                <div className="topicShortfall">
+                  <span>
+                    {matchesInView === 0
+                      ? "No topic matches"
+                      : matchesInView === 1
+                        ? "1 topic match"
+                        : matchesInView + " topic matches"}
+                    {!data.handle || !data.prefs.topicSearch
+                      ? " in the shared library"
+                      : " in this view"}
+                    .
+                  </span>
+                  {!data.handle && canLookUp && (
+                    <button onClick={() => reviewTopics(data.prefs.interests)}>
+                      Sign in to find more posts
+                    </button>
+                  )}
+                  {data.handle && !data.prefs.topicSearch && canLookUp && (
+                    <button onClick={() => preferences()}>
+                      Review source search
+                    </button>
+                  )}
+                  {age > 0 && (
+                    <button
+                      disabled={busy}
+                      onClick={() => settings({ homeHours: 0 })}
+                    >
+                      Include older posts
+                    </button>
+                  )}
+                </div>
               )}
               {!!incoming && (
                 <div className="updateSlot">
@@ -3783,17 +3865,13 @@ export default function Home({
                                 <strong>
                                   {pendingSelection?.checking
                                     ? "Other posts while we look"
-                                    : "No matches yet. Here’s what’s new."}
+                                    : thinHome
+                                      ? "Beyond your topics"
+                                      : "No matches yet. Here’s what’s new."}
                                 </strong>
-                                {!data.handle && !data.samples ? (
-                                  <button onClick={() => navigate("Login")}>
-                                    Sign in to find new posts
-                                  </button>
-                                ) : (
-                                  <button onClick={() => preferences()}>
-                                    Edit topics
-                                  </button>
-                                )}
+                                <button onClick={() => preferences()}>
+                                  Edit topics
+                                </button>
                               </>
                             ) : (
                               <>
@@ -4357,15 +4435,46 @@ export default function Home({
                                     ? "Bookmark a post to read it here."
                                     : "No matching posts in the library. Try broader topics or more sources."}
                     </p>
-                    {!editor &&
-                    page === "Home" &&
-                    !data.handle &&
-                    !data.samples &&
-                    !!data.prefs.interests.length ? (
-                      <button onClick={() => navigate("Login")}>
-                        Sign in to find new posts <ArrowRight />
+                    {thinHome && canLookUp && !data.handle && (
+                      <button
+                        onClick={() => reviewTopics(data.prefs.interests)}
+                      >
+                        Sign in to find more posts <ArrowRight />
                       </button>
-                    ) : !editor && page === "Home" && age ? (
+                    )}
+                    {thinHome &&
+                      canLookUp &&
+                      data.handle &&
+                      !data.prefs.topicSearch && (
+                        <button onClick={() => preferences()}>
+                          Review source search
+                        </button>
+                      )}
+                    {remote && pendingSelection?.search?.continuing?.length ? (
+                      <button
+                        disabled={busy || extending}
+                        onClick={() =>
+                          read(
+                            page,
+                            id,
+                            null,
+                            sort,
+                            false,
+                            true,
+                            false,
+                            undefined,
+                            "scroll",
+                          )
+                        }
+                      >
+                        {extending
+                          ? "Checking…"
+                          : pageError
+                            ? "Retry source check"
+                            : "Check next page"}
+                      </button>
+                    ) : null}
+                    {!editor && page === "Home" && age ? (
                       <button
                         disabled={busy || loading}
                         onClick={() => settings({ homeHours: 0 })}

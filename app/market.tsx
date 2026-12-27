@@ -1,3 +1,4 @@
+import { safeKeyword } from "../lib/topics";
 import { useIndex } from "./use-index";
 import {
   Suspense,
@@ -57,6 +58,8 @@ export type PreviewSeed = {
   result: Promise<Sample | null>;
 };
 type Props = {
+  signed?: boolean;
+  findPosts?: (term: string) => void;
   seed?: PreviewSeed;
   interests?: string[];
   day?: number;
@@ -262,6 +265,7 @@ export function Market(props: Props) {
     memoryKey,
   } = props;
   const [tab, switchTo] = useState<Section>("Feeds");
+  const [stayOnFeeds, keepFeeds] = useState(false);
   const [limit, expand] = useState(24);
   const [order, orderBy] = useState<MarketOrder>("Suggested");
   const [rules, show] = useState(false);
@@ -305,9 +309,7 @@ export function Market(props: Props) {
   useEffect(() => {
     if (ready) storeView(memoryKey, { order, selection, tab });
   }, [ready, memoryKey, order, selection, tab]);
-  const platforms = imported.filter((s) =>
-    algos.some((a) => a.public && a.config.sources.includes(s)),
-  );
+  const platforms = imported;
   const source = platforms.find((s) => s === filter);
   const list = marketFeeds(algos, search, source ?? "All", order);
   const matches =
@@ -323,7 +325,7 @@ export function Market(props: Props) {
             ),
           ]
         : list;
-  const { entries, status } = useIndex(
+  const { entries, status, pending } = useIndex(
     props.entries,
     search,
     !!props.samples,
@@ -340,8 +342,22 @@ export function Market(props: Props) {
     Communities: directory.Communities.length,
     Posts: directory.Posts.length,
   };
-  const hasIndex = !props.samples && (!!entries.length || props.loading);
-  const section = hasIndex ? tab : "Feeds";
+  const term = search.trim();
+  const lookup =
+    !pending &&
+    !source &&
+    term.length <= 50 &&
+    safeKeyword(term) &&
+    props.findPosts;
+  const hasIndex =
+    !props.samples && (!!entries.length || props.loading || !!term);
+  // Don't strand a search on an empty Feeds tab when the posts exist.
+  // A deliberate tab choice still wins, and clearing restores the saved tab.
+  const section = !hasIndex
+    ? "Feeds"
+    : tab === "Feeds" && !stayOnFeeds && term && !matches.length && counts.Posts
+      ? "Posts"
+      : tab;
   const filtered = section !== "Feeds";
   const other =
     section !== "Posts" && counts.Posts
@@ -413,7 +429,7 @@ export function Market(props: Props) {
         <div className="marketTitle" ref={title}>
           <Mascot look={props.character} mini />
           <h1>
-            Discover<span> feeds</span>
+            Discover<span> {section.toLowerCase()}</span>
           </h1>
           {section === "Feeds" && matches.length > 1 && (
             <button
@@ -442,7 +458,11 @@ export function Market(props: Props) {
             autoComplete="off"
             placeholder="Search Discover"
             value={search}
-            onChange={(e) => searchFor(e.target.value)}
+            onChange={(e) => {
+              keepFeeds(false);
+              expand(24);
+              searchFor(e.target.value);
+            }}
           />
         </label>
         {status && <small role="status">{status}</small>}
@@ -453,6 +473,7 @@ export function Market(props: Props) {
                 key={key}
                 aria-pressed={section === key}
                 onClick={() => {
+                  keepFeeds(key === "Feeds");
                   switchTo(key);
                   expand(24);
                   openSheet(false);
@@ -469,7 +490,11 @@ export function Market(props: Props) {
               <button
                 key={s}
                 aria-pressed={(source ?? "All") === s}
-                onClick={() => filterBy(s)}
+                onClick={() => {
+                  keepFeeds(false);
+                  expand(24);
+                  filterBy(s);
+                }}
               >
                 {s}
               </button>
@@ -487,6 +512,40 @@ export function Market(props: Props) {
             </select>
           )}
         </div>
+        {!!term && !props.samples && !pending && (
+          <div className="topicShortfall">
+            {section !== "Posts" && counts.Posts > 0 ? (
+              <button
+                onClick={() => {
+                  switchTo("Posts");
+                  expand(24);
+                  openSheet(false);
+                }}
+              >
+                See {counts.Posts} matching{" "}
+                {counts.Posts === 1 ? "post" : "posts"}
+              </button>
+            ) : (
+              <span>
+                {counts.Posts} {counts.Posts === 1 ? "post" : "posts"} in the
+                shared library
+              </span>
+            )}
+            {lookup && counts.Posts < 8 && (
+              <button onClick={() => lookup(term)}>
+                {props.signed
+                  ? "Find posts from sources"
+                  : "Sign in to find more posts"}
+                <ArrowRight />
+              </button>
+            )}
+            {section === "Posts" && source && !counts.Posts && (
+              <button onClick={() => create(term.slice(0, 50), source)}>
+                Make a {source} feed
+              </button>
+            )}
+          </div>
+        )}
         {filtered ? (
           <div className="matchedPosts" key={section + source + search}>
             {section === "Creators" && (
@@ -519,7 +578,7 @@ export function Market(props: Props) {
                 Show more
               </button>
             )}
-            {!counts[section] && (
+            {!pending && !counts[section] && (
               <div className="marketNone">
                 <h2>
                   {props.loading
@@ -536,7 +595,7 @@ export function Market(props: Props) {
                     Clear filters
                   </button>
                 )}
-                {other && (
+                {other && other !== "Posts" && (
                   <button onClick={() => switchTo(other)}>
                     See {counts[other]} {other.toLowerCase()}
                   </button>
@@ -568,9 +627,9 @@ export function Market(props: Props) {
                 Create a feed for “{search.trim().slice(0, 50)}”
               </button>
             )}
-            {!matches.length && (
+            {!pending && !matches.length && (
               <div className="marketNone">
-                {other && (
+                {other && other !== "Posts" && (
                   <button onClick={() => switchTo(other)}>
                     See {counts[other]} {other.toLowerCase()} instead{" "}
                     <ArrowRight />
@@ -580,7 +639,9 @@ export function Market(props: Props) {
                   {props.loading
                     ? "Loading feeds…"
                     : search || source
-                      ? "No feeds match these filters"
+                      ? term && !counts.Posts
+                        ? "No matching posts or feeds"
+                        : "No feeds match these filters"
                       : "No public feeds here yet"}
                 </h2>
                 {!props.loading &&

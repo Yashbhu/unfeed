@@ -1,6 +1,20 @@
 import type { Post } from "./content";
 import { features } from "./vectors";
 
+// Never turn handles, URLs, arbitrary query operators, IDs or long pasted text
+// into upstream searches. Only committed, opted-in choices qualify.
+export function safeKeyword(term: string) {
+  const s = term.normalize("NFKC").toLowerCase().trim().replace(/\s+/g, " ");
+  if (
+    !/^(?=.{2,48}$)\p{L}[\p{L}\p{M}\p{N}]*(?:[ -][\p{L}\p{M}\p{N}]+){0,4}$/u.test(
+      s,
+    ) ||
+    /\d{4}/.test(s)
+  )
+    return;
+  return s;
+}
+
 type Example = Pick<
   Post,
   "id" | "title" | "body" | "community" | "source" | "creator"
@@ -79,13 +93,15 @@ export function topicEvidence(
   });
 }
 export function wordQuery(query: string) {
-  const wanted = tokens(query).map((q) => [q, ...expand([q])]);
+  const parts = tokens(query);
+  const wanted = parts.map((q) => [q, ...expand([q])]);
   return (text: string) => {
     if (!query.trim()) return true;
     const words = new Set(tokens(text));
     return (
       wanted.length > 0 &&
-      wanted.every((group) => group.some((w) => words.has(w)))
+      (wanted.every((group) => group.some((w) => words.has(w))) ||
+        (parts.length > 1 && words.has(parts.join(""))))
     );
   };
 }
