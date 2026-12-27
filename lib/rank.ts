@@ -8,7 +8,7 @@ import type { Features } from "./retrieve";
 import type { Affinities } from "./graph";
 import type { Post } from "./content";
 import type { Config, Pref } from "./model";
-import { tokens, expand, subject, nearbyTopic } from "./topics";
+import { tokens, expand, subject, nearbyTopic, withoutTags } from "./topics";
 export { expand, likedTopics, topicKeys } from "./topics";
 const compact = (t: string) => " " + tokens(t).join(" ") + " ";
 export type History = {
@@ -164,7 +164,19 @@ export function rank(
     // Offer only languages with eligible posts. Apply the choice before
     // engagement normalization, deduplication, diversity, and the top-60 cap.
     if (matchesLanguage && !matchesLanguage(post)) return [];
+    // A publisher category alone is weaker evidence than the same phrase
+    // in a headline or caption. Keep it eligible for sparse searches.
+    const tagOnly =
+      hits.length > 0 &&
+      (post.title.includes("#") || post.body.includes("#")) &&
+      !matches(
+        subject(
+          withoutTags(post.title + " " + post.body) + " " + post.community,
+        ),
+        hits,
+      ).length;
     const prominent =
+      !tagOnly &&
       hits.length > 0 &&
       matches(
         compact(
@@ -223,18 +235,20 @@ export function rank(
       ? reply
         ? 0.2
         : 0.5
-      : hits.length
-        ? Math.max(
-            0.4,
-            Math.min(1, 0.8 + 0.1 * hits.length) -
-              (prominent ? 0 : 0.28) -
-              (reply ? 0.18 : 0),
-          )
-        : proximity.length
-          ? 0.68
-          : neighbors.length || channelTopic
-            ? 0.42
-            : 0;
+      : tagOnly
+        ? 0.36
+        : hits.length
+          ? Math.max(
+              0.4,
+              Math.min(1, 0.8 + 0.1 * hits.length) -
+                (prominent ? 0 : 0.28) -
+                (reply ? 0.18 : 0),
+            )
+          : proximity.length
+            ? 0.68
+            : neighbors.length || channelTopic
+              ? 0.42
+              : 0;
     const meaning = semantic
       ? Math.min(1, Math.max(0, (semantic.cosine - 0.25) / 0.5))
       : 0;
@@ -301,6 +315,7 @@ export function rank(
         author,
         down,
         prominent,
+        ...(tagOnly ? { tagOnly: true } : {}),
         reply,
         linked,
         spam,

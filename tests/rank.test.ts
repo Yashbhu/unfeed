@@ -160,3 +160,35 @@ test("a duplicate stays excluded after its original leaves the diversity window"
     corpus.map((x) => x.id),
   );
 });
+
+test("a category alone ranks below a clear topic in the headline or body", () => {
+  const make = (id: string, title: string, body: string) => ({
+    ...posts[0],
+    id,
+    title,
+    body,
+    community: "",
+  });
+  const rows = rank(
+    [
+      make(
+        "category",
+        "What happens to vitamin C when cooking?",
+        "#nutrition #skincare",
+      ),
+      make("direct", "Skincare routines in winter", "Gentle moisturizers"),
+      make("caption", "Travel tips", "Skincare while travelling #holidays"),
+    ],
+    { ...base, topics: ["skincare"], diversity: 0, weights: [100, 0, 0, 0, 0] },
+    p,
+    h,
+    0,
+  );
+  assert.equal(rows.length, 3);
+  assert.equal(rows[2].post.id, "category");
+  assert.equal(rows[2].tagOnly, true);
+  assert.equal(rows[2].prominent, false);
+  assert.ok(
+    rows.slice(0, 2).every((r) => !r.tagOnly && r.parts[0] > rows[2].parts[0]),
+  );
+});

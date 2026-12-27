@@ -48,6 +48,8 @@ export function expand(terms: string[]) {
   return [...keys].filter((k) => !terms.some((t) => k === t.toLowerCase()));
 }
 // Topic evidence comes from the content, not URL slugs or account bios.
+export const withoutTags = (text: string) =>
+  text.replace(/(^|[^\p{L}\p{M}\p{N}_])#[\p{L}\p{M}\p{N}_-]+/gu, "$1 ");
 export function subject(text: string) {
   return (
     " " +

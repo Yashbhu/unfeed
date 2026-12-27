@@ -4147,9 +4147,11 @@ export default function Home({
                                 (!r.neighbors.length && !r.semantic))
                                 ? " · Reply downweighted"
                                 : ""}
-                              {r.hits.length && !r.prominent
-                                ? " · Topic appears later"
-                                : ""}
+                              {r.tagOnly
+                                ? " · Topic matched only in tags"
+                                : r.hits.length && !r.prominent
+                                  ? " · Topic appears later"
+                                  : ""}
                               {r.down &&
                               !r.evidence?.length &&
                               (editor || sort === "personal")

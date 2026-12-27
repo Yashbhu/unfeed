@@ -1,5 +1,5 @@
 import { postQuality, lowSignal } from "./post-quality";
-import { wordQuery, subject, tokens } from "./topics";
+import { wordQuery, subject, tokens, withoutTags } from "./topics";
 import type { Post } from "./content";
 import type { Algo } from "./model";
 import { marketFeeds } from "./market";
@@ -57,9 +57,11 @@ export function discover(feeds: Algo[], entries: Entry[], search: string) {
     const phrase = " " + tokens(search).join(" ") + " ";
     const score = new Map(
       posts.map((p) => {
-        const exact = subject(p.excerpt).includes(phrase);
+        const prose = subject(withoutTags(p.excerpt));
+        const exact = prose.includes(phrase);
+        const tagOnly = !matches(prose) && matches(subject(p.excerpt));
         const q = postQuality("", p.excerpt);
-        return [p, (exact ? 0.25 : 0) + q.quality] as const;
+        return [p, (exact ? 0.25 : tagOnly ? -0.35 : 0) + q.quality] as const;
       }),
     );
     posts.sort(
