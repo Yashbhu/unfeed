@@ -48,10 +48,9 @@
 }
 .fbTop .fbBrand {
   font:
-    39px/1 Lilita,
+    850 var(--wordmark-size)/1 Geist,
     sans-serif;
-  letter-spacing: -1.9px;
-  transform: rotate(-3deg);
+  letter-spacing: -0.038em;
 }
 .fbBody {
   margin: auto;

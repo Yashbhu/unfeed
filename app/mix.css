@@ -61,8 +61,8 @@
   clip-path: none;
 }
 .shell .libraryRail .feedGroup button svg {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   flex: none;
 }
 .shell[data-skin="Butter"] .libraryRail button[aria-pressed="true"] {

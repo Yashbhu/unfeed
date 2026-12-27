@@ -51,8 +51,8 @@ html[data-mode="pitch"] .modeTrack::before {
   margin-inline: -8px;
 }
 .front .frontNav button.modeIcon svg {
-  width: 21px;
-  height: 21px;
+  width: var(--nav-icon-size);
+  height: var(--nav-icon-size);
 }
 html[data-mode="pitch"] .front .modeIcon .lucide-moon,
 html:not([data-mode="pitch"]) .front .modeIcon .lucide-sun {

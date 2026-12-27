@@ -87,21 +87,19 @@ html .front.folio .coverTop {
   display: inline-flex;
   align-items: center;
   margin-right: auto;
-  letter-spacing: -0.036em;
-  font-weight: 860;
-  font-size: clamp(30px, 2.9vw, 46px);
-  transform: rotate(-3deg);
+  letter-spacing: -0.038em;
+  font-weight: 850;
+  font-size: var(--wordmark-size);
 }
 .folio .coverBar .coverLogo svg {
-  width: 0.72em;
-  height: 0.72em;
+  width: 0.6em;
+  height: 0.6em;
   overflow: visible;
   fill: #ffdf27;
   stroke: #0e0d11;
   stroke-linejoin: round;
   stroke-width: 2.75;
-  margin-left: 0.1em;
-  transform: rotate(9deg);
+  margin-left: 0.12em;
 }
 .folio .coverBar .myFeeds {
   display: inline-flex;
@@ -119,9 +117,6 @@ html .front.folio .coverTop {
 }
 .folio .coverBar button.modeIcon {
   margin-inline: -0.5em;
-}
-.folio .coverBar .coverLogo:hover {
-  transform: rotate(0);
 }
 .folio .coverBar > a:not(.myFeeds, .coverLogo):hover,
 .folio .coverFoot a:not(.endMark):hover,
@@ -189,9 +184,9 @@ html .front.folio .coverIntro h1 {
   scroll-margin-top: 24vh;
 }
 .folio .topicForm > svg {
-  width: 1.36em;
-  height: 1.36em;
-  stroke-width: 2.25;
+  width: clamp(22px, 1.15em, 30px);
+  height: auto;
+  stroke-width: 2;
   flex: none;
 }
 html .front.folio .coverTop .topicForm input {
@@ -1252,11 +1247,7 @@ html[data-site-skin="Carbon"] .front.folio > :not(.frontTop) {
     min-height: 36px;
   }
   .folio .coverBar button.modeIcon {
-    width: 33px;
     margin-inline: -0.55em;
-  }
-  .folio .coverBar button.modeIcon svg {
-    width: 19px;
   }
   .folio .coverIntro {
     width: 96%;
@@ -1282,9 +1273,6 @@ html[data-site-skin="Carbon"] .front.folio > :not(.frontTop) {
     gap: 0.5em;
     padding: 0.33em 0.38em 0.33em 0.78em;
     box-shadow: 0 3px 0 var(--print);
-  }
-  .folio .topicForm > svg {
-    width: 1.28em;
   }
   .folio .topicForm button {
     padding: 0.62em 0.86em;

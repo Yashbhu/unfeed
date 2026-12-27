@@ -139,17 +139,15 @@ body:has(.guideBook) {
   text-underline-offset: 0.15em;
 }
 .guideBook .bookMark {
-  font-size: clamp(32px, 3.45vw, 54px);
+  font-size: var(--wordmark-size);
   line-height: 1;
-  font-weight: 950;
-  letter-spacing: -0.073em;
-  transform: rotate(-3deg);
+  font-weight: 850;
+  letter-spacing: -0.038em;
   margin-right: auto;
 }
 .guideBook .bookMark span {
   font-size: 0.57em;
-  align-self: flex-start;
-  transform: rotate(11deg);
+  align-self: center;
 }
 .guideBook :is(nav, footer) svg,
 .guideBook .bookAction svg {

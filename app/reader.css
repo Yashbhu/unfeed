@@ -1514,9 +1514,8 @@ body:has(.post:hover) .sidepeek {
 .shell[data-skin="Mixtape"] .word:after {
   content: "✦";
   color: #ef52a2;
-  font-size: 28px;
+  font-size: 0.56em;
   display: inline-block;
-  transform: rotate(14deg);
 }
 .shell[data-skin="Mixtape"] :is(.libraryRail, .railPanel, .space, .stream) {
   background: color-mix(in srgb, var(--paper) 86%, white);
@@ -2277,9 +2276,9 @@ body:has(.post:hover) .sidepeek {
 }
 /* Screen-printed navigation and oversized display type. */
 .shell .bar .word {
-  font-size: clamp(30px, 3.1vw, 46px);
-  letter-spacing: -0.055em;
-  transform: rotate(-2deg);
+  font-size: var(--wordmark-size);
+  font-weight: 850;
+  letter-spacing: -0.038em;
 }
 .shell .bar nav button,
 .shell .bar button.make,
@@ -2488,11 +2487,10 @@ body:has(.post:hover) .sidepeek {
   content: "✦";
   color: #ff508c;
   display: inline-block;
-  font: 900 0.64em/1 sans-serif;
-  vertical-align: top;
-  transform: rotate(15deg);
-  margin-left: 3px;
-  -webkit-text-stroke: 1.4px #141414;
+  font: 800 0.56em/1 sans-serif;
+  vertical-align: 0.32em;
+  margin-left: 0.16em;
+  -webkit-text-stroke: 1px #141414;
 }
 .shell[data-skin="Paper"] .bar .word:after,
 .shell[data-skin="Carbon"] .bar .word:after {

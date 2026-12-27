@@ -19,10 +19,9 @@
   background: var(--mist);
 }
 .shell[data-skin] > header .bar .navGraph svg.peekingPlanet {
-  width: 24px;
-  height: 24px;
+  width: var(--nav-icon-size);
+  height: var(--nav-icon-size);
   overflow: visible;
-  transform: rotate(-5deg);
 }
 @media (max-width: 1110px) {
   .shell[data-skin] > header .bar > button.navGraph {

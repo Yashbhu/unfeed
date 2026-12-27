@@ -298,8 +298,8 @@ body:has(dialog:is(.issue, .atlas)[open]) {
   background: var(--mist);
 }
 .shell .stream .post .by .sourceDoor svg {
-  width: 17px;
-  height: 17px;
+  width: 19px;
+  height: 19px;
 }
 .shell .stream .entries .post .postActions {
   display: flex;
@@ -340,9 +340,9 @@ body:has(dialog:is(.issue, .atlas)[open]) {
   background: var(--mist);
 }
 .shell .stream .entries .post .postActions svg {
-  width: 19px;
-  height: 19px;
-  stroke-width: 1.8;
+  width: 21px;
+  height: 21px;
+  stroke-width: 2;
 }
 .shell .stream .entries .post .postActions [aria-pressed="true"] {
   color: var(--ink);

@@ -2,6 +2,8 @@
   box-sizing: border-box;
 }
 :root {
+  --wordmark-size: clamp(30px, 2.6vw, 40px);
+  --nav-icon-size: 22px;
   --line: #e6e7eb;
   --muted: #656870;
   --blue: #2854ef;

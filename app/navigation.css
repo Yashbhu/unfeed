@@ -36,14 +36,14 @@
   .bar
   > :is(button.navStudio, button.friendButton)
   svg {
-  height: 21px;
-  width: 21px;
-  stroke-width: 1.95;
+  height: var(--nav-icon-size);
+  width: var(--nav-icon-size);
+  stroke-width: 2;
 }
 .shell .bar :is(.navStudio, .readerBack, .openMenu, .appMenu) svg {
-  width: 21px;
-  height: 21px;
-  stroke-width: 1.85;
+  width: var(--nav-icon-size);
+  height: var(--nav-icon-size);
+  stroke-width: 2;
 }
 .shell .bar .openMenu span {
   display: grid;
@@ -334,8 +334,8 @@
     transform: none;
   }
   .shell[data-skin] .bar nav button.tabItem svg {
-    width: 21px;
-    height: 21px;
+    width: var(--nav-icon-size);
+    height: var(--nav-icon-size);
     display: block;
   }
   .shell[data-skin] .bar nav button.tabItem:not(.current) {

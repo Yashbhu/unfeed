@@ -11,11 +11,10 @@
 }
 .shell.entryFlow .entryNav .word {
   font:
-    950 clamp(32px, 3.4vw, 51px)/1 Geist,
+    850 var(--wordmark-size)/1 Geist,
     Arial,
     sans-serif;
-  letter-spacing: -0.068em;
-  transform: rotate(-2deg);
+  letter-spacing: -0.038em;
   margin: 0;
   color: inherit;
 }
