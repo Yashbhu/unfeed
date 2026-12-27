@@ -15,16 +15,18 @@ export default function Privacy() {
         <h1>Privacy</h1>
         <h2>Break the Feed</h2>
         <p>
-          Unfeed loads the Built with Mindcase badge on every page, including
-          this one. Mindcase runs a quick bot check and stores a scrambled
-          version of your IP address. The badge saves a browser identifier and
-          activity state in local storage to recognize repeat visits.
+          Unfeed loads the Built with Mindcase badge across the app, including
+          this page and the feedback form. The private feedback inbox blocks it.
+          Mindcase runs a quick bot check and stores a scrambled version of your
+          IP address. The badge saves a browser identifier and activity state in
+          local storage to recognize repeat visits.
         </p>
         <p>
-          When you build or remix a feed, we signal the start to Mindcase. We
-          signal completion when your ranked posts appear. These signals help
-          Mindcase count people and runs, including guests. We send no topics,
-          account details or post text in those signals.
+          When you build, remix or apply new topics or sources to your home
+          feed, we signal the start to Mindcase. We signal completion when your
+          ranked posts appear. These signals help Mindcase count people and
+          runs, including guests. We send no topics, account details or post
+          text in those signals.
         </p>
         <h2>Traffic and speed</h2>
         <p>

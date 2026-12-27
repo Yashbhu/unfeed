@@ -15,7 +15,7 @@ import {
 import type { Card, MyCard } from "../lib/profile";
 import { useViewerGuard } from "./session";
 import { graphTrigger, ReaderNav } from "./reader-nav";
-import { FeedRun } from "../lib/feed-run";
+import { FeedRun, differentSelection } from "../lib/feed-run";
 import { PostMedia } from "./post-media";
 import { mediaAction } from "../lib/media";
 import { postImage } from "../lib/platforms";
@@ -385,14 +385,14 @@ export default function Home({
       metric("read");
   }, [page, id, editor, data?.items.length]);
 
-  // Only an explicit "Show my feed" submission can arm this home read.
-  const onboardingRead = useRef<{
+  // Only an explicit build can arm a matching, committed Home read.
+  const submittedHomeRead = useRef<{
     id: number;
     run: FeedRun;
     expires: number;
   } | null>(null);
   useEffect(() => {
-    const pending = onboardingRead.current;
+    const pending = submittedHomeRead.current;
     if (!pending || loading) return;
     if (
       pending.id === seq.current &&
@@ -407,7 +407,7 @@ export default function Home({
       if (!matches && pendingSelection) return;
       pending.run.result(data.samples, matches);
     }
-    onboardingRead.current = null;
+    submittedHomeRead.current = null;
   }, [
     loading,
     data,
@@ -737,7 +737,7 @@ export default function Home({
       if (currentRoute.current !== route) return;
       watchSelection(selection);
       navigate("Home", "", true, reader);
-      onboardingRead.current = {
+      submittedHomeRead.current = {
         id: seq.current,
         run,
         expires: Date.now() + 180000,
@@ -1037,6 +1037,22 @@ export default function Home({
             order: sort,
           }
         : undefined;
+    const build =
+      page === "Home" &&
+      !id &&
+      !editor &&
+      data?.samples === false &&
+      patch.interests &&
+      patch.interests.length > 0 &&
+      !data.prefs.paused &&
+      (differentSelection(patch.interests, data.prefs.interests) ||
+        differentSelection(
+          patch.platforms ?? sources,
+          data.prefs.platforms ?? sources,
+        ))
+        ? new FeedRun()
+        : undefined;
+    build?.begin(window.mindcase);
     setPendingLanguage(patch.language);
     const save = api({
       op: "settings",
@@ -1076,6 +1092,12 @@ export default function Home({
           document.querySelector(".stream")?.scrollTo(0, 0);
           window.scrollTo(0, 0);
         }
+        if (build)
+          submittedHomeRead.current = {
+            run: build,
+            id: before,
+            expires: Date.now() + 180000,
+          };
         set(filtered);
         return;
       }
@@ -1218,8 +1240,8 @@ export default function Home({
           : editor.fork
             ? "Remix feed"
             : "Make a feed") + " · Unfeed"
-      : pageTitle(page, active?.public ? active : undefined);
-  }, [page, id, editor, active?.public, active?.config.name]);
+      : pageTitle(page, active?.public ? active : undefined, data?.algos);
+  }, [page, id, editor, active?.public, active?.config.name, data?.algos]);
   const discover = page === "Discover";
   const special = [
     "Login",

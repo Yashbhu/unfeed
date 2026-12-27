@@ -4,7 +4,7 @@ import { requestSources } from "./source-selection";
 import { isAccountViewer } from "./person";
 import { refreshLibrary } from "./refresh-library";
 import { verifiedReceipt } from "./provenance";
-import { availability } from "./availability";
+import { markAvailable, recentEntries } from "./directory-evidence";
 import { computeRanking, defaultHome, emptyHistory } from "./feed-ranking";
 import { neutralReader, publicRanks, rankingWindow } from "./public-ranks";
 import { lowSignal } from "./post-quality";
@@ -567,16 +567,7 @@ async function readFeed(
        ) end as week_edge,
        case when $5::boolean and not samples and corpus.coverage::jsonb::text is distinct from $7 then (
          select json_agg(to_jsonb(d)-'published' order by d.published desc,d.id)
-         from (select recent.* from unnest($6::text[]) as sources(platform)
-        cross join lateral (
-          select p.id,p.source,p.data->>'author' author,p.data->>'creator' creator,
-            p.data->>'community' community,p.data->>'url' url,p.data->>'date' date,p.data->'media'->>'kind' kind,
-            left(coalesce(nullif(p.data->>'title',''),p.data->>'body',''),320) excerpt,
-            p.published
-          from posts p join runs r on r.id=p.run and r.source=p.source
-          where p.source=platform and ${verifiedReceipt} and not exists(select from removed where target=p.id)
-          order by p.published desc,p.id limit 160
-        ) recent order by recent.published desc,recent.id) d
+         from (${recentEntries("$6")}) d
        ) end as entries,
        case when not $3 then (select row_to_json(a) from (${accountSummary}) a) end as viewer,
        case when not $3 then (select preferences from profiles where person=$1) end as prefs,
@@ -765,9 +756,12 @@ async function readFeed(
       }
     }
     if (!samples) {
-      const evidence = availability(entries, prefs, now);
-      for (const a of algos)
-        if (a.public) a.matchingSources = evidence(a.config);
+      // A timeout checking older posts must not take down the landing page.
+      try {
+        await markAvailable(algos, entries, prefs, now, version);
+      } catch (error) {
+        if ((error as { code?: string }).code !== "57014") throw error;
+      }
     }
     return { ...empty, entries, asOf: now };
   }

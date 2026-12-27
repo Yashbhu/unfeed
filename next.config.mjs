@@ -2,6 +2,13 @@ import previewHosts from "./lib/preview-hosts.json" with { type: "json" };
 const images = [...new Set(Object.values(previewHosts).flat())]
   .map((h) => "https://" + h)
   .join(" ");
+const scripts =
+  "default-src 'self'; script-src 'self' 'unsafe-inline'" +
+  (process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : "");
+const badge =
+  " https://api.mindcase.co/badge.js; frame-src https://api.mindcase.co/badge/frame";
+const feedbackPolicy =
+  "; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'";
 export default {
   poweredByHeader: false,
   // Public pages already await the same cached data. Keep tags in <head>
@@ -57,9 +64,9 @@ export default {
           {
             key: "Content-Security-Policy",
             value:
-              "default-src 'self'; script-src 'self' 'unsafe-inline' https://api.mindcase.co/badge.js" +
-              (process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : "") +
-              "; frame-src https://api.mindcase.co/badge/frame; style-src 'self' 'unsafe-inline'; img-src 'self' data: " +
+              scripts +
+              badge +
+              "; style-src 'self' 'unsafe-inline'; img-src 'self' data: " +
               images +
               "; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'",
           },
@@ -72,10 +79,18 @@ export default {
           { key: "Referrer-Policy", value: "no-referrer" },
           {
             key: "Content-Security-Policy",
-            value:
-              "default-src 'self'; script-src 'self' 'unsafe-inline'" +
-              (process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : "") +
-              "; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'",
+            value: scripts + feedbackPolicy,
+          },
+        ],
+      },
+      // The public form is part of Unfeed. Keep the private owner inbox
+      // isolated from third-party scripts and frames.
+      {
+        source: "/feedback",
+        headers: [
+          {
+            key: "Content-Security-Policy",
+            value: scripts + badge + feedbackPolicy,
           },
         ],
       },

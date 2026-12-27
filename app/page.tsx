@@ -96,10 +96,11 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   if (!data || data.samples || (!id && q.view !== undefined && q.view !== view))
     return hidden("Unfeed");
   if (active) {
-    if (!publicFeed(active)) return hidden("Feed · Unfeed");
+    if (!publicFeed(active) || !data.items.length)
+      return hidden("Feed · Unfeed");
     return meta(
       feedPath(active.id),
-      pageTitle(view, active),
+      pageTitle(view, active, data.algos),
       feedSummary(active),
       "feed",
     );
@@ -181,7 +182,7 @@ function pageData({
       },
       crumbTrail([root, market]),
     ];
-  if (active && publicFeed(active)) {
+  if (active && publicFeed(active) && data.items.length) {
     const path = feedPath(active.id);
     return [
       {

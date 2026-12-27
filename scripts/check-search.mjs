@@ -50,12 +50,34 @@ const images = new Set(),
 const feeds = paths.filter((p) => p.startsWith("/?feed="));
 const sample = [
   ...paths.filter((p) => !feeds.includes(p)),
-  ...feeds.slice(0, 30),
+  ...feeds.slice(0, 60),
 ];
+let badgePages = 0;
+function checkBadge(r, raw, path) {
+  const csp = r.headers.get("content-security-policy") || "";
+  assert.match(
+    csp,
+    /script-src [^;]*https:\/\/api\.mindcase\.co\/badge\.js(?:;| )/,
+    path,
+  );
+  assert.match(
+    csp,
+    /frame-src https:\/\/api\.mindcase\.co\/badge\/frame;/,
+    path,
+  );
+  const embeds =
+    raw.match(
+      /<script [^>]*src="https:\/\/api\.mindcase\.co\/badge\.js"[^>]*>/g,
+    ) ?? [];
+  assert.equal(embeds.length, 1, path);
+  assert.match(embeds[0], /data-key="[a-z0-9]+"/i, path);
+  badgePages++;
+}
 async function verify(path, canonical = path) {
   const r = await get(path);
   assert.doesNotMatch(r.headers.get("x-robots-tag") || "", /noindex/i);
   const raw = await r.text();
+  checkBadge(r, raw, path);
   const html = raw
     .replace(/<script\b[\s\S]*?<\/script>/gi, "")
     .replace(/<style\b[\s\S]*?<\/style>/gi, "");
@@ -120,8 +142,9 @@ async function verify(path, canonical = path) {
     assert.ok(graph.some((g) => g["@type"] === "Article"));
   }
   if (path === canonical) {
-    if (!path.includes("?feed="))
-      assert.ok(!titles.has(title), path + " duplicate title");
+    assert.ok(!titles.has(title), path + " duplicate title");
+    if (path.includes("?feed="))
+      assert.ok(html.includes("data-post="), path + " empty public page");
     titles.add(title);
     for (const m of html.matchAll(/<a\b[^>]* href="(\/[^"]*)"/g))
       links.add(m[1]);
@@ -129,8 +152,7 @@ async function verify(path, canonical = path) {
 }
 for (const p of sample) await verify(p);
 for (const path of sample)
-  if (!path.startsWith("/?feed="))
-    assert.ok(links.has(path), "No internal link to " + path);
+  assert.ok(links.has(path), "No internal link to " + path);
 if (feeds.length) {
   assert.ok(
     feeds.some((p) => links.has(p)),
@@ -145,14 +167,37 @@ for (const path of images) {
   assert.equal(png.readUInt32BE(16), 1200);
   assert.equal(png.readUInt32BE(20), 630);
 }
-for (const view of ["Saved", "Home", "Profile", "Studio", "Login"]) {
-  const html = await urls("/?view=" + view);
+for (const view of [
+  "Saved",
+  "Home",
+  "Profile",
+  "Studio",
+  "Login",
+  "Join",
+  "Setup",
+  "Liked",
+  "Similar",
+  "My feeds",
+  "People",
+]) {
+  const r = await get("/?view=" + encodeURIComponent(view));
+  const html = await r.text();
+  checkBadge(r, html, view);
   assert.match(html, /<meta name="robots" content="noindex/);
   assert.doesNotMatch(
     html,
     /<link rel="canonical"|<script type="application\/ld\+json"/,
   );
 }
+const feedback = await get("/feedback");
+checkBadge(feedback, await feedback.text(), "/feedback");
+assert.equal(feedback.headers.get("referrer-policy"), "no-referrer");
+assert.match(feedback.headers.get("x-robots-tag") || "", /noindex/);
+const inbox = await get("/feedback/inbox");
+assert.doesNotMatch(
+  inbox.headers.get("content-security-policy") || "",
+  /mindcase/,
+);
 for (const path of [
   "/?feed=missing-feed-for-search-test",
   "/?feed=invalid%2Ffeed",
@@ -173,5 +218,7 @@ console.log(
   titles.size,
   "distinct titles,",
   images.size,
-  "share images, FAQs, guides, private views and 404s",
+  "share images, FAQs, guides, private views and 404s. Badge markup and CSP on",
+  badgePages,
+  "responses.",
 );

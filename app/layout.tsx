@@ -56,6 +56,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: paintBeforeHydration }} />
         <script
+          id="mindcase-badge"
           src="https://api.mindcase.co/badge.js"
           data-key="eab06980319a4851a2a9dcb6cec369ee"
           defer

@@ -1,4 +1,7 @@
-import { verifiedReceipt } from "./provenance";
+import { markAvailable, recentEntries } from "./directory-evidence";
+import { lowSignal } from "./post-quality";
+import type { Entry } from "./discovery";
+import { sources } from "./platforms";
 import type { Metadata } from "next";
 import type { Algo } from "./model";
 import { db } from "./db";
@@ -93,28 +96,42 @@ export function faq(entries: { q: string; a: string }[]) {
   };
 }
 export async function publicFeedPaths() {
-  // No config, viewer data, reactions, or handles in the result.
-  const result = await db.query<{
-    id: string;
-    public: boolean;
-    collection: boolean;
-    catalogRank: number | null;
-  }>(
-    `select a.id,a.public,a.owner='system' as collection,a.catalog_rank as "catalogRank"
+  // Match the anonymous directory, including its visibility and size limits.
+  // Only paths leave the server. A public recipe may have no readable posts.
+  const result = await db.query<
+    Pick<
+      Algo,
+      | "id"
+      | "public"
+      | "collection"
+      | "catalogRank"
+      | "config"
+      | "matchingSources"
+    >
+  >(
+    `select a.id,a.public,a.config,a.owner='system' as collection,a.catalog_rank as "catalogRank"
     from algorithms a left join accounts u on a.owner=u.id::text
     where a.public and (a.owner<>'system' or a.catalog_rank is not null)
     and not exists(select from removed where target=a.id or target='@'||u.handle)
-    and exists(select from posts p join runs r on p.run=r.id
-      where ${verifiedReceipt}
-      and not exists(select from removed where target=p.id))
-    order by a.updated desc,a.id limit 49000`,
+    order by (a.owner='system') asc,a.catalog_rank nulls last,a.updated desc,a.id limit 250`,
   );
-  return result.rows.filter(publicFeed).map((a) => feedPath(a.id));
+  const feeds = result.rows.filter(publicFeed);
+  if (!feeds.length) return [];
+  const { rows } = await db.query<Entry>(recentEntries("$1"), [sources]);
+  await markAvailable(
+    feeds,
+    rows.filter((p) => !lowSignal(p.source, p.excerpt)),
+    { interests: [], muted: [] },
+    Date.now(),
+  );
+  return feeds
+    .filter((a) => a.matchingSources?.length)
+    .map((a) => feedPath(a.id));
 }
 
 // Only the links in the initially visible list belong in public markup.
 export function catalogItems(feeds: Algo[]) {
-  const visible = feeds.slice(0, 24).filter(publicFeed);
+  const visible = feeds.filter(publicFeed);
   if (!visible.length) return;
   return {
     "@type": "ItemList",

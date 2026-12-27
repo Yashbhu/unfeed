@@ -51,21 +51,52 @@ export function feedSummary(feed: Algo) {
     ". Follow this feed or remix its ranking rules on Unfeed."
   ).slice(0, 160);
 }
-export function pageTitle(view: string, a?: Algo) {
+function feedLabel(a: Algo) {
+  const name = a.config.name.trim();
+  const label = name.toLowerCase().endsWith("feed") ? name : name + " feed";
+  const sources = readableList(a.config.sources);
+  const scope =
+    label.length + sources.length <= 46 && sources
+      ? " on " + sources
+      : a.config.sources.length === 1
+        ? " on " + sources
+        : " across " + a.config.sources.length + " sources";
+  return label + scope;
+}
+export function pageTitle(view: string, a?: Algo, directory?: Algo[]) {
   if (view === "Discover") return homeTitle;
   if (view === "Explore") return marketTitle;
   if (view === "Feed") {
     if (!a) return "Feed · Unfeed";
-    const name = a.config.name.trim();
-    const sourceList = readableList(a.config.sources);
-    const label = name.toLowerCase().endsWith("feed") ? name : name + " feed";
-    return (
-      label +
-      (label.length + sourceList.length <= 46 && sourceList
-        ? " on " + sourceList
-        : "") +
-      " | Unfeed"
+    const label = feedLabel(a);
+    // Resolve any remaining collisions only against other published pages.
+    // Do not include private siblings, personal rankings or account identities.
+    const same = directory?.filter(
+      (other) =>
+        other.id !== a.id &&
+        publicFeed(other) &&
+        feedLabel(other).toLowerCase() === label.toLowerCase(),
     );
+    if (!same?.length) return label + " | Unfeed";
+    const focus = a.config.topics.find(
+      (t) =>
+        !label.toLowerCase().includes(t.toLowerCase()) &&
+        same.every(
+          (other) =>
+            !other.config.topics.some(
+              (k) => k.toLowerCase() === t.toLowerCase(),
+            ),
+        ),
+    );
+    const detail =
+      focus ??
+      a.config.sources.find((source) =>
+        same.every((other) => !other.config.sources.includes(source)),
+      );
+    const tag = same.some((other) => other.id.startsWith(a.id.slice(0, 8)))
+      ? a.id
+      : a.id.slice(0, 8);
+    return label + " · " + (detail ?? tag) + " | Unfeed";
   }
   return (
     (Object.hasOwn(privateTitles, view) ? privateTitles[view] : "Reader") +
