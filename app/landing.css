@@ -511,29 +511,54 @@ html .front.folio .coverTop .topicForm input {
 .folio .extraLinks button {
   min-height: 32px;
 }
-.folio .topicExtras .sampleKeys {
-  margin: 0;
-  width: auto;
-  max-width: 95%;
+/* Real topic choices sit with the form. The folder below is editorial. */
+.folio .quickPicks {
+  display: flex;
+  align-items: center;
   justify-content: center;
   flex-wrap: wrap;
-  color: #121116;
+  gap: clamp(6px, 0.7vw, 12px);
+  width: min(94%, 830px);
+  margin: clamp(16px, 1.3vw, 22px) auto 0;
 }
-.folio .topicExtras .sampleKeys button {
-  min-width: 0;
-  max-width: 100%;
-  color: #121116;
-  border-color: #121116;
-  box-shadow: none;
+.folio .quickPicks button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.42em;
+  min-height: 40px;
+  padding: 6px 0.95em;
+  background: var(--tab-one);
+  color: var(--line-art);
+  font-size: clamp(14px, 1.08vw, 17px);
+  font-weight: 660;
+  letter-spacing: -0.02em;
+  border-radius: 99px;
 }
-.folio .topicExtras .sampleKeys button.nextKeys {
-  background: var(--panel);
+.folio .quickPicks button:nth-child(2) {
+  background: var(--tab-two);
+}
+.folio .quickPicks button:nth-child(3) {
+  background: var(--tab-three);
+}
+.folio .quickPicks button svg {
+  width: 1.06em;
+  height: 1.06em;
+  stroke-width: 2.3;
+}
+.folio .quickPicks button.nextKeys {
+  width: 40px;
+  padding: 0;
   color: var(--print);
-  border-color: var(--print);
+  background: transparent;
 }
-.folio .topicExtras .sampleKeys button[aria-pressed="true"] {
+.folio .quickPicks button[aria-pressed="true"],
+.folio .quickPicks button:hover:not(:disabled) {
   background: var(--print);
   color: var(--sheet);
+}
+.folio .coverIntro:has(.quickPicks) + .topicFolder {
+  margin-top: clamp(28px, 2.4vw, 42px);
 }
 
 /* The rest of the tour shares the same grid, with one rule between stages. */
@@ -1319,8 +1344,13 @@ html[data-mode="pitch"] .folio .folioDirectory .directory {
     gap: 9px;
     margin-block: 1.35em;
   }
-  .folio .topicExtras .sampleKeys {
-    max-width: 100%;
+  .folio .quickPicks button {
+    padding-inline: 0.72em;
+    gap: 0.25em;
+    font-size: 13px;
+  }
+  .folio .coverIntro:has(.quickPicks) + .topicFolder {
+    margin-top: 48px;
   }
   .folio .folioSection {
     font-size: 17px;
@@ -1434,6 +1464,13 @@ html[data-mode="pitch"] .folio .folioDirectory .directory {
   }
 }
 @media (max-width: 380px) {
+  .folio .quickPicks .lucide-arrow-right {
+    display: none;
+  }
+  .folio .quickPicks button:not(.nextKeys) {
+    min-width: 40px;
+    padding-inline: 0.6em;
+  }
   .folio .folderTabs button {
     gap: 0.14em;
   }

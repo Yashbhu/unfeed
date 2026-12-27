@@ -47,6 +47,7 @@ function landing(
   interests: string[] = [],
   signed = false,
   paused = false,
+  entries: Entry[] = [post(1)],
 ) {
   const doNothing = () => {};
   return renderToStaticMarkup(
@@ -59,7 +60,7 @@ function landing(
       samples,
       platforms: ["Reddit"],
       feeds: samples ? [] : [feed],
-      entries: samples ? [] : [post(1)],
+      entries: samples ? [] : entries,
       join: doNothing,
       studio: doNothing,
       create: doNothing,
@@ -76,8 +77,8 @@ test("The illustrated guide, interactive scenes, directory and footer lead to pu
   for (const marker of [
     'id="top"',
     'id="start"',
-    'id="folderContent"',
     'id="topics"',
+    'id="folderContent"',
     'id="how"',
     'id="tune"',
     'id="explore"',
@@ -217,6 +218,20 @@ test("starter suggestions have real evidence, avoid partial words and prefer dis
   );
 });
 
+test("the primary action reflects how many topics have matching posts", () => {
+  for (const [excerpt, label] of [
+    ["#Clay and #Ceramics", "Mix both"],
+    ["#Clay", "Try this topic"],
+    ["", "Create feed"],
+  ]) {
+    const entries = excerpt ? [{ ...post(1), community: "", excerpt }] : [];
+    const page = landing(original, false, [], false, false, entries);
+    const form = page.slice(page.indexOf('id="start"'), page.indexOf("</form>"));
+    assert.ok(form.includes(label), label);
+    assert.equal(form.includes('aria-describedby="topics"'), !!excerpt);
+  }
+});
+
 test("only fresh guests get direct topic builds and existing choices remain editable", () => {
   const build = /aria-label="Build my [^"]+ feed"/;
   const page = landing();
@@ -228,7 +243,11 @@ test("only fresh guests get direct topic builds and existing choices remain edit
   assert.ok(
     page.includes('title="Build a feed with ' + terms.join(", ") + '"'),
   );
-  assert.match(page, /Mix all 3/);
+  const form = page.slice(page.indexOf('id="start"'), page.indexOf("</form>"));
+  assert.match(form, /aria-describedby="topics"/);
+  assert.match(form, /Mix all 3/);
+  assert.equal(page.match(/Mix all 3/g)?.length, 1);
+  assert.ok(page.indexOf("Build my ") < page.indexOf('id="folderContent"'));
   assert.match(page, /Browse feed/);
   for (const html of [
     landing(original, false, ["music"]),

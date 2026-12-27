@@ -256,12 +256,13 @@ export function Landing({
   // The mix action and the topic shortcuts must use the same visible
   // selection, even immediately after shuffling. Never infer a saved interest.
   const visiblePicks = picks.slice(0, 3);
+  const starterMix = instant ? visiblePicks.join(", ") : "";
   const starterLabel =
-    instant && visiblePicks.length > 1
-      ? visiblePicks.length === 3
-        ? "Mix all 3"
-        : "Mix both"
-      : undefined;
+    visiblePicks.length === 3
+      ? "Mix all 3"
+      : visiblePicks.length === 2
+        ? "Mix both"
+        : "Try this topic";
   const selected = (term: string) =>
     input
       .split(/[,，]/)
@@ -284,9 +285,11 @@ export function Landing({
     ? canLookup && lookup
       ? "Finding…"
       : "Opening…"
-    : choice.kind === "browse" && parsed.topics?.length
-      ? "Open feed"
-      : "Create feed";
+    : starterMix
+      ? starterLabel
+      : choice.kind === "browse" && parsed.topics?.length
+        ? "Open feed"
+        : "Create feed";
   return (
     <div className="front folio" onClick={localLink} id="top">
       <a className="skipPage" href="#start">
@@ -350,17 +353,19 @@ export function Landing({
             </span>
           </h1>
           <p>
-            Unfeed brings videos, articles and posts from across the web into a
-            feed you control.
+            {!signed && starters.length
+              ? "Pick a topic or type your own. Get videos, articles and posts in one feed. No signup needed."
+              : "Unfeed brings videos, articles and posts from across the web into a feed you control."}
           </p>
           <form
             className="topicForm"
             id="start"
             onSubmit={(e) => {
               e.preventDefault();
-              void submit(
-                String(new FormData(e.currentTarget).get("topics") ?? ""),
-              );
+              const typed = String(
+                new FormData(e.currentTarget).get("topics") ?? "",
+              ).trim();
+              void submit(typed || starterMix);
             }}
           >
             <Search aria-hidden />
@@ -380,10 +385,57 @@ export function Landing({
                 showError("");
               }}
             />
-            <button type="submit" disabled={saving} aria-busy={saving}>
+            <button
+              type="submit"
+              disabled={saving}
+              aria-busy={saving}
+              title={starterMix ? "Build a feed with " + starterMix : undefined}
+              aria-describedby={starterMix ? "topics" : undefined}
+            >
               {label}
             </button>
           </form>
+          {!!picks.length && (
+            <div
+              id="topics"
+              className="quickPicks"
+              role="group"
+              aria-label={
+                instant ? "Create a feed in one tap" : "Add topics to your feed"
+              }
+            >
+              {visiblePicks.map((term) => (
+                <button
+                  key={term}
+                  type="button"
+                  disabled={saving}
+                  aria-pressed={instant ? undefined : selected(term)}
+                  aria-label={
+                    instant ? "Build my " + term + " feed" : undefined
+                  }
+                  onClick={() =>
+                    instant ? void submit(term) : toggleTerm(term)
+                  }
+                  title={instant ? "Build my " + term + " feed" : term}
+                >
+                  {!instant && (selected(term) ? <Check /> : <Plus />)}
+                  <span>{term}</span>
+                  {instant && <ArrowRight aria-hidden />}
+                </button>
+              ))}
+              {picks.length > 3 && !close.length && (
+                <button
+                  className="nextKeys"
+                  disabled={saving}
+                  aria-label="Show other topics"
+                  title="Show other topics"
+                  onClick={() => rotate((startAt + 3) % starters.length)}
+                >
+                  <Shuffle />
+                </button>
+              )}
+            </div>
+          )}
           {canLookup && !!parsed.topics?.length && (
             <div className="publicLookup">
               <label>
@@ -447,59 +499,9 @@ export function Landing({
           )}
         </main>
         <TopicFolder look={look} />
-        <div id="topics" className="topicExtras">
-          {!!picks.length && (
-            <div
-              className="sampleKeys"
-              role="group"
-              aria-label="Topics in the library"
-            >
-              {visiblePicks.map((term) => (
-                <button
-                  key={term}
-                  type="button"
-                  disabled={saving}
-                  aria-pressed={instant ? undefined : selected(term)}
-                  aria-label={
-                    instant ? "Build my " + term + " feed" : undefined
-                  }
-                  onClick={() =>
-                    instant ? void submit(term) : toggleTerm(term)
-                  }
-                  title={instant ? "Build my " + term + " feed" : term}
-                >
-                  {!instant && (selected(term) ? <Check /> : <Plus />)}
-                  <span>{term}</span>
-                  {instant && <ArrowRight aria-hidden />}
-                </button>
-              ))}
-              {starterLabel && (
-                <button
-                  className="startAll"
-                  type="button"
-                  title={"Build a feed with " + visiblePicks.join(", ")}
-                  disabled={saving}
-                  onClick={() => void submit(visiblePicks.join(", "))}
-                >
-                  {starterLabel}
-                </button>
-              )}
-              {picks.length > 3 && !close.length && (
-                <button
-                  className="nextKeys"
-                  disabled={saving}
-                  aria-label="Show other topics"
-                  title="Show other topics"
-                  onClick={() => rotate((startAt + 3) % starters.length)}
-                >
-                  <Shuffle />
-                </button>
-              )}
-            </div>
-          )}
-
+        <div className="topicExtras">
           <div className="extraLinks">
-            {!signed && <span>No signup needed.</span>}
+            {!signed && !starters.length && <span>No signup needed.</span>}
             <a href="/?view=Home">{instant ? "Browse feed" : "Show my feed"}</a>
             <button disabled={saving} onClick={() => void submit(input, true)}>
               Open feed editor
