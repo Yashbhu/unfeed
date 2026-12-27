@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { randomUUID } from "node:crypto";
+import { windowCap } from "../lib/reading-window";
 import { db } from "../lib/db";
 import { service } from "../lib/service";
 import { verifiedReceipt } from "../lib/provenance";
@@ -171,6 +172,24 @@ test(
       assert.equal((await search())[0].id, rows[0].id);
       await db.query("insert into removed(target) values($1)", [rows[0].id]);
       assert.equal((await search()).length, 0);
+      // The full index should expose the same bounded window as a deep read.
+      await db.query(
+        `with receipt as (
+           insert into runs(id,slot,source,query,reserved,status,charged,provider,job)
+           values(gen_random_uuid(),'test-archive','Hacker News','topstories',0,'completed',0,'hn-firebase','topstories:'||repeat('0',64))
+           returning id
+         )
+         insert into posts(id,source,published,run,data)
+         select 'Hacker News:'||n,'Hacker News',now(),receipt.id,
+           jsonb_build_object('id','Hacker News:'||n,'source','Hacker News','title','Forest birds in reserve '||n,
+             'body','','community','','author','birder','creator','birder','date',now(),
+             'url','https://news.ycombinator.com/item?id='||n)
+         from receipt cross join generate_series(100000,100000+$1::int) n`,
+        [windowCap],
+      );
+      const matches = await search();
+      assert.equal(matches.length, windowCap);
+      assert.equal(new Set(matches.map((entry) => entry.id)).size, windowCap);
       assert.equal(urls.length, 3);
       await assert.rejects(
         db.query("select unfeed_publisher_window('bad.invalid',null)"),

@@ -1,3 +1,4 @@
+import { windowCap } from "./reading-window";
 import { lowSignal } from "./post-quality";
 import { db } from "./db";
 import type { Entry } from "./discovery";
@@ -26,14 +27,14 @@ export async function searchIndex(
     where ($3::text is null or p.source=$3) and p.document @@ q.terms
     and not exists(select from removed where target=p.id)
     and ${verifiedReceipt}
-    order by relevance desc,p.published desc,p.id limit 80
+    order by relevance desc,p.published desc,p.id limit $4
   )
   select id,source,data->>'author' author,data->>'creator' creator,data->>'community' community,
     data->>'url' url,data->>'date' date,data#>>'{media,kind}' kind,
     left(ts_headline('simple',concat_ws(' ',data->>'title',data->>'body'),q.terms,
     'StartSel="", StopSel="", MaxWords=42, MinWords=12, MaxFragments=2'),400) excerpt
   from ranked cross join q order by relevance desc,published desc,id`,
-    [full, term, source ?? null],
+    [full, term, source ?? null, windowCap],
   );
   return rows.filter((p) => !lowSignal(p.source, p.excerpt));
 }

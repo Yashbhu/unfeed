@@ -10,7 +10,7 @@
 
 ## Public web index
 
-- [x] Discover and the landing library show recent matches immediately. After 300 ms without typing they search the full verified PostgreSQL text index, returning up to 80 matching excerpts. Source filters apply before that limit. Stale requests are cancelled. Visitors need no linked accounts.
+- [x] Discover and the landing library show recent matches immediately. After 300 ms without typing they search the full verified PostgreSQL text index, returning up to 240 matching excerpts. Source filters apply before that limit. Stale requests are cancelled. Visitors need no linked accounts.
 - [x] The scheduled News adapter rotates through five reviewed RSS or Atom feeds. The index stores headline metadata and links. It never follows URLs supplied in a query or article.
 - [x] For signed-in readers who opt in to topic searches and include News, missing coverage can trigger public metadata searches on NASA, Global Voices and Mongabay. Each host has a separate reservation and counts toward existing search limits. Background checks and topic requests share a ten-second minimum delay per publisher and honor temporary backoff. No personal account credentials go to these publishers.
 - [x] A local trial ingested 30 distinct News items across five publishers. A guest search for forest surfaced a Mongabay report. Repeating a saved topic check reused the first import. No paid API calls were made.
