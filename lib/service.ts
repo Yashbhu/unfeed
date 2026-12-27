@@ -225,10 +225,24 @@ export async function service(
       return {
         samples: feed.samples,
         semantic: !!("semantic" in feed && feed.semantic),
-        rows: feed.items.map((r) => ({
+        rows: feed.items.map((r, i) => ({
           id: r.post.id,
           title: (r.post.title || r.post.body || r.post.author).slice(0, 150),
           source: r.post.source,
+          // Keep the full rank order for position changes, details only for
+          // the ten visible rows. Use the same breakdown as "Why this post?".
+          ...(i < 10 && {
+            url: r.post.url,
+            author: r.post.author,
+            ...("parts" in r && {
+              breakdown: {
+                parts: r.parts,
+                adjustments: r.adjustments,
+                score: r.score,
+                penalty: r.penalty,
+              },
+            }),
+          }),
           score: "score" in r ? r.score - r.penalty : 0,
         })),
       };

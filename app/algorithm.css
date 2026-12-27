@@ -1,0 +1,810 @@
+/* Algorithm editor. The Studio palette follows the dialog through its portal. */
+.ufRoom .algoWorkshop {
+  --panel: color-mix(in srgb, var(--paper) 48%, white);
+  --wash: color-mix(in srgb, var(--black) 6%, var(--panel));
+  --selected: #19171a;
+  --contrast: var(--sun);
+  --rail: var(--sun);
+  --pressed: #19171a;
+  --pad: clamp(20px, 3.2vw, 76px);
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  font-size: 16px;
+  line-height: 1.42;
+}
+html[data-mode="pitch"] .ufRoom .algoWorkshop {
+  --rail: var(--raised);
+  --panel: var(--raised);
+  --selected: var(--glow);
+  --contrast: #141316;
+  --pressed: var(--type-bright);
+}
+.ufRoom .algoWorkshop :is(button, a, summary, input, textarea):focus-visible {
+  outline: 3px solid var(--black);
+  outline-offset: 2px;
+}
+.algoWorkshop
+  :is(
+    .algoBar,
+    .algoTools,
+    .algoLine,
+    .algoFine,
+    .algoBy,
+    .algoFilter,
+    .algoPresets,
+    .algoSuggest,
+    .algoChoices
+  ) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.algoWorkshop :is(.algoLine, .algoBar) {
+  justify-content: space-between;
+}
+.algoWorkshop :is(.algoBar, .algoRail) {
+  background: var(--rail);
+}
+.algoWorkshop .algoBar {
+  gap: 14px;
+  flex: none;
+  padding: 12px clamp(14px, 2vw, 38px);
+  border-bottom: 1px solid color-mix(in srgb, var(--black) 15%, transparent);
+}
+.algoBar .algoTools {
+  margin-left: auto;
+}
+.algoWorkshop .algoBar h1 {
+  font-size: clamp(24px, 2.2vw, 36px);
+  letter-spacing: -0.055em;
+}
+.algoWorkshop button {
+  height: auto;
+  min-height: 42px;
+  border-radius: 12px;
+  color: inherit;
+}
+.algoWorkshop button:not(:disabled):hover {
+  background-color: color-mix(in srgb, var(--black) 9%, transparent);
+}
+.algoBar > button:first-child {
+  background: var(--panel);
+  border-radius: 50%;
+  width: 42px;
+}
+.algoWorkshop button:is(.algoSave, .algoAdd, .algoMobile),
+.algoWorkshop .algoPresets button[aria-pressed="true"] {
+  background: var(--selected);
+  color: var(--contrast);
+  border-radius: 32px;
+  padding-inline: 20px;
+}
+.algoWorkshop button:is(.algoSave, .algoAdd, .algoMobile):not(:disabled):hover,
+.algoWorkshop .algoPresets button[aria-pressed="true"]:hover {
+  background: var(--selected);
+  filter: brightness(1.25);
+}
+.algoWorkshop .algoMobile {
+  display: none;
+}
+.algoWorkshop .algoWarning {
+  padding: 10px 18px;
+  background: #ffcfb4;
+  color: #311819;
+  font-weight: 600;
+  margin: 0;
+}
+.algoWorkshop .algoWarning button {
+  text-decoration: underline;
+  min-height: 28px;
+}
+.algoWorkshop .algoBody {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: clamp(178px, 17vw, 288px) minmax(0, 1.2fr) minmax(
+      0,
+      1fr
+    );
+  grid-template-rows: minmax(0, 1fr);
+}
+.algoBody > div {
+  overflow: auto;
+  min-width: 0;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+.algoBody .algoRail {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border-right: 1px solid color-mix(in srgb, var(--black) 12%, transparent);
+  background-image: var(--site-grid);
+  background-size: 22px 22px;
+}
+.algoRail nav {
+  display: grid;
+  gap: 7px;
+  padding: clamp(24px, 3vw, 54px) clamp(12px, 1.45vw, 32px);
+  align-content: start;
+}
+.algoRail nav button {
+  justify-content: flex-start;
+  gap: 13px;
+  padding: 13px;
+  min-height: 50px;
+  font-size: clamp(16px, 1.25vw, 21px);
+  letter-spacing: -0.04em;
+  border-radius: 8px;
+}
+.algoRail nav button svg {
+  width: 21px;
+  height: 21px;
+  stroke-width: 2.1;
+}
+.algoRail nav button span {
+  margin-left: auto;
+  background: var(--panel);
+  color: var(--black);
+  font-size: 13px;
+  border-radius: 20px;
+  padding: 2px 7px;
+}
+.algoRail nav button[aria-pressed="true"],
+.algoRail nav button[aria-pressed="true"]:hover {
+  background: var(--selected);
+  color: var(--contrast);
+  transform: rotate(-2deg);
+}
+.algoPeeker {
+  width: 100%;
+  max-width: 270px;
+  padding: 0 8px 6vh 0;
+  flex: none;
+}
+.algoWorkshop .algoPane,
+.algoPreviewInner {
+  min-width: 0;
+  width: 100%;
+  max-width: 750px;
+  padding: var(--pad) var(--pad) calc(42px + env(safe-area-inset-bottom));
+  border: none;
+  margin: 0 auto;
+}
+.algoWorkshop .algoPane h2 {
+  font-family: var(--site-display, "Space Grotesk Variable", sans-serif);
+  font-weight: var(--site-weight, 700);
+  font-size: clamp(34px, 3.2vw, 60px);
+  letter-spacing: -0.032em;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+.algoWorkshop p {
+  font-size: 15px;
+  letter-spacing: -0.014em;
+  margin: 8px 0 20px;
+  color: var(--fog);
+  line-height: 1.45;
+}
+.algoWorkshop .algoLine b {
+  font-size: 17px;
+  letter-spacing: -0.035em;
+  font-weight: 660;
+}
+.algoWorkshop output {
+  font-weight: 680;
+  font-variant-numeric: tabular-nums;
+  font-size: 15px;
+  white-space: nowrap;
+}
+.algoWorkshop .algoPresets {
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 20px 0 24px;
+}
+.algoPresets button::first-letter {
+  text-transform: uppercase;
+}
+.algoPresets button,
+.algoSuggest button {
+  text-transform: none;
+  background: var(--wash);
+  border-radius: 32px;
+  padding: 8px 17px;
+  min-height: 38px;
+}
+.algoWorkshop .algoPresets button[aria-pressed="true"] {
+  padding-inline: 17px;
+}
+.algoStrip {
+  display: flex;
+  border: 2px solid var(--black);
+  border-radius: 30px;
+  overflow: hidden;
+  height: 19px;
+  margin: 21px 0 25px;
+  gap: 2px;
+  background: var(--black);
+}
+.algoSignal {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 15px;
+  padding: 7px 0;
+}
+.algoStamp {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  transform: rotate(-6deg);
+  border: 1.6px solid #18161b;
+  box-shadow: 1px 2px #18161b;
+  border-radius: 13px;
+  color: #18161b;
+}
+.algoSignal:nth-child(2n) .algoStamp {
+  transform: rotate(5deg);
+}
+.algoStamp svg {
+  width: 22px;
+  height: 22px;
+  stroke-width: 2.15;
+}
+.algoSignal p,
+.algoDial p,
+.algoLimit p {
+  margin: 2px 0 1px;
+  font-size: 14px;
+}
+.algoDial,
+.algoLimit,
+.algoBias {
+  padding: 20px 0;
+  border-top: 1px solid var(--rule);
+}
+.algoLimit .algoSlots {
+  display: grid;
+  gap: 4px;
+  grid-template-columns: repeat(20, 1fr);
+  margin-top: 22px;
+}
+.algoSlots i {
+  background: var(--wash);
+  height: 40px;
+  border-radius: 5px;
+  border: 1px solid var(--rule);
+}
+.algoSlots [data-on="true"] {
+  background: #bba2fa;
+  border-color: var(--black);
+}
+.algoLimit small {
+  font-size: 13px;
+}
+.algoLimit .algoLine + p:last-child {
+  margin-top: 14px;
+}
+/* A full-height touch target surrounds the painted track. */
+.ufRoom .algoWorkshop input.algoFader {
+  appearance: none;
+  display: block;
+  width: 100%;
+  margin: 0;
+  border: none;
+  height: 36px;
+  border-radius: 9px;
+  background: transparent;
+  --bar: linear-gradient(
+    to right,
+    var(--wash) var(--start),
+    var(--pigment) var(--start) var(--end),
+    var(--wash) var(--end)
+  );
+}
+.algoFader::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 20px;
+  background: var(--bar);
+  box-shadow: inset 0 0 0 1px #79767650;
+}
+.algoFader::-moz-range-track {
+  height: 8px;
+  border-radius: 20px;
+  background: var(--bar);
+  box-shadow: inset 0 0 0 1px #79767650;
+}
+.algoFader::-webkit-slider-thumb {
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border: 2px solid #19171a;
+  background: var(--pigment);
+  border-radius: 50%;
+  box-shadow: 0 1px 0 #19171a;
+  margin-top: -7px;
+}
+.algoFader::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border: 2px solid #19171a;
+  background: var(--pigment);
+  border-radius: 50%;
+  box-shadow: 0 1px 0 #19171a;
+}
+.algoPane :is(form, .algoFilter) {
+  margin-bottom: 20px;
+}
+.algoPane .algoFilter {
+  background: var(--wash);
+  border-radius: 14px;
+  padding-left: 14px;
+}
+.algoPane .algoFilter input[type="search"] {
+  width: 100%;
+  background: transparent;
+  border: 0;
+}
+.algoPane .algoSuggest {
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.algoSuggest button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-transform: none;
+}
+.algoWorkshop .algoChoices {
+  padding: 4px;
+  gap: 2px;
+  background: var(--wash);
+  border-radius: 14px;
+}
+.algoWorkshop .algoChoices button {
+  min-width: 0;
+  min-height: 35px;
+  font-size: 13px;
+  gap: 4px;
+  border-radius: 10px;
+  padding-inline: 10px;
+}
+.algoChoices svg {
+  width: 14px;
+  height: 14px;
+}
+.algoWorkshop .algoChoices button[aria-pressed="true"] {
+  background: var(--panel);
+  box-shadow: 0 1px 4px #12121219;
+}
+.algoWorkshop
+  .algoBias
+  button:is(:first-child, :last-child)[aria-pressed="true"] {
+  background: #ffb0ca;
+  color: #19171a;
+}
+.algoWorkshop .algoBias button:last-child[aria-pressed="true"] {
+  background: #c5eea2;
+}
+.algoBias > .algoLine {
+  flex-wrap: wrap;
+}
+.algoBias .algoLine b {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  flex: 1 0 100px;
+  overflow-wrap: anywhere;
+}
+.algoBias .algoRemove {
+  min-width: 32px;
+  padding: 4px;
+}
+.algoFine {
+  margin-top: 8px;
+}
+.algoFine output {
+  width: 74px;
+  flex: none;
+  text-align: right;
+}
+.algoWorkshop .brand {
+  display: inline-grid;
+  place-items: center;
+  color: white;
+  flex: none;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  box-shadow: 0 0 0 1px #aaa5;
+}
+.algoWorkshop .brand svg {
+  width: 78%;
+  height: 78%;
+}
+.algoWorkshop details > summary {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 600;
+  list-style: none;
+  color: var(--black);
+  padding: 9px 0;
+}
+.algoWorkshop details > summary:hover {
+  background: transparent;
+  text-decoration: underline;
+}
+.algoWorkshop details[open] > summary svg {
+  transform: rotate(180deg);
+}
+.algoWorkshop details > summary::-webkit-details-marker {
+  display: none;
+}
+.algoWorkshop .algoPreview {
+  background: var(--panel);
+  border-left: 1px solid var(--rule);
+}
+.algoPreviewInner {
+  padding-inline: clamp(18px, 2.6vw, 56px);
+}
+.algoPreviewInner h2 {
+  font-size: clamp(24px, 2vw, 36px);
+  text-wrap: balance;
+}
+.algoPreviewInner > p {
+  font-size: 14px;
+  margin-top: 7px;
+}
+.algoPreviewInner ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.algoPreviewInner li {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  border-top: 1px solid var(--rule);
+  padding: 18px 0 12px;
+}
+.algoPlace {
+  font-size: 19px;
+  line-height: 26px;
+  min-width: 1.2em;
+  letter-spacing: -0.05em;
+  color: var(--fog);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.algoStory {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.algoBy {
+  font-size: 13px;
+  gap: 7px;
+  margin-bottom: 7px;
+}
+.algoBy .brand {
+  width: 23px;
+  height: 23px;
+  font-size: 11px;
+}
+.algoBy b {
+  font-weight: 650;
+}
+.algoBy > span[dir] {
+  color: var(--fog);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.algoBy em {
+  margin-left: auto;
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  padding: 3px 6px;
+  border-radius: 7px;
+  background: #c5eea2;
+  color: #16310e;
+  font-style: normal;
+  font-weight: 650;
+}
+.algoBy em[data-down="true"] {
+  background: #ffd7df;
+  color: #602335;
+}
+.algoBy em svg,
+.algoStory details > summary svg {
+  width: 14px;
+  height: 14px;
+}
+.algoStory a {
+  display: flex;
+  align-items: flex-start;
+  min-height: 0;
+  padding: 0;
+  gap: 8px;
+  font-size: 16px;
+  line-height: 1.35;
+  justify-content: space-between;
+  color: var(--black);
+}
+.algoStory a:hover {
+  background: transparent;
+  text-decoration: underline;
+}
+.algoStory a span {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: normal;
+}
+.algoStory a svg {
+  opacity: 0.65;
+  margin-top: 2px;
+}
+.algoStory details {
+  margin: 0;
+}
+.algoStory details > summary {
+  font-size: 13px;
+  color: var(--fog);
+  font-weight: 550;
+  padding-block: 9px;
+}
+.algoStory .ufScore {
+  padding: 14px;
+  background: var(--wash);
+  border-radius: 12px;
+}
+.algoStory .ufScore h3 {
+  margin: 0;
+}
+.algoStory .ufScore .ufBand i {
+  background: var(--black);
+}
+.algoStory .ufScore .ufBand i:nth-child(1) {
+  background: #ff85ac;
+}
+.algoStory .ufScore .ufBand i:nth-child(2) {
+  background: #80dce8;
+}
+.algoStory .ufScore .ufBand i:nth-child(3) {
+  background: #bba2fa;
+}
+.algoStory .ufScore .ufBand i:nth-child(4) {
+  background: #ffcf59;
+}
+.algoStory .ufScore .ufBand i:nth-child(5) {
+  background: #abdc85;
+}
+.algoEmpty {
+  border-top: 1px solid var(--rule);
+  padding: 15px 0;
+}
+@media (max-width: 1120px) {
+  .ufRoom .algoWorkshop {
+    --pad: 22px;
+  }
+  .algoWorkshop .algoBody {
+    grid-template-columns: 148px minmax(0, 1.17fr) minmax(0, 1fr);
+  }
+  .algoRail nav button {
+    padding: 10px;
+    gap: 7px;
+  }
+  .algoRail nav button span {
+    display: none;
+  }
+  .algoRail nav {
+    padding-inline: 9px;
+  }
+  .algoPreviewInner {
+    padding-inline: 18px;
+  }
+  .algoPreviewInner > .algoLine {
+    flex-wrap: wrap;
+  }
+  .algoWorkshop .algoPresets button,
+  .algoWorkshop .algoPresets button[aria-pressed="true"] {
+    padding-inline: 12px;
+  }
+}
+@media (max-width: 930px) {
+  .algoWorkshop .algoBody {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .algoBody .algoRail {
+    grid-column: 1/-1;
+    border: 0;
+  }
+  .algoRail nav {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 2px;
+    padding: 6px 5px 10px;
+  }
+  .algoRail nav button {
+    justify-content: center;
+    font-size: 15px;
+    min-height: 44px;
+    padding: 6px 2px;
+  }
+  .algoRail nav button svg {
+    width: 18px;
+    height: 18px;
+  }
+  .algoPeeker {
+    display: none;
+  }
+}
+@media (max-width: 740px) {
+  .ufRoom .algoWorkshop {
+    --pad: 20px;
+  }
+  .algoWorkshop .algoBar {
+    padding: 8px 12px;
+    gap: 8px;
+    border: none;
+  }
+  .algoWorkshop .algoBar h1 {
+    font-size: 21px;
+  }
+  .algoBar .algoTools {
+    gap: 1px;
+  }
+  .algoWorkshop .algoBar button {
+    min-width: 35px;
+    min-height: 38px;
+    width: auto;
+    padding-inline: 6px;
+  }
+  .algoWorkshop .algoBar button.algoSave {
+    padding-inline: 14px;
+  }
+  .algoBar .algoTools :is(span, .algoSave svg) {
+    display: none;
+  }
+  .algoWorkshop .algoBody {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .algoRail nav button {
+    flex-direction: column;
+    font-size: clamp(12px, 3.3vw, 14px);
+    gap: 4px;
+    min-height: 52px;
+  }
+  .algoWorkshop[data-preview="true"] .algoEditor,
+  .algoWorkshop[data-preview="false"] .algoPreview {
+    display: none;
+  }
+  .algoWorkshop .algoPreview {
+    border-left: none;
+  }
+  .algoWorkshop button.algoMobile {
+    display: flex;
+    flex: none;
+    margin: 9px var(--pad) calc(10px + env(safe-area-inset-bottom));
+    min-height: 44px;
+    border-radius: 28px;
+  }
+  .algoWorkshop .algoPane,
+  .algoPreviewInner {
+    padding-bottom: 16px;
+  }
+  .algoWorkshop .algoPresets {
+    margin: 15px 0;
+    gap: 5px;
+  }
+  .algoWorkshop .algoPresets button,
+  .algoWorkshop .algoPresets button[aria-pressed="true"] {
+    font-size: 13px;
+    padding-inline: 12px;
+  }
+  .algoStrip {
+    margin: 16px 0;
+  }
+  .algoSignal {
+    padding: 4px 0;
+    grid-template-columns: 34px minmax(0, 1fr);
+    gap: 11px;
+  }
+  .algoStamp {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+  }
+  .algoStamp svg {
+    width: 19px;
+    height: 19px;
+  }
+  .algoWorkshop p {
+    font-size: 14px;
+  }
+  .algoWorkshop .algoSignal p {
+    font-size: 13px;
+  }
+  .algoWorkshop .algoLine b {
+    font-size: 16px;
+  }
+  .algoWorkshop .algoBias .algoLine b {
+    flex-basis: calc(100% - 52px);
+  }
+  .algoBias .algoChoices {
+    order: 3;
+    width: 100%;
+  }
+  .algoBias .algoChoices button {
+    flex: 1;
+    min-height: 39px;
+  }
+  .algoBias .algoRemove {
+    min-height: 32px;
+  }
+  .algoBias {
+    padding: 13px 0;
+  }
+  .algoPreviewInner li {
+    gap: 8px;
+  }
+  .algoPreviewInner .algoPlace {
+    font-size: 16px;
+  }
+  .ufRoom .algoWorkshop input {
+    font-size: 16px;
+  }
+}
+@media (max-width: 374px) {
+  .ufRoom .algoWorkshop {
+    --pad: 14px;
+  }
+  .algoWorkshop .algoBar {
+    gap: 4px;
+    padding-inline: 6px;
+  }
+  .algoWorkshop .algoBar h1 {
+    font-size: 18px;
+  }
+  .algoWorkshop .algoPresets button,
+  .algoWorkshop .algoPresets button[aria-pressed="true"] {
+    padding-inline: 9px;
+  }
+  .algoWorkshop .algoBar button.algoSave {
+    padding-inline: 10px;
+  }
+  .algoWorkshop .algoChoices button {
+    padding-inline: 7px;
+  }
+  .algoLimit .algoSlots {
+    gap: 2px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .algoStrip span {
+    transition: flex-grow 0.16s ease;
+  }
+  .algoRail nav button {
+    transition: transform 0.15s;
+  }
+}
+@media (forced-colors: active) {
+  .ufRoom .algoWorkshop input.algoFader {
+    appearance: auto;
+  }
+  .algoWorkshop button[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+  }
+}

@@ -1,6 +1,10 @@
 import type { Ranked } from "../lib/rank";
 import { signals } from "../lib/model";
-export function Score({ r }: { r: Ranked }) {
+export function Score({
+  r,
+}: {
+  r: Pick<Ranked, "parts" | "adjustments" | "score" | "penalty">;
+}) {
   if (!r.parts) return null;
   return (
     <div className="ufScore">

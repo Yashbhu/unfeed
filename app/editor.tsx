@@ -6,20 +6,15 @@ import { FeedRun } from "../lib/feed-run";
 import { formats } from "../lib/media";
 import { rankingKey, changedRules } from "../lib/market";
 import type { Ranked } from "../lib/rank";
-import { coverUrl, base, signals, type Config, type Theme } from "../lib/model";
+import { coverUrl, signals, type Config, type Theme } from "../lib/model";
 import { availableSources, type Coverage } from "../lib/platforms";
 import { storeView } from "./memory";
 import { FeedIdentity } from "./feed-identity";
 import { Brand, SourcePicker, TopicSearch } from "./source-picker";
 import { AgePicker } from "./feed-tuning";
 import { Terms } from "./terms";
+import { presets } from "./ranking-presets";
 export { Brand, Terms };
-const presets: { label: string; weights: Config["weights"] }[] = [
-  { label: "Balanced", weights: base.weights },
-  { label: "Fresh first", weights: [45, 100, 10, 15, 5] },
-  { label: "Popular", weights: [60, 25, 10, 30, 100] },
-];
-
 export function Editor({
   previous,
   requested = false,

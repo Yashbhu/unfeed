@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { db, runtimeUrl } from "../lib/db";
 import { service } from "../lib/service";
+import { sharesOf, withShare } from "../lib/mix-shares";
 import { base } from "../lib/model";
 import {
   compileRule,
@@ -131,6 +132,22 @@ test(
       const recipe = { op: "read", id },
         before = await a(recipe);
       const comparison = await a({ op: "compare", draft });
+      const first = comparison.before.rows[0];
+      assert.equal(first.url, prior.items[0].post.url);
+      // The earlier read has a slightly different freshness timestamp.
+      assert.equal(first.breakdown.parts.length, 5);
+      assert.deepEqual(
+        first.breakdown.parts.slice(2),
+        prior.items[0].parts.slice(2),
+      );
+      assert.equal(first.breakdown.parts[0], prior.items[0].parts[0]);
+      assert.ok(
+        Math.abs(first.breakdown.parts[1] - prior.items[0].parts[1]) < 0.01,
+      );
+      assert.equal(
+        first.breakdown.score - first.breakdown.penalty,
+        first.score,
+      );
       assert.deepEqual(
         comparison.before.rows.map((p: any) => p.id),
         ids(prior),
@@ -158,3 +175,26 @@ test(
     }
   },
 );
+
+test("Mix shows 100% and each slider can reach its exact share", () => {
+  for (const weights of [
+    defaults.weights,
+    [45, 100, 10, 15, 5],
+    [0, 0, 0, 0, 1],
+  ] as Tuning["weights"][]) {
+    assert.equal(
+      sharesOf(weights).reduce((a, b) => a + b),
+      100,
+    );
+    for (let i = 0; i < 5; i++)
+      for (const v of [0, 1, 9, 57, 99, 100]) {
+        const next = withShare(weights, i, v);
+        assert.equal(next[i], v);
+        assert.equal(
+          next.reduce((a, b) => a + b),
+          100,
+        );
+        assert.ok(next.every((n) => Number.isInteger(n) && n >= 0 && n <= 100));
+      }
+  }
+});

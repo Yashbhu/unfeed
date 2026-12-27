@@ -121,7 +121,7 @@ export function ReaderNav({
   const visit = (name: string) => () => go(name);
   const rows = [
     ["Feed preferences", SlidersHorizontal, preferences],
-    ["Advanced ranking", ChartNoAxesColumn, advanced ?? preferences],
+    ["Your algorithm", ChartNoAxesColumn, advanced ?? preferences],
     ["Studio", Palette, visit("Studio")],
     [
       editing || page === "Saved" || page === "Liked"

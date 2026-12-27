@@ -2657,7 +2657,7 @@ export default function Home({
               >
                 Sources
               </button>
-              <button onClick={() => openAdvanced({})}>Advanced</button>
+              <button onClick={() => openAdvanced({})}>Algorithm</button>
             </div>
             <div
               className="preferenceFields"
