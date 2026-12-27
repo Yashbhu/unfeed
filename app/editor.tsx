@@ -517,8 +517,15 @@ export function Editor({
               canRequest &&
               c.topicSearch &&
               c.topics.length &&
-              providers?.some((s) => c.sources.includes(s)) ? (
-                "No saved matches. We’ll search on save."
+              (providers?.some((s) => c.sources.includes(s)) ||
+                c.sources.includes("YouTube")) ? (
+                c.sources.length === 1 &&
+                c.sources[0] === "YouTube" &&
+                !providers?.includes("YouTube") ? (
+                  "We’ll check matching channels on save."
+                ) : (
+                  "No saved matches. We’ll search on save."
+                )
               ) : (
                 "No matches in the library."
               )

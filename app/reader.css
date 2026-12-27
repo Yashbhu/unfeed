@@ -1078,7 +1078,7 @@ body:has(.post:hover) .sidepeek {
     display: flex;
     flex-direction: column;
     position: sticky;
-    top: 76px;
+    top: calc(76px + var(--pin-row, 0px));
     align-self: start;
     max-height: calc(100dvh - 94px);
     overflow: auto;
@@ -1376,7 +1376,7 @@ body:has(.post:hover) .sidepeek {
       );
   }
   .shell.editing .split .editor {
-    top: 78px;
+    top: calc(78px + var(--pin-row, 0px));
   }
   .shell:not(.standalone) .bar .sidepeek {
     width: min(30vw, 48vh);
@@ -1964,13 +1964,13 @@ body:has(.post:hover) .sidepeek {
     gap: 12px;
     padding: 12px;
     width: 100%;
-    height: calc(100dvh - 66px);
+    height: calc(100dvh - 66px - var(--pin-row, 0px));
     min-height: 0;
     margin: 0;
     position: relative;
   }
   .shell[data-design="true"]:not(.standalone):not(.catalog) main {
-    height: calc(100dvh - 122px);
+    height: calc(100dvh - 122px - var(--pin-row, 0px));
     background-image: radial-gradient(#8887 1px, transparent 1.5px);
     background-size: 16px 16px;
   }
@@ -2573,7 +2573,7 @@ body:has(.post:hover) .sidepeek {
 .shell .updateSlot {
   height: 0;
   position: sticky;
-  top: 76px;
+  top: calc(76px + var(--pin-row, 0px));
   z-index: 2;
   display: flow-root;
 }

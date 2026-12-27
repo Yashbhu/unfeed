@@ -43,7 +43,7 @@ Run `npm run integration` on a disposable database and `npm run test:graph` agai
 ## Post language
 
 - [x] Use the language of post text and titles, independent of author names or platform. The server uses ELD locally and strips mentions and links. Only confident predictions appear in the picker. The default **All languages** includes uncertain text. The detector groups Malay and Indonesian and cannot verify the audio language of videos.
-- [x] Apply the private PostgreSQL preference to Home, Liked topics and feed reads before deduplication, diversity and the 60-item limit. Compute choices from candidates that meet the reader's other rules. Keep Saved, editor previews and public listing samples independent. Switching language saves and reranks in a single browser request. Choosing **Show all languages** preserves the current platform.
+- [x] Apply the private PostgreSQL preference to Home, Similar and feed reads before deduplication, diversity and the 60-item limit. Compute choices from candidates that meet the reader's other rules. Keep Liked posts, Saved, editor previews and public listing samples independent. Switching language saves and reranks in a single browser request. Choosing **Show all languages** preserves the current platform.
 - [x] Test current public corpus in an isolated database. Of 78 posts, 73 were classified as English, two Chinese, one Japanese, one Malay or Indonesian and one uncertain. The English feed loaded 20, 40 and 60 posts across all three sources. Japanese survived reload. Switching to YouTube offered a reset when there were no matches.
 - [x] Check compact widths from 320px through 1710px with normal and long language labels. Check Details expanded and collapsed. The picker shares the existing Details row in narrow views and moves next to the source controls on wide readers.
 
@@ -61,3 +61,9 @@ Run `npm run integration` on a disposable database and `npm run test:graph` agai
 - [x] Publish the cross-platform guide and matching FAQ, plus a public ItemList for the Discover links. Keep unpublished, retired and sample-only feeds out of the search index.
 - [x] Use first-party Vercel Web Analytics and Speed Insights in production. Collapse feed IDs into a single route. Skip sensitive screens and discard query strings and fragments. Local runs omit both Vercel components.
 - [x] Run npm run build, npm run integration, npm run test:graph and node scripts/check-search.mjs against the local build. The graph test uses the same 78 posts. No ingestion is involved.
+
+## Sticker placement
+
+- [x] Switch individual pins between Navbar and Page. Keep each position after Apply and reload.
+- [x] Verify the header in Studio, Home, Discover, Saved, sign-in and the landing page. Check all ten pins at 320px, 375px, 640px, 741px, 1024px, 1200px and 1370px.
+- [x] Scroll with both kinds of pin. Confirm art stays opaque and page pins pass taps through.

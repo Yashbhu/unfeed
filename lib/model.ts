@@ -46,6 +46,10 @@ const canvas = z
       ),
   );
 export const theme = z.object({
+  paperTint: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/)
+    .optional(),
   tint: z
     .string()
     .regex(/^#[0-9a-fA-F]{6}$/)

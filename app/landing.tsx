@@ -4,6 +4,7 @@ import { HowItWorks } from "./how";
 import { FeedMap } from "./feed-map";
 import { Computer, Star } from "./net-art";
 import { Cable, Mixer, MixPreview, TopicGlobe } from "./tour";
+import { NavbarPins } from "./decals";
 import { Peeker } from "./peek";
 import { builder, draftKey, loadView, storeView } from "./memory";
 import {
@@ -146,7 +147,14 @@ export function Landing({
   const connected = providers.filter(
     (s) => !prefs.platforms || prefs.platforms.includes(s),
   );
-  const canLookup = !samples && !prefs.paused && connected.length > 0;
+  const channelLookup =
+    !providers.includes("YouTube") &&
+    (!prefs.platforms || prefs.platforms.includes("YouTube"));
+  const canLookup =
+    signed &&
+    !samples &&
+    !prefs.paused &&
+    (connected.length > 0 || channelLookup);
   const parsed = addTopics([], input);
   const choice = firstAction(
     { ...mix, topics: [...(parsed.topics ?? [])] },
@@ -177,10 +185,19 @@ export function Landing({
         ),
         topicSearch: canLookup && lookup,
       });
-    if (action.kind === "browse") return navigate("Home");
+    if (
+      action.kind === "browse" &&
+      (!canLookup ||
+        !next.topics.length ||
+        (!lookup && prefs.topicSearch === false))
+    )
+      return navigate("Home");
     save(true);
     try {
-      await readTopics([...action.interests], canLookup ? lookup : undefined);
+      await readTopics(
+        action.kind === "save" ? [...action.interests] : prefs.interests,
+        canLookup ? lookup : undefined,
+      );
       storeView(key, undefined);
     } catch {
       showError(
@@ -238,6 +255,7 @@ export function Landing({
           <a href="#top" className="frontMark">
             <Mark />
           </a>
+          <NavbarPins items={theme.decals} />
           <a className="deskBrowse" href="#how">
             How it works
           </a>
@@ -282,7 +300,7 @@ export function Landing({
                 "Add topics to your feed or make a separate one in the editor."
               ) : (
                 <>
-                  Pick a topic. Get posts from across the web in one feed.
+                  Pick a topic. Get your feed.
                   {!signed && " No signup needed."}
                 </>
               )}
@@ -354,7 +372,7 @@ export function Landing({
                 <ArrowRight />
               </button>
             </form>
-            {canLookup && choice.kind === "save" && (
+            {canLookup && !!parsed.topics?.length && (
               <div className="publicLookup">
                 <label>
                   <input
@@ -366,9 +384,23 @@ export function Landing({
                   Find new posts
                 </label>
                 <details>
-                  <summary>How it works</summary>On submit, Unfeed can send
-                  topic words to {connected.join(", ")}. Only public results are
-                  shared. Turn this off for private topics.
+                  <summary>How it works</summary>
+                  {channelLookup && "YouTube checks matching channels only. "}
+                  {!!connected.length && (
+                    <>
+                      When needed, Unfeed can send saved topics to{" "}
+                      {connected
+                        .map((s) =>
+                          s === "News"
+                            ? "News (Global Voices, Mongabay, NASA)"
+                            : s,
+                        )
+                        .join(", ")}
+                      .{" "}
+                    </>
+                  )}
+                  Only public results are shared. Turn this off for private
+                  topics.
                 </details>
               </div>
             )}

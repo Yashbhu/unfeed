@@ -64,7 +64,7 @@ Production build and 13 isolated tests passed. Reviewed desktop at 1280px and mo
 
 Studio stores colors, type, density, mascot visibility, layout and one optional preset sticker. The reader layout toggle lasts until navigation. Narrow phones use one column. Thumbnails load directly from i.ytimg.com for verified YouTube IDs, without a referrer. Failed previews hide and preserve source links. Review third-party image access in privacy disclosures. No new paid searches. Hosting, production storage and official badge remain open.
 
-One form handles names, artwork, sources, topics, exclusions and ranking. Advanced settings holds individual weights and stricter filtering. Liked topics matches keywords across stored sources using up to 50 recent Unfeed likes outside preview. No external account sync or LLM.
+One form handles names, artwork, sources, topics, exclusions and ranking. Advanced settings holds individual weights and stricter filtering. Liked posts shows the originals. Similar matches keywords across stored sources using up to 50 recent Unfeed likes outside preview. No external account sync or LLM.
 
 Ranking changes refresh the preview after 240 ms. Mascot selection stays in Studio. At 740px and below, the form sits above the stream.
 

@@ -7,6 +7,7 @@ export function Continue({
   total,
   explore,
   hasMore = false,
+  remote = false,
   disabled = false,
   pending = false,
   retry = false,
@@ -17,6 +18,7 @@ export function Continue({
   total: number;
   explore: () => void;
   hasMore?: boolean;
+  remote?: boolean;
   disabled?: boolean;
   pending?: boolean;
   retry?: boolean;
@@ -27,7 +29,7 @@ export function Continue({
   useLayoutEffect(() => {
     latest.current = next;
   }, [next]);
-  const available = total > limit || hasMore;
+  const available = total > limit || hasMore || remote;
   useEffect(() => {
     const target = bottom.current;
     if (
@@ -45,22 +47,30 @@ export function Continue({
         ? stream
         : null;
     let active = true;
+    const scroller = root ?? window;
+    let near = false;
+    const advance = () => {
+      if (!active || !near || document.hidden || (remote && !navigator.onLine))
+        return;
+      active = false;
+      observer.disconnect();
+      latest.current();
+    };
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (active && entry.isIntersecting) {
-          active = false;
-          observer.disconnect();
-          latest.current();
-        }
+        near = entry.isIntersecting;
+        if (!remote || (root ? root.scrollTop : window.scrollY) > 0) advance();
       },
       { root, rootMargin: "0px 0px 900px 0px" },
     );
     observer.observe(target);
+    if (remote) scroller.addEventListener("scroll", advance, { passive: true });
     return () => {
       active = false;
+      scroller.removeEventListener("scroll", advance);
       observer.disconnect();
     };
-  }, [limit, total, available, pending, disabled, retry]);
+  }, [limit, total, available, pending, disabled, retry, remote]);
   return (
     <div ref={bottom} className="pageEnd">
       {available ? (

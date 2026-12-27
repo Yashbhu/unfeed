@@ -1,14 +1,46 @@
-/* Shield restored private pages until the server confirms the browser session. */
-html[data-checking] body > *,
-html[data-checking] dialog[open] {
+/* Keep private pages covered until the returning session is confirmed. */
+html[data-checking] body > :not(#viewerCheck),
+html[data-checking] dialog[open]:not(#viewerCheck) {
   visibility: hidden !important;
   pointer-events: none !important;
 }
-html[data-checking="offline"] body:before {
-  content: "Couldn’t verify your session. Reconnect or reload this page.";
-  display: block;
-  padding: 10vh 24px;
+#viewerCheck:not([open]) {
+  display: none;
+}
+#viewerCheck::backdrop {
+  background: #fff29f;
+}
+#viewerCheck {
+  color-scheme: light;
+  color: #171519;
+  background: #fff29f;
+  padding: 28px;
+  width: min(90vw, 380px);
   text-align: center;
+  margin: auto;
+  border: none;
+  box-shadow: none;
+  line-height: 1.45;
+}
+#viewerCheck strong {
+  font:
+    34px Lilita,
+    sans-serif;
+}
+#viewerStatus {
+  margin-top: 10px;
+}
+#viewerCheck button {
+  margin: 20px auto 0;
+  background: #171519;
+  color: #fff;
+  border: none;
+  border-radius: 12px;
+  padding: 12px 20px;
+}
+html:not([data-checking="offline"]) #viewerCheck .retrying,
+html[data-checking="offline"] #viewerCheck .verifying {
+  display: none;
 }
 .portrait {
   display: grid;
@@ -576,7 +608,7 @@ html[data-checking="offline"] body:before {
 }
 @media (max-width: 740px) {
   .shell .profilePage .profileTitle {
-    top: 56px;
+    top: calc(56px + var(--pin-row, 0px));
   }
   .shell .profilePage .profileTitle h1 {
     font-size: 30px;

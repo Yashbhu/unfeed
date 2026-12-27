@@ -1,0 +1,39 @@
+import { lowSignal } from "./post-quality";
+import { db } from "./db";
+import type { Entry } from "./discovery";
+import type { Source } from "./platforms";
+import { expand, tokens } from "./topics";
+import { verifiedReceipt } from "./provenance";
+
+// Search the full verified index, including stories outside the initial recent window.
+// The browser supplies plain words only. Never forward them to a provider here.
+export async function searchIndex(
+  term: string,
+  source?: Source,
+): Promise<Entry[]> {
+  const words = [...new Set(tokens(term))];
+  if (!words.length || words.length > 12) return [];
+  const full = words
+    .map((w) => "(" + [w, ...expand([w])].join(" | ") + ")")
+    .join(" & ");
+  const { rows } = await db.query<Entry>(
+    `
+  with q as (select to_tsquery('simple',$1) terms, phraseto_tsquery('simple',$2) phrase),
+  ranked as (
+    select p.id,p.data,p.source,p.published,
+    (p.document @@ q.phrase)::int + ts_rank_cd(p.document,q.terms,32) as relevance
+    from posts p join runs r on r.id=p.run cross join q
+    where ($3::text is null or p.source=$3) and p.document @@ q.terms
+    and not exists(select from removed where target=p.id)
+    and ${verifiedReceipt}
+    order by relevance desc,p.published desc,p.id limit 80
+  )
+  select id,source,data->>'author' author,data->>'creator' creator,data->>'community' community,
+    data->>'url' url,data->>'date' date,data#>>'{media,kind}' kind,
+    left(ts_headline('simple',concat_ws(' ',data->>'title',data->>'body'),q.terms,
+    'StartSel="", StopSel="", MaxWords=42, MinWords=12, MaxFragments=2'),400) excerpt
+  from ranked cross join q order by relevance desc,published desc,id`,
+    [full, term, source ?? null],
+  );
+  return rows.filter((p) => !lowSignal(p.source, p.excerpt));
+}

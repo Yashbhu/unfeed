@@ -43,6 +43,25 @@ export function subject(text: string) {
     " "
   );
 }
+// Require every distinct word in a short window. Avoid joining unrelated
+// mentions from opposite ends of a long post or bridging title and body.
+export function nearbyTopic(text: string[], terms: string[]) {
+  if (
+    terms.length < 2 ||
+    terms.length > 5 ||
+    new Set(terms).size !== terms.length
+  )
+    return false;
+  const first = terms[0];
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] !== first) continue;
+    let next = 1;
+    for (let j = i + 1; j < Math.min(text.length, i + terms.length + 3); j++) {
+      if (text[j] === terms[next] && ++next === terms.length) return true;
+    }
+  }
+  return false;
+}
 export function topicEvidence(
   p: Pick<Post, "title" | "body" | "community">,
   term: string,
@@ -50,7 +69,13 @@ export function topicEvidence(
   const doc = subject([p.title, p.body, p.community].join(" "));
   return [term, ...expand([term])].some((v) => {
     const q = tokens(v).join(" ");
-    return !!q && doc.includes(" " + q + " ");
+    return (
+      !!q &&
+      (doc.includes(" " + q + " ") ||
+        [p.title, p.body].some((field) =>
+          nearbyTopic(tokens(subject(field)), tokens(q)),
+        ))
+    );
   });
 }
 export function wordQuery(query: string) {

@@ -1,3 +1,4 @@
+import { postQuality, lowSignal } from "./post-quality";
 import { wordQuery, subject, tokens } from "./topics";
 import type { Post } from "./content";
 import type { Algo } from "./model";
@@ -37,6 +38,7 @@ function group(entries: Entry[], by: "creator" | "community") {
 }
 
 export function discover(feeds: Algo[], entries: Entry[], search: string) {
+  entries = entries.filter((p) => !lowSignal(p.source, p.excerpt));
   const matches = wordQuery(search);
   const composite = tokens(search).length > 1;
   const posts = entries.filter(
@@ -51,6 +53,22 @@ export function discover(feeds: Algo[], entries: Entry[], search: string) {
             (t) => t?.toLowerCase() === search.trim().toLowerCase(),
           ))),
   );
+  if (search.trim()) {
+    const phrase = " " + tokens(search).join(" ") + " ";
+    const score = new Map(
+      posts.map((p) => {
+        const exact = subject(p.excerpt).includes(phrase);
+        const q = postQuality("", p.excerpt);
+        return [p, (exact ? 0.25 : 0) + q.quality] as const;
+      }),
+    );
+    posts.sort(
+      (a, b) =>
+        score.get(b)! - score.get(a)! ||
+        (b.date ?? "").localeCompare(a.date ?? "") ||
+        a.id.localeCompare(b.id),
+    );
+  }
   const matched = new Set(posts);
   return {
     Feeds: marketFeeds(feeds, search, "All", "Community first").sort(

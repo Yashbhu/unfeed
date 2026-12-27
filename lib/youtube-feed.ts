@@ -134,12 +134,14 @@ async function check() {
   };
 }
 
-export async function channelFeed(channel: string) {
+export async function channelFeed(channel: string, deadline?: AbortSignal) {
   if (!validChannel.test(channel)) throw Error("Invalid channel");
   const r = await fetch(
     "https://www.youtube.com/feeds/videos.xml?channel_id=" + channel,
     {
-      signal: AbortSignal.timeout(2700),
+      signal: deadline
+        ? AbortSignal.any([deadline, AbortSignal.timeout(2700)])
+        : AbortSignal.timeout(2700),
       redirect: "error",
       cache: "no-store",
       headers: { Accept: "application/atom+xml,application/xml,text/xml" },

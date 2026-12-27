@@ -2,11 +2,14 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import { normalize, type Source, type Post } from "./content";
 import { readMedia } from "./media";
+import { reservePublisher, deferPublisher } from "./web-window";
+import { deskFor } from "./web-sources";
 import { candidates } from "./publishers";
 import { topicEvidence } from "./topics";
 import { archiveItems, archiveURL } from "./open-images";
 
 export const publicLookups = [
+  "News",
   "Wikimedia Commons",
   "Medium",
   "Hacker News",
@@ -137,8 +140,31 @@ async function download(
   source: TopicProvider,
   term: string,
   signal: AbortSignal,
+  publisher?: string,
+  cursor?: string,
 ) {
+  const page: Record<string, string> = cursor ? { page: cursor } : {};
   switch (source) {
+    case "News": {
+      const site = deskFor(publisher);
+      if (!site) throw Error("Unknown news publisher");
+      await reservePublisher(site.host);
+      return get(
+        url("https://" + site.host + "/wp-json/wp/v2/posts", {
+          search: term,
+          per_page: "20",
+          ...page,
+          status: "publish",
+          after: new Date(Date.now() - 604800000).toISOString(),
+          _fields: "id,status,type,date_gmt,link,title",
+        }),
+        signal,
+      ).catch(async (error) => {
+        if (error instanceof SourceBackoff)
+          await deferPublisher(site.host, error.until);
+        throw error;
+      });
+    }
     case "Medium":
       return get(
         new URL(
@@ -150,7 +176,7 @@ async function download(
     case "Wikimedia Commons":
     case "Art Institute of Chicago":
       return get(
-        archiveURL(source, term),
+        archiveURL(source, term, cursor),
         signal,
         source === "Art Institute of Chicago"
           ? {
@@ -167,7 +193,8 @@ async function download(
         url("https://api.github.com/search/repositories", {
           q: '"' + term + '" in:name,description stars:>=20 fork:false',
           sort: "updated",
-          per_page: "12",
+          per_page: "20",
+          ...page,
         }),
         signal,
       );
@@ -177,6 +204,7 @@ async function download(
           tags: "story",
           query: term,
           hitsPerPage: "20",
+          ...page,
         }),
         signal,
       );
@@ -186,7 +214,8 @@ async function download(
           part: "snippet",
           type: "video",
           q: term,
-          maxResults: "12",
+          maxResults: "20",
+          ...(cursor ? { pageToken: cursor } : {}),
           safeSearch: "strict",
           publishedAfter: new Date(Date.now() - 604800000).toISOString(),
         }),
@@ -199,7 +228,7 @@ async function download(
           q: term,
           search_type: "RECENT",
           fields: "id,username,permalink,text,timestamp,shortcode",
-          limit: "10",
+          limit: "20",
         }),
         signal,
         auth(process.env.THREADS_SEARCH_TOKEN!),
@@ -210,6 +239,7 @@ async function download(
           term,
           country_code: "US",
           limit: "10",
+          ...(cursor ? { bookmark: cursor } : {}),
         }),
         signal,
         auth(process.env.PINTEREST_SEARCH_TOKEN!),
@@ -234,7 +264,7 @@ async function download(
         url(base + id + "/recent_media", {
           user_id: settings.user,
           fields: "id,caption,media_type,media_url,permalink,timestamp",
-          limit: "12",
+          limit: "20",
         }),
         signal,
         headers,
@@ -413,11 +443,49 @@ function parseItem(s: Source, raw: unknown, observed: number): Post {
       throw Error("Unexpected source");
   }
 }
+const headline = z.object({
+  id: z.number().positive().int().safe(),
+  type: z.literal("post"),
+  status: z.literal("publish"),
+  date_gmt: z.string().regex(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/),
+  link: z.string().max(2048),
+  title: z.object({ rendered: z.string().max(1500) }),
+});
+function webArticle(raw: unknown, publisher?: string) {
+  const site = deskFor(publisher),
+    item = headline.parse(raw);
+  if (
+    !site?.link.test(item.link) ||
+    new URL(item.link).href !== item.link ||
+    /%(?:2e|2f|5c)/i.test(item.link)
+  )
+    throw Error("Publisher mismatch");
+  const title = item.title.rendered
+    .replace(/&(#\d+|amp|quot|nbsp|apos);/g, (_, v: string) =>
+      v.startsWith("#")
+        ? String.fromCodePoint(Number(v.slice(1)))
+        : (
+            { amp: "&", quot: '"', nbsp: " ", apos: "'" } as Record<
+              string,
+              string
+            >
+          )[v],
+    )
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!title || title.length > 450 || /[<>\x00-\x1f]/.test(title))
+    throw Error("Invalid headline");
+  const publishedAt = new Date(item.date_gmt + "Z").toISOString();
+  if (!publishedAt.startsWith(item.date_gmt))
+    throw Error("Invalid publication date");
+  return normalize("News", { title, publishedAt, url: item.link });
+}
 export function topicItems(
   source: TopicProvider,
   term: string,
   body: string,
   now = Date.now(),
+  publisher?: string,
 ) {
   const rows: Post[] = [];
   if (source === "Wikimedia Commons" || source === "Art Institute of Chicago") {
@@ -440,7 +508,11 @@ export function topicItems(
       throw Error("Invalid result list");
     for (const item of raw) {
       try {
-        rows.push(parseItem(source, item, now));
+        rows.push(
+          source === "News"
+            ? webArticle(item, publisher)
+            : parseItem(source, item, now),
+        );
       } catch {
         /* A malformed record cannot poison a page. */
       }
@@ -459,10 +531,66 @@ export function topicItems(
     );
   });
 }
+// Only provider-issued fields are used. Never follow a URL in the response.
+export function continuation(
+  source: TopicProvider,
+  body: string,
+  cursor?: string,
+): string | undefined {
+  if (source === "Medium" || source === "Instagram" || source === "Threads")
+    return;
+  const data = JSON.parse(body);
+  const page = Number(cursor ?? (source === "Hacker News" ? 0 : 1));
+  let next: unknown;
+  switch (source) {
+    case "GitHub":
+      if (data.items?.length === 20 && data.total_count > page * 20)
+        next = page + 1;
+      break;
+    case "News":
+      if (Array.isArray(data) && data.length === 20) next = page + 1;
+      break;
+    case "Hacker News":
+      if (data.page === page && page + 1 < data.nbPages) next = page + 1;
+      break;
+    case "Art Institute of Chicago":
+      if (
+        data.pagination?.current_page === page &&
+        page < data.pagination.total_pages
+      )
+        next = page + 1;
+      break;
+    case "Wikimedia Commons": {
+      const offset = data.continue?.gsroffset;
+      if (
+        Number.isSafeInteger(offset) &&
+        offset > Number(cursor ?? 0) &&
+        offset <= 500
+      )
+        next = offset;
+      break;
+    }
+    case "YouTube":
+      next = data.nextPageToken;
+      break;
+    case "Pinterest":
+      next = data.bookmark;
+      break;
+  }
+  if (typeof next === "number") next = String(next);
+  return typeof next === "string" &&
+    next !== cursor &&
+    /^[!-~]{1,1024}$/.test(next)
+    ? next
+    : undefined;
+}
+
 export async function fetchTopic(
   source: TopicProvider,
   term: string,
   signal: AbortSignal,
+  publisher?: string,
+  cursor?: string,
 ) {
   if (
     !configuredLookups().includes(source) ||
@@ -470,17 +598,14 @@ export async function fetchTopic(
     safeKeyword(term) !== term
   )
     throw Error("Inactive topic source");
-  const bytes = await download(source, term, signal);
-  const items = topicItems(
-    source,
-    term,
-    new TextDecoder("utf-8", { fatal: true }).decode(bytes),
-  );
+  const bytes = await download(source, term, signal, publisher, cursor);
+  const body = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  const items = topicItems(source, term, body, Date.now(), publisher);
   const proof =
     "topic:" +
     createHash("sha256")
-      .update(source + "\0" + term + "\0")
+      .update(source + (publisher ?? "") + "\0" + term + "\0")
       .update(bytes)
       .digest("hex");
-  return { items, proof };
+  return { items, proof, next: continuation(source, body, cursor) };
 }

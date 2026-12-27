@@ -1,3 +1,5 @@
+import { NavbarPins } from "./decals";
+import type { Theme } from "../lib/model";
 import { SignOut } from "./sign-out";
 import { PeekingPlanet } from "./planets";
 import { Portrait } from "./portrait";
@@ -43,6 +45,7 @@ const destinations = [
   ["My feeds", "Library", Layers],
 ] as const;
 export function ReaderNav({
+  pins,
   friends,
   page,
   canBack,
@@ -58,6 +61,7 @@ export function ReaderNav({
   advanced,
   graph,
 }: {
+  pins?: Theme["decals"];
   friends: React.ReactNode;
   page: string;
   canBack: boolean;
@@ -75,7 +79,7 @@ export function ReaderNav({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const preloadGraph =
-    !editing && ["Home", "Feed", "Saved", "Liked"].includes(page);
+    !editing && ["Home", "Feed", "Saved", "Liked", "Similar"].includes(page);
   useEffect(() => {
     if (!interactive || !ready || !preloadGraph) return;
     const net = (
@@ -103,11 +107,15 @@ export function ReaderNav({
         origin &&
         ["My feeds", "Explore", "Saved"].includes(origin)
       ? origin
-      : page === "Liked" || page === "Feed"
-        ? "Home"
-        : page;
+      : page === "Liked"
+        ? "Saved"
+        : page === "Similar" || page === "Feed"
+          ? "Home"
+          : page;
   const detail =
-    ["Feed", "People", "Profile", "Studio", "Liked"].includes(page) && !editing;
+    ["Feed", "People", "Profile", "Studio", "Liked", "Similar"].includes(
+      page,
+    ) && !editing;
   const back = () => (canBack ? history.back() : go("Home"));
   const visit = (name: string) => () => go(name);
   const rows = [
@@ -115,11 +123,13 @@ export function ReaderNav({
     ["Advanced ranking", ChartNoAxesColumn, advanced ?? preferences],
     ["Studio", Palette, visit("Studio")],
     [
-      editing || page === "Saved" ? "Post connections" : "Your graph",
+      editing || page === "Saved" || page === "Liked"
+        ? "Post connections"
+        : "Your graph",
       Network,
       graph,
     ],
-    ["Liked topics", Heart, visit("Liked")],
+    ["Liked posts", Heart, visit("Liked")],
     ["Curators", Users, visit("People")],
   ] as const;
   return (
@@ -136,6 +146,7 @@ export function ReaderNav({
       <a href={landing} className="word">
         unfeed.
       </a>
+      <NavbarPins items={pins} />
       <nav aria-label="Main">
         {destinations.map(([route, label, Icon]) => (
           <button
@@ -168,7 +179,7 @@ export function ReaderNav({
         {...graphTrigger(ready && interactive)}
         aria-label="Open graph"
         title={
-          editing || page === "Saved"
+          editing || page === "Saved" || page === "Liked"
             ? "Explore post connections"
             : "Explore your graph"
         }

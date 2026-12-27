@@ -1,0 +1,166 @@
+/* One Studio palette for the reader, the public site and dialogs. */
+html[data-site-skin] {
+  --site-display: Lilita, sans-serif;
+  --site-weight: 400;
+  --site-highlight: var(--site-accent);
+  --site-grid: none;
+}
+html[data-site-skin="Paper"] {
+  --site-display: "Fraunces Variable", Georgia, serif;
+  --site-weight: 620;
+}
+html[data-site-skin="Carbon"] {
+  --site-display: "Space Grotesk Variable", sans-serif;
+  --site-weight: 700;
+  --site-highlight: #ff936e;
+}
+html[data-site-skin="Mixtape"] {
+  --site-grid:
+    linear-gradient(#a478ce20 1px, transparent 1px),
+    linear-gradient(90deg, #a478ce20 1px, transparent 1px);
+}
+html[data-site-skin] .shell[data-skin][data-paper][data-accent] {
+  --accent: var(--site-accent);
+  --paper: var(--site-paper);
+  background-color: var(--page-canvas);
+}
+html[data-site-skin] :is(.front, .guideBook, .privacyPage, .fbPage) {
+  --paper: var(--site-paper);
+  --cream: var(--site-paper);
+  --sun: var(--site-accent);
+  --butter: var(--site-accent);
+  background-color: var(--page-canvas);
+  background-image: var(--site-grid);
+  background-size: 18px 18px;
+}
+html[data-site-skin] .front .frontTop {
+  background-color: transparent;
+}
+html[data-site-skin] .privacyPage article,
+html[data-site-skin] .shell ~ .mobilePrivacy,
+html[data-site-skin] #viewerCheck {
+  background: var(--site-paper);
+}
+html[data-site-skin] #viewerCheck::backdrop {
+  background: var(--page-canvas);
+}
+html[data-site-skin]
+  :is(.fbIntro, .fbInbox, .privacyPage, .guideBook, .front)
+  :is(h1, h2) {
+  font-family: var(--site-display);
+  font-weight: var(--site-weight);
+}
+html[data-site-skin] dialog.ufRoom {
+  --paper: var(--site-paper);
+  --sun: var(--site-highlight);
+  --butter-yellow: var(--site-highlight);
+}
+html[data-site-skin="Carbon"] :is(.fbPage, .front, .guideBook) {
+  color: #faf8f4;
+}
+html[data-site-skin="Carbon"]
+  :is(
+    .fbPaper,
+    .fbLogin,
+    .fbInbox article,
+    .guideBook article,
+    .guideBook .guideList,
+    .front > :not(.frontTop)
+  ) {
+  color: #19171a;
+}
+html[data-site-skin="Carbon"] .fbPage > header a,
+html[data-site-skin="Carbon"] .fbIntro > p,
+html[data-site-skin="Carbon"] .shell .entryNav {
+  color: #faf8f4;
+}
+/* Carbon uses the same dark surround and light reading surfaces as the feed. */
+html[data-site-skin="Carbon"] .front {
+  background: var(--site-paper);
+}
+html[data-site-skin="Carbon"] .front .frontTop {
+  background: var(--page-canvas);
+}
+html[data-site-skin="Carbon"] .front .frontNav .frontLogin {
+  color: #19171a;
+  background: var(--site-highlight);
+}
+html[data-site-skin="Carbon"]
+  .front
+  .frontTop
+  :is(.startMix, .sampleKeys, .sampleSlip, .firstLook, .publicLookup .detail),
+html[data-site-skin="Carbon"] .front .frontTop input {
+  color: #19171a;
+}
+html[data-site-skin="Carbon"]
+  .front
+  .frontTop
+  :is(.manifesto > p, .launchRow .lightLink, .frontMark, .openReader) {
+  color: #faf8f4;
+}
+html[data-site-skin="Carbon"] .guideBook > article,
+html[data-site-skin="Carbon"] .guideBook .guideList,
+html[data-site-skin="Carbon"] .guideBook > .bookLead {
+  background: var(--site-paper);
+  color: #19171a;
+  padding: clamp(16px, 3vw, 36px);
+  border-radius: 18px;
+}
+html[data-site-skin="Carbon"] .guideBook > .bookLead {
+  margin-bottom: 22px;
+}
+html[data-site-skin] .guideBook .bookMark span {
+  color: var(--site-highlight);
+}
+
+.shell .stream .collectionSwitch {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-block: 14px 10px;
+}
+.shell .stream .collectionSwitch button,
+.shell .stream .likeSwitch {
+  min-height: 40px;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 24px;
+  font-size: 15px;
+  letter-spacing: -0.02em;
+  font-weight: 620;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+.shell .stream .collectionSwitch svg,
+.shell .stream .likeSwitch svg {
+  height: 16px;
+  width: 16px;
+}
+.shell .stream .collectionSwitch button[aria-pressed="true"] {
+  background: var(--active);
+  color: var(--selected);
+}
+.shell .stream .collectionSwitch button[aria-pressed="true"] svg {
+  fill: currentColor;
+}
+.shell .stream .collectionSwitch button:last-child:not([aria-pressed]) {
+  margin-left: auto;
+  background: transparent;
+}
+.shell .stream .collectionSwitch button:hover:not([aria-pressed="true"]),
+.shell .stream .likeSwitch:hover {
+  background: var(--accent);
+}
+.shell .stream .likeSwitch {
+  margin-top: 10px;
+}
+.shell .stream .postActions button[aria-pressed="true"] .lucide-heart {
+  color: #b62358;
+}
+@media (max-width: 480px) {
+  .shell .stream .collectionSwitch button {
+    font-size: 14px;
+    padding-inline: 10px;
+  }
+}

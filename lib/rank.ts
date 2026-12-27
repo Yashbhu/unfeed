@@ -1,3 +1,4 @@
+import { postQuality, lowSignal } from "./post-quality";
 import { relatedTerms } from "./topic-context";
 import { channelMatch } from "./channels";
 import { compileRule, type Tuning } from "./tuning";
@@ -7,7 +8,7 @@ import type { Features } from "./retrieve";
 import type { Affinities } from "./graph";
 import type { Post } from "./content";
 import type { Config, Pref } from "./model";
-import { tokens, expand, subject } from "./topics";
+import { tokens, expand, subject, nearbyTopic } from "./topics";
 export { expand, likedTopics, topicKeys } from "./topics";
 const compact = (t: string) => " " + tokens(t).join(" ") + " ";
 export type History = {
@@ -65,6 +66,7 @@ export function rank(
       ),
     );
     if (
+      lowSignal(post.source, post.title + " " + post.body) ||
       !c.sources.includes(post.source) ||
       (c.format && formatOf(post) !== c.format) ||
       hidden.has(post.id) ||
@@ -90,10 +92,33 @@ export function rank(
       ] as const,
   );
   const related = [...new Set(variants.flatMap(([, v]) => v))];
+  const phrases = variants
+    .map(([t, aliases]) => ({
+      t,
+      words: [t, ...aliases]
+        .map(tokens)
+        .filter((w) => w.length >= 2 && w.length <= 5),
+    }))
+    .filter((v) => v.words.length);
   const candidates = eligiblePosts.flatMap(({ post, text }) => {
     const content = subject([post.title, post.body, post.community].join(" "));
     const hits = matches(content, c.topics),
       neighbors = matches(content, related);
+    const fields =
+      !c.strict && phrases.length
+        ? [tokens(subject(post.title)), tokens(subject(post.body))]
+        : [];
+    const proximity = fields.length
+      ? phrases
+          .filter(
+            ({ t, words }) =>
+              !hits.includes(t) &&
+              words.some((phrase) =>
+                fields.some((field) => nearbyTopic(field, phrase)),
+              ),
+          )
+          .map((v) => v.t)
+      : [];
     const linkedTerms = variants
       .filter(
         ([t, aliases]) =>
@@ -126,7 +151,11 @@ export function rank(
     const discovery =
       !!c.topics.length &&
       !hits.length &&
-      (c.strict || (!neighbors.length && !channelTopic && !matchesMeaning));
+      (c.strict ||
+        (!proximity.length &&
+          !neighbors.length &&
+          !channelTopic &&
+          !matchesMeaning));
     if (discovery) {
       if (!options.discovery || c.strict || mode !== "personal") return [];
       // Do not attribute weak semantic similarity to a matched interest.
@@ -185,15 +214,9 @@ export function rank(
       (post.title || post.body).replace(/https?:\/\/\S+/g, ""),
     );
     const unique = new Set(words);
-    const linked = /https?:\/\//.test(post.body),
-      spam = (post.body.match(/https?:\/\//g) ?? []).length > 3;
-    const promo =
-      /\b(join (?:our|the) (?:free )?live show|use (?:my |our )?(?:promo |discount )?code|buy now|sign up today|limited time offer)\b/i.test(
-        post.title + " " + post.body,
-      );
-    const quality = Math.max(
-      0.05,
-      0.6 + (linked ? 0.05 : 0) - (spam ? 0.25 : 0) - (promo ? 0.4 : 0),
+    const { quality, detail, repetitive, linked, promo, spam } = postQuality(
+      post.title,
+      post.body,
     );
     const hours = Math.max(0, (now - Date.parse(post.date)) / 36e5);
     const lexical = !c.topics.length
@@ -207,9 +230,11 @@ export function rank(
               (prominent ? 0 : 0.28) -
               (reply ? 0.18 : 0),
           )
-        : neighbors.length || channelTopic
-          ? 0.42
-          : 0;
+        : proximity.length
+          ? 0.68
+          : neighbors.length || channelTopic
+            ? 0.42
+            : 0;
     const meaning = semantic
       ? Math.min(1, Math.max(0, (semantic.cosine - 0.25) / 0.5))
       : 0;
@@ -251,6 +276,7 @@ export function rank(
               ? tuning.explore
               : 0,
         },
+        ...(proximity.length ? { proximity } : {}),
         linkedTerms,
         topicSpot: undefined as string | undefined,
         matchedTopics: discovery
@@ -259,6 +285,7 @@ export function rank(
               .filter(
                 ([t, aliases]) =>
                   hits.includes(t) ||
+                  proximity.includes(t) ||
                   (channelTopic &&
                     channelMatch(post.creator, [t]) !== undefined) ||
                   (matchesMeaning && semantic?.topic === t) ||
@@ -278,6 +305,8 @@ export function rank(
         linked,
         spam,
         promo,
+        repetitive,
+        detail,
         learned: paths ? learned.map((e) => e.topic) : legacy,
         evidence,
         cohort:

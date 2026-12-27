@@ -5,7 +5,7 @@ import type { archives } from "./platforms";
 
 type Archive = (typeof archives)[number];
 
-export function archiveURL(source: Archive, term: string) {
+export function archiveURL(source: Archive, term: string, cursor?: string) {
   const commons = source === "Wikimedia Commons";
   const u = new URL(
     commons
@@ -22,7 +22,7 @@ export function archiveURL(source: Archive, term: string) {
           gsrnamespace: "6",
           gsrsearch:
             'intitle:"' + term + '" filetype:bitmap hastemplate:CC-zero',
-          gsrlimit: "14",
+          gsrlimit: "25",
           prop: "imageinfo",
           iiprop: "url|extmetadata|mime|size",
           iiurlwidth: "640",
@@ -32,11 +32,12 @@ export function archiveURL(source: Archive, term: string) {
       : new URLSearchParams({
           q: term,
           "query[term][is_public_domain]": "true",
-          limit: "15",
+          limit: "25",
           fields:
             "id,title,artist_title,date_display,image_id,is_public_domain,subject_titles,classification_title,artwork_type_title,thumbnail",
         })
   ).toString();
+  if (cursor) u.searchParams.set(commons ? "gsroffset" : "page", cursor);
   return u;
 }
 const id = z.number().int().positive().safe();
@@ -91,7 +92,7 @@ export function archiveItems(
   now: number,
 ): Post[] {
   const commons = source === "Wikimedia Commons";
-  const list = z.array(z.unknown()).max(20);
+  const list = z.array(z.unknown()).max(25);
   const rows = commons
     ? (z
         .object({

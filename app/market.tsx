@@ -1,3 +1,4 @@
+import { useIndex } from "./use-index";
 import {
   Suspense,
   use,
@@ -322,9 +323,15 @@ export function Market(props: Props) {
             ),
           ]
         : list;
+  const { entries, status } = useIndex(
+    props.entries,
+    search,
+    !!props.samples,
+    source,
+  );
   const directory = discover(
     [],
-    source ? props.entries.filter((p) => p.source === source) : props.entries,
+    source ? entries.filter((p) => p.source === source) : entries,
     search,
   );
   const counts = {
@@ -333,7 +340,7 @@ export function Market(props: Props) {
     Communities: directory.Communities.length,
     Posts: directory.Posts.length,
   };
-  const hasIndex = !props.samples && (!!props.entries.length || props.loading);
+  const hasIndex = !props.samples && (!!entries.length || props.loading);
   const section = hasIndex ? tab : "Feeds";
   const filtered = section !== "Feeds";
   const other =
@@ -430,6 +437,7 @@ export function Market(props: Props) {
           <input
             type="search"
             aria-label="Search Discover"
+            maxLength={80}
             name="market"
             autoComplete="off"
             placeholder="Search Discover"
@@ -437,6 +445,7 @@ export function Market(props: Props) {
             onChange={(e) => searchFor(e.target.value)}
           />
         </label>
+        {status && <small role="status">{status}</small>}
         {hasIndex && (
           <div className="discoveryTabs" role="group" aria-label="Browse by">
             {sections.map((key) => (

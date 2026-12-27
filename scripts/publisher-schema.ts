@@ -1,3 +1,4 @@
+import { publishers } from "../lib/web-sources";
 import { publicFeeds, publicSources, publicReceipt } from "../lib/public-feeds";
 
 // Install as schema owner. Keep the DB constraints and fetch allowlist in sync.
@@ -22,6 +23,22 @@ begin
  then raise exception 'Unsafe schema'; end if;
  create index if not exists runs_public_checks on runs(source,created desc) where provider='public-feed';
 
+ -- The background worker has no direct access to reader counters.
+ create or replace function unfeed_publisher_window(site text, retry_at timestamptz)
+ returns boolean language plpgsql security definer set search_path=pg_catalog,pg_temp as $visit$
+ begin
+  if site is null or site not in (${publishers.map((p) => quote(p.host)).join(",")})
+    then raise exception 'Unknown publisher'; end if;
+  if retry_at is null then
+    insert into write_window(person,started,hits) values('publisher-visit:'||site,now(),1)
+     on conflict(person) do update set started=now(),hits=1
+     where write_window.started<now()-interval '10 seconds';
+  else
+    update write_window set started=greatest(started,least(retry_at,now()+interval '7 days'))
+      where person='publisher-visit:'||site;
+  end if;
+  return found;
+ end $visit$;
  create or replace function unfeed_claim_public(eligible text[], background boolean)
  returns table(ticket uuid,platform text,endpoint text,started timestamptz)
  language plpgsql security definer set search_path=pg_catalog,pg_temp as $claim$
@@ -40,8 +57,9 @@ begin
       select max(created) last_check,max(created) filter(where query=address) last_url
       from runs where provider='public-feed' and source=name and created>now()-interval '1 day'
     ) recent on true
-    where name=any(eligible) and (last_check is null or last_check<=now()-interval '3 minutes')
-    order by name,last_url nulls first,address
+    where name=any(eligible) and (name<>'News' or not exists(select from write_window where person='publisher-visit:'||split_part(address,'/',3)
+       and write_window.started>now()-interval '10 seconds')) and (last_check is null or last_check<=now()-interval '3 minutes')
+    order by name,last_url nulls first, case when address='https://www.nasa.gov/feed/' then 0 else 1 end,address
   )
   insert into runs(id,slot,source,query,reserved,status,provider)
    select gen_random_uuid(),'public:'||name||':'||floor(extract(epoch from now())/180),
@@ -55,7 +73,7 @@ begin
  language plpgsql security definer set search_path=pg_catalog,pg_temp as $finish$
  declare item jsonb; added int:=0; published_at timestamptz; sid text; platform text;
  begin
-  if items is null or jsonb_typeof(items)<>'array' or jsonb_array_length(items)>2
+  if items is null or jsonb_typeof(items)<>'array' or jsonb_array_length(items)>8
     or pg_column_size(items)>24576 or (proof is null and items<>'[]'::jsonb)
     or (proof is not null and proof !~ '^feed:[a-f0-9]{64}$')
   then raise exception 'Invalid feed receipt'; end if;
@@ -64,6 +82,7 @@ begin
      and reserved=0 and status='pending' and created>now()-interval '1 minute'
    returning source into platform;
   if not found then raise exception 'Invalid or expired feed ticket'; end if;
+  if platform<>'News' and jsonb_array_length(items)>2 then raise exception 'Publisher limit exceeded'; end if;
   for item in select value from jsonb_array_elements(items) loop
     sid:=item->>'id';
     published_at:=(item->>'date')::timestamptz;
@@ -93,7 +112,7 @@ begin
   return added;
  end $finish$;
 
- foreach signature in array array['unfeed_claim_public(text[],boolean)','unfeed_finish_public(uuid,text,jsonb)'] loop
+ foreach signature in array array['unfeed_publisher_window(text,timestamptz)','unfeed_claim_public(text[],boolean)','unfeed_finish_public(uuid,text,jsonb)'] loop
   execute format('alter function %I.%s set search_path=pg_catalog,%I,pg_temp',ns,signature,ns);
   execute format('revoke all on function %I.%s from public',ns,signature);
   if ns='public' then

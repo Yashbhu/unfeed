@@ -32,7 +32,7 @@
 }
 .market > aside {
   position: sticky;
-  top: 82px;
+  top: calc(82px + var(--pin-row, 0px));
   max-height: calc(100dvh - 100px);
   overflow: auto;
   scrollbar-width: thin;
@@ -501,7 +501,7 @@
 }
 #readerPreview,
 #editRules {
-  scroll-margin-top: 82px;
+  scroll-margin-top: calc(82px + var(--pin-row, 0px));
 }
 @media (min-width: 741px) {
   .shell.editing .feedForm .saveRules {
@@ -697,7 +697,7 @@
   display: block;
   margin: 0;
   padding: 0;
-  top: 76px;
+  top: calc(76px + var(--pin-row, 0px));
 }
 .shell .market .marketTitle {
   min-height: 52px;

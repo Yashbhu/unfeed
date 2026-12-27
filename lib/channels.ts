@@ -18,6 +18,23 @@ export const channelTopics: Readonly<Record<string, readonly string[]>> = {
   UC6VcWc1rAoWdBCM0JxrRQ3A: ["video games", "gaming"], // Rockstar Games
 };
 
+// Cold-start subscriptions. These hints ONLY choose Atom feeds to check.
+// They never make a video eligible or change its score. The general index
+// also learns candidate channels from verified titles for any topic.
+export const channelSubscriptions: Readonly<Record<string, readonly string[]>> =
+  {
+    ...channelTopics,
+    "UCW_X3-IRNdOl9vrZ-zGthlQ": [
+      "cat",
+      "cats",
+      "funny cats",
+      "kitten",
+      "kittens",
+    ], // Funny And Cute Cat's Life
+    UCPs23_11YtBl5mFT0TOyEgA: ["cat", "cats", "funny cats", "pets"], // Clumsy Critters
+    UCv6zotvXO_vp3IA1i8oiA4g: ["cat", "cats", "kitten", "kittens"], // Whiskers
+  };
+
 // A tag identifies the coverage of a channel. It is weaker evidence than
 // a match in a title and never satisfies a literal/required phrase.
 export function channelMatch(creator: string, topics: string[]) {

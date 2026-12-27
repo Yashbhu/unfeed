@@ -1,3 +1,6 @@
+import { reservePublisher, deferPublisher } from "./web-window";
+import { publishers, validateGuid } from "./web-sources";
+import { repositoryAd } from "./post-quality";
 import { unseen } from "./unseen";
 import { createHash } from "node:crypto";
 import { SaxesParser } from "saxes";
@@ -23,12 +26,13 @@ const repo = z.object({
 });
 function repositories(raw: string) {
   const data = z
-    .object({ items: z.array(z.unknown()).max(12) })
+    .object({ items: z.array(z.unknown()).max(20) })
     .parse(JSON.parse(raw));
   return data.items.flatMap((item) => {
     const valid = repo.safeParse(item);
     if (!valid.success) return [];
     const r = valid.data;
+    if (repositoryAd(r.full_name)) return [];
     try {
       return [
         normalize("GitHub", {
@@ -115,7 +119,7 @@ function article(source: RssSource, fields: Fields): Post | undefined {
       creator: source + ":" + author.toLowerCase().slice(0, 100),
     };
   }
-  if (guid !== url) return;
+  if (source === "News" ? !validateGuid(url, guid) : guid !== url) return;
   if (source === "Substack")
     return {
       ...normalize(source, {
@@ -141,6 +145,7 @@ function articles(source: RssSource, xml: string) {
   });
   const path: string[] = [],
     posts: Post[] = [];
+  let atom = false;
   let fields: Fields = {},
     count = 0;
   const keys = new Set([
@@ -161,14 +166,43 @@ function articles(source: RssSource, xml: string) {
   parser.on("text", read);
   parser.on("cdata", read);
   parser.on("opentag", (tag) => {
-    path.push(tag.name);
+    // Atom's public metadata maps to the same fields. Never retain HTML bodies.
+    if (
+      path.length === 0 &&
+      tag.name === "feed" &&
+      source === "News" &&
+      tag.attributes.xmlns === "http://www.w3.org/2005/Atom"
+    ) {
+      atom = true;
+      path.push("rss", "channel");
+      return;
+    }
+    const name =
+      atom && path.length === 2 && tag.name === "entry"
+        ? "item"
+        : atom && path.length === 3 && tag.name === "published"
+          ? "pubDate"
+          : atom && path.length === 3 && tag.name === "id"
+            ? "guid"
+            : tag.name;
+    path.push(name);
+    if (
+      atom &&
+      path.length === 4 &&
+      path[2] === "item" &&
+      name === "link" &&
+      tag.attributes.rel === "alternate" &&
+      tag.attributes.type === "text/html" &&
+      typeof tag.attributes.href === "string"
+    )
+      fields.link = tag.attributes.href;
     if (
       path.length > 20 ||
       path[0] !== "rss" ||
       (path.length === 2 && tag.name !== "channel")
     )
       throw Error("Unexpected RSS");
-    if (path.length === 3 && tag.name === "item") {
+    if (path.length === 3 && name === "item") {
       if (++count > 1024) throw Error("Too many items");
       fields = {};
     }
@@ -192,10 +226,21 @@ export function candidates(
   source: PublicSource,
   text: string,
   now = Date.now(),
+  endpoint?: string,
 ) {
   if (Buffer.byteLength(text) > maxBytes) throw Error("Response too large");
   const posts =
     source === "GitHub" ? repositories(text) : articles(source, text);
+  const publisher =
+    source === "News" && endpoint
+      ? publishers.find((s) => s.feed === endpoint)
+      : undefined;
+  if (
+    source === "News" &&
+    endpoint &&
+    (!publisher || !posts.some((p) => publisher.link.test(p.url)))
+  )
+    throw Error("Wrong publisher");
   const seen = new Set<string>();
   return posts
     .filter((p) => {
@@ -203,6 +248,7 @@ export function candidates(
       if (
         time < now - week ||
         time > now + 300000 ||
+        (publisher && !publisher.link.test(p.url)) ||
         seen.has(p.id) ||
         !publicFeeds[source].link.test(p.url)
       )
@@ -233,7 +279,7 @@ async function download(
   const url = new URL(endpoint);
   const headers: Record<string, string> = {
     "User-Agent": "Unfeed/1.0 (+https://unfeed.yaxh.tech)",
-    Accept: "application/rss+xml,application/xml,text/xml",
+    Accept: "application/rss+xml,application/atom+xml,application/xml,text/xml",
   };
   if (source === "GitHub") {
     if (endpoint !== publicFeeds.GitHub.urls[0])
@@ -252,12 +298,32 @@ async function download(
     if (background && process.env.GH_PUBLIC_TOKEN)
       headers.Authorization = "Bearer " + process.env.GH_PUBLIC_TOKEN;
   }
+  if (source === "News") await reservePublisher(url.hostname);
   const r = await fetch(url, {
     headers,
     signal: AbortSignal.timeout(background ? 6000 : 2700),
     redirect: "error",
     cache: "no-store",
   });
+  if (
+    source === "News" &&
+    (r.status === 429 ||
+      r.status === 503 ||
+      r.status === 403 ||
+      (!r.ok && r.headers.has("retry-after")))
+  ) {
+    const hint = r.headers.get("retry-after") ?? "";
+    const until = /^\d+$/.test(hint)
+      ? Date.now() + Number(hint) * 1000
+      : Date.parse(hint);
+    const min = Date.now() + (r.status === 403 ? 86400000 : 900000);
+    await deferPublisher(
+      url.hostname,
+      new Date(
+        Number.isFinite(until) && until <= 8.64e15 ? Math.max(until, min) : min,
+      ),
+    );
+  }
   const mime = r.headers.get("content-type")?.toLowerCase();
   if (
     !r.ok ||
@@ -289,6 +355,7 @@ async function download(
       source,
       new TextDecoder("utf-8", { fatal: true }).decode(bytes),
       now.getTime(),
+      endpoint,
     );
   } catch {
     throw new PublisherFailure("Invalid document or item identities");
@@ -334,7 +401,10 @@ async function check(
     return {
       source,
       requested: 1,
-      inserted: await finish(receipt, await unseen(items, 2)),
+      inserted: await finish(
+        receipt,
+        await unseen(items, source === "News" ? 8 : 2),
+      ),
     };
   } catch (error) {
     if (background) {
@@ -361,7 +431,10 @@ export async function directPublishers(eligible?: PublicSource[]) {
   const { rows } = await db.query<Ticket>(
     "select * from unfeed_claim_public($1,$2)",
     // Keep existing links readable. Google's /rss path excludes crawlers.
-    [(eligible ?? publicSources).filter((s) => s !== "Google News"), background],
+    [
+      (eligible ?? publicSources).filter((s) => s !== "Google News"),
+      background,
+    ],
   );
   const results = await Promise.allSettled(
     rows.map((t) => check(t, background)),

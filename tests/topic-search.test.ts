@@ -141,6 +141,10 @@ test(
             [1, 2, 3, 4, 5, 6, 7].map((i) => medium(i)).join("") +
               medium(8, "Cars"),
           );
+        if (u.href === "https://medium.com/feed/tag/sarvam-ai")
+          return xml(medium(50, "Sarvam AI"));
+        if (u.href === "https://medium.com/feed/tag/empty-lookup")
+          return xml(medium(51, "Unrelated"));
         if (u.host === "hn.algolia.com")
           return new Response("blocked", { status: 429 });
         if (u.host === "graph.facebook.com") {
@@ -319,6 +323,77 @@ test(
               "https://example.com",
               AbortSignal.timeout(50),
             ),
+          );
+        },
+      );
+      await t.test(
+        "one submit serves the library, then retrieves only current signed-in topics",
+        async () => {
+          const before = calls.length;
+          const quick = (person: string, term: string) =>
+            service(person, {
+              op: "settings",
+              quick: true,
+              reader: { order: "personal" },
+              patch: {
+                ...profile,
+                interests: [term],
+                paused: false,
+                muted: [],
+              },
+            }) as Promise<{
+              reader: { items: { post: { title: string } }[] };
+              selection?: { checking?: boolean };
+            }>;
+          const check = (person: string) =>
+            service(person, { op: "checkTopics" }) as Promise<{
+              selection?: { search?: { added: number } };
+            }>;
+          assert.equal((await quick(guest, "sarvam ai")).selection, undefined);
+          await assert.rejects(check(guest), /Sign in/);
+          await assert.rejects(
+            service(other, { op: "checkTopics", term: "uncommitted" }),
+          );
+          const first = await quick(other, "sarvam ai");
+          assert.equal(first.selection?.checking, true);
+          assert.equal(
+            first.reader.items.some((r) => r.post.title.includes("Sarvam AI")),
+            false,
+          );
+          assert.equal(calls.length, before);
+          await db.query(
+            "update profiles set preferences=preferences||'{\"topicSearch\":false}'::jsonb where person=$1",
+            [other],
+          );
+          assert.equal((await check(other)).selection, undefined);
+          assert.equal(calls.length, before);
+          await quick(other, "sarvam ai");
+          assert.equal((await check(other)).selection?.search?.added, 1);
+          assert.equal(calls.length, before + 1);
+          const cached = await quick(member, "sarvam ai");
+          assert.ok(
+            cached.reader.items.some((r) => r.post.title.includes("Sarvam AI")),
+          );
+          await check(member);
+          assert.equal(calls.length, before + 1);
+          await quick(other, "empty lookup");
+          await check(other);
+          await check(other);
+          assert.equal(calls.length, before + 2);
+          await db.query(
+            "update runs set created=created-interval '16 minutes' where provider='topic-search' and source='Medium'",
+          );
+          await check(member);
+          assert.equal(
+            calls.length,
+            before + 2,
+            "positive results remain shared for four hours",
+          );
+          await check(other);
+          assert.equal(
+            calls.length,
+            before + 3,
+            "empty sources retry after 15 minutes",
           );
         },
       );

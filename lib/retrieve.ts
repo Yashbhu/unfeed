@@ -1,3 +1,5 @@
+import { postCache, hydratePosts, digestSQL } from "./post-cache";
+import { verifiedReceipt } from "./provenance";
 import { channelMatch, channelTopics } from "./channels";
 import { feedbackWeight, neighborFloor, type Tuning } from "./tuning";
 import { existsSync } from "node:fs";
@@ -114,8 +116,9 @@ const candidateSql = (
  union
  (select id from eligible where document @@ to_tsquery('simple',nullif($3,'')) order by ts_rank(document,to_tsquery('simple',nullif($3,''))) desc,published desc,id limit 160)
  union select hit.id from unnest(${picks}::text[]) q(value)
-   cross join lateral (select id from eligible where document @@ phraseto_tsquery('simple',q.value)
-     order by published desc,id limit 16) hit
+   cross join lateral (select id from eligible where document @@ plainto_tsquery('simple',q.value)
+     order by (document @@ phraseto_tsquery('simple',q.value)) desc,
+       ts_rank_cd(document,plainto_tsquery('simple',q.value),32) desc,published desc,id limit 16) hit
  union (select id from eligible where data->>'creator'=any($4) order by published desc,id limit 40)
  union (select id from eligible order by published desc,id limit ${windowCap + 1})
  union select x.id from unnest($1::text[]) s cross join lateral (select id from eligible where source=s order by published desc,id limit 40) x)`;
@@ -123,7 +126,7 @@ const candidateSql = (
 // Combine IDs before fetching JSON. Each candidate travels once even if
 // it matched multiple topics, history seeds and full-text search.
 // Feedback outside the selected channels supplies vectors only.
-const hybridSql = `${candidateSql("$13")},
+const hybridSql = (shared: boolean) => `${candidateSql("$13")},
   hits as (
     select k.ord,h.post,h.distance
     from unnest($7::text[]) with ordinality k(v,ord)
@@ -153,7 +156,7 @@ const hybridSql = `${candidateSql("$13")},
       union all select unnest($10::text[]),false,false
     ) ids group by id
   )
-  select w.id, case when w.candidate then p.data end data,w.baseline,b.idx,b.similarity,
+  select w.id, ${shared ? "null::jsonb data,case when w.candidate then " + digestSQL + " end fingerprint" : "case when w.candidate then p.data end data"},w.baseline,b.idx,b.similarity,
     case when s.post is not null then concat_ws('/',s.tableoid,s.xmin,s.ctid) end version,
     case when k.version is distinct from concat_ws('/',s.tableoid,s.xmin,s.ctid)
       then s.embedding::text end value
@@ -161,7 +164,8 @@ const hybridSql = `${candidateSql("$13")},
   left join best b on b.post=w.id
   left join post_semantics s on s.post=w.id and s.model=$6
   left join unnest($11::text[],$12::text[]) k(post,version) on k.post=w.id
-  where p.run is not null and not exists(select from removed where target=w.id)`;
+  where p.run is not null and not exists(select from removed where target=w.id)
+  ${shared ? "and exists(select from runs r where r.id=p.run and " + verifiedReceipt + ")" : ""}`;
 
 export async function retrieve(
   c: Config,
@@ -182,7 +186,7 @@ export async function retrieve(
       .match(/[\p{L}\p{N}]+/gu) ?? [];
   // Protect small interests from the combined full-text cutoff.
   const picks =
-    c.topics.length > 1
+    c.topics.length > 0
       ? [
           ...new Set(
             [...c.topics, ...(c.strict ? [] : expand(c.topics))]
@@ -205,7 +209,24 @@ export async function retrieve(
       : history.authors,
     c.windowHours ? new Date(now - c.windowHours * 36e5) : "-infinity",
   ];
+  const cache = samples ? undefined : postCache();
   const plain = async () => {
+    if (cache) {
+      const { rows } = await db.query<{
+        id: string;
+        data: Post | null;
+        fingerprint: string;
+      }>(
+        `${candidateSql("$6")} select p.id,null::jsonb data,${digestSQL} fingerprint
+          from pool join posts p using(id) join runs r on r.id=p.run where ${verifiedReceipt}`,
+        [...params, picks],
+      );
+      await hydratePosts(rows, cache);
+      return {
+        posts: rows.flatMap((r) => (r.data ? [r.data] : [])),
+        dense: undefined,
+      };
+    }
     const { rows } = await db.query<{ data: Post }>(
       `${candidateSql("$6")} select data from pool join posts using(id)`,
       [...params, picks],
@@ -262,7 +283,7 @@ export async function retrieve(
       similarity: number;
       version: string | null;
       value: string | null;
-    }>(hybridSql, [
+    }>(hybridSql(!!cache), [
       ...params,
       modelId,
       encoded,
@@ -273,6 +294,7 @@ export async function retrieve(
       [...cached.values()].map((v) => v.version),
       picks,
     ]);
+    if (cache) await hydratePosts(rows, cache);
     for (const {
       id,
       data,

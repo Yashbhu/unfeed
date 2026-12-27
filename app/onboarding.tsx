@@ -48,7 +48,10 @@ export function Setup({ data, userKey, look, skip, generate }: Props) {
   const key = "onboarding." + userKey;
   const imported = availableSources(data.coverage);
   const canRequest =
-    !!data.topicProviders?.length && !data.prefs.paused && !data.samples;
+    !!data.handle &&
+    !!data.topicProviders?.length &&
+    !data.prefs.paused &&
+    !data.samples;
   const [topicSearch, search] = useState(data.prefs.topicSearch ?? true);
   const [selected, select] = useState(data.prefs.interests);
   const [platforms, sources] = useState<Source[]>(
@@ -209,19 +212,13 @@ export function Setup({ data, userKey, look, skip, generate }: Props) {
                 aria-label="Add your own topics"
                 name="topics"
                 autoComplete="off"
-                placeholder="Type a topic and press +"
+                placeholder="Type a topic, then press Enter"
                 maxLength={410}
-                enterKeyHint="done"
+                enterKeyHint="go"
                 value={extra}
                 aria-invalid={!!topicIssue}
                 aria-describedby={topicIssue ? "topicIssue" : undefined}
                 onChange={(e) => type(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.nativeEvent.isComposing) {
-                    e.preventDefault();
-                    commit();
-                  }
-                }}
               />
               <button
                 type="button"

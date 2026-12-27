@@ -1,21 +1,9 @@
 /* Applied stickers occupy the same safe rectangle in every view. */
 .decals {
-  inset: 88px 22px 24px;
+  inset: calc(88px + var(--pin-row, 0px)) 22px 24px;
   z-index: 14;
   overflow: visible;
   pointer-events: none;
-}
-.decals .placed:not([data-edit="true"]) {
-  pointer-events: none;
-  transition: opacity 0.14s ease;
-}
-.decals .placed:not([data-edit="true"])[data-crowded] {
-  opacity: 0.16;
-}
-@media (prefers-reduced-motion: reduce) {
-  .decals .placed:not([data-edit="true"]) {
-    transition: none;
-  }
 }
 .decals:has([data-edit="true"]) {
   z-index: 102;
@@ -52,7 +40,8 @@ body:has(.pinShield) {
 }
 @media (max-width: 740px) {
   .decals {
-    inset: 76px 16px calc(88px + env(safe-area-inset-bottom));
+    inset: calc(76px + var(--pin-row, 0px)) 16px
+      calc(112px + env(safe-area-inset-bottom));
   }
 }
 .shell .feedForm .sourceOptions {
@@ -502,7 +491,7 @@ body:has(.pinShield) {
     overflow: visible;
   }
   .shell.studioView .studioPanel .studioBar {
-    top: 56px;
+    top: calc(56px + var(--pin-row, 0px));
   }
   .shell .studioPanel .lookTiles button {
     height: 60px;

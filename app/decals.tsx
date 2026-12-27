@@ -3,7 +3,7 @@ import { Peeker } from "./peek";
 import { ExtraArt } from "./sticker-art";
 import { shelf, starters, type StickerName } from "../lib/stickers";
 import { ShoppingBag } from "lucide-react";
-import { useState, useEffect, useLayoutEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import type { Theme } from "../lib/model";
 type Decal = NonNullable<Theme["decals"]>[number];
@@ -109,82 +109,30 @@ export function Art({ kind }: { kind: Decal["kind"] }) {
   );
 }
 const clamp = (n: number) => Math.min(100, Math.max(0, Math.round(n)));
-// Pins are click-through outside Move mode. Check a small fixed number of
-// points beneath each one, so a long feed never requires a full DOM scan.
-function usePinVisibility(items: Decal[] | undefined) {
-  const ref = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const layer = ref.current;
-    if (!layer || !items?.length) return;
-    let timer = 0;
-    const measure = () => {
-      timer = 0;
-      const pins = Array.from(layer.querySelectorAll<HTMLElement>(".placed"));
-      const crowded = pins.map((pin) => {
-        const box = pin.getBoundingClientRect();
-        for (const x of [0.5, 0.2, 0.8])
-          for (const y of [0.5, 0.2, 0.8]) {
-            const below = document.elementFromPoint(
-              box.x + box.width * x,
-              box.y + box.height * y,
-            );
-            if (!below || below.matches(".thumb")) continue;
-            if (
-              below.closest(
-                "button, a, input, textarea, select, summary, [role=button], .studioBar, .tools",
-              )
-            )
-              return true;
-            // Wide headings can have room for a sticker beyond their last word.
-            const text = below.closest(
-              "label, .by, p, h1, h2, h3, small, legend, time",
-            );
-            if (!text) continue;
-            const range = document.createRange();
-            range.selectNodeContents(text);
-            if (
-              Array.from(range.getClientRects()).some(
-                (rect) =>
-                  rect.left < box.right &&
-                  rect.right > box.left &&
-                  rect.top < box.bottom &&
-                  rect.bottom > box.top,
-              )
-            )
-              return true;
+// The persisted "auto" flag distinguishes navbar pins from free placement.
+// Keep each pin's page coordinates, even while it is attached to navigation.
+export function NavbarPins({ items }: { items?: Decal[] }) {
+  const pins = items?.filter((d) => d.auto);
+  if (!pins?.length) return null;
+  return (
+    <span className="navPins" aria-hidden="true">
+      {pins.map((d, i) => (
+        <span
+          key={i}
+          className="navPin"
+          data-kind={d.kind}
+          style={
+            {
+              "--pin-scale": (d.size - 44) / 126,
+              transform: "rotate(" + d.angle + "deg)",
+            } as React.CSSProperties
           }
-        return false;
-      });
-      pins.forEach((pin, i) => pin.toggleAttribute("data-crowded", crowded[i]));
-    };
-    function schedule() {
-      if (!timer) timer = window.setTimeout(measure, 65);
-    }
-    measure();
-    const changes = new MutationObserver(schedule);
-    changes.observe(document.body, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: [
-        "hidden",
-        "open",
-        "data-skin",
-        "data-canvas",
-        "data-design",
-      ],
-    });
-    const sizes = new ResizeObserver(schedule);
-    sizes.observe(layer);
-    window.addEventListener("scroll", schedule, true);
-    return () => {
-      changes.disconnect();
-      sizes.disconnect();
-      window.removeEventListener("scroll", schedule, true);
-      clearTimeout(timer);
-    };
-  }, [items]);
-  return ref;
+        >
+          <Art kind={d.kind} />
+        </span>
+      ))}
+    </span>
+  );
 }
 export function Layer({
   items = [],
@@ -197,10 +145,11 @@ export function Layer({
   selected?: number;
   pick?: (i: number) => void;
 }) {
-  const layer = usePinVisibility(edit ? undefined : items);
+  if (!items.some((d) => !d.auto)) return null;
   return (
-    <div ref={layer} className="decals" aria-hidden={edit ? undefined : true}>
+    <div className="decals" aria-hidden={edit ? undefined : true}>
       {items.map((d, i) => {
+        if (d.auto) return null;
         const move = (x: number, y: number) =>
           edit?.(
             items.map((v, j) =>
@@ -212,7 +161,6 @@ export function Layer({
             key={i}
             className="placed"
             data-edit={!!edit}
-            data-auto={(!edit && d.auto) || undefined}
             data-active={selected === i}
             role={edit ? "button" : undefined}
             tabIndex={edit ? 0 : undefined}
@@ -234,10 +182,6 @@ export function Layer({
                 "%) rotate(" +
                 d.angle +
                 "deg)",
-              ...({
-                "--tilt": d.angle + "deg",
-                "--pinSize": (d.size / 96) * 40 + "px",
-              } as React.CSSProperties),
             }}
             onPointerDown={(e) => {
               if (!edit) return;
@@ -341,7 +285,7 @@ export function Tray({
       <small>
         {items.length === 10
           ? "Unpin one to add another."
-          : "Tap to pin across Unfeed."}{" "}
+          : "Tap to pin to the navbar."}{" "}
         {items.length}/10 pinned
       </small>
       <div className="pack">
@@ -365,16 +309,6 @@ export function Tray({
       </div>
       {items.length > 0 && (
         <>
-          <button className="movePins" onClick={() => move(true)}>
-            Move stickers
-          </button>
-          <small>
-            <span className="mobilePinHint">
-              New pins sit below the header on phones. Drag to place them
-              elsewhere.{" "}
-            </span>
-            Overlapping pins fade so you can read underneath.
-          </small>
           <div className="tools">
             {items.map((d, i) => (
               <button
@@ -390,6 +324,33 @@ export function Tray({
       )}
       {current && (
         <>
+          <div
+            className="pinLocation"
+            role="group"
+            aria-label={"Pin " + current.kind + " to"}
+          >
+            {(["Navbar", "Page"] as const).map((place) => {
+              const auto = place === "Navbar";
+              return (
+                <button
+                  key={place}
+                  aria-pressed={!!current.auto === auto}
+                  onClick={() =>
+                    update(
+                      items.map((d, i) => (i === index ? { ...d, auto } : d)),
+                    )
+                  }
+                >
+                  {place}
+                </button>
+              );
+            })}
+          </div>
+          {!current.auto && (
+            <button className="movePins" onClick={() => move(true)}>
+              Move stickers
+            </button>
+          )}
           {(["size", "angle"] as const).map((k) => (
             <label key={k}>
               {k === "size" ? "Size" : "Rotate"}

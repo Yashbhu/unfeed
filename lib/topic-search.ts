@@ -1,17 +1,20 @@
 import { db } from "./db";
+import { channelFeed } from "./youtube-feed";
+import { topicEvidence } from "./topics";
 import {
   configuredLookups,
   fetchTopic,
   type TopicProvider,
 } from "./topic-feeds";
-import { isAccountViewer, validToken } from "./person";
+import { isAccountViewer } from "./person";
 import { SourceBackoff } from "./topic-feeds";
 import { unseen } from "./unseen";
 import type { Source } from "./platforms";
 
 type Ticket = {
   ticket: string;
-  network: TopicProvider;
+  page_cursor: string | null;
+  network: TopicProvider | `News@${string}` | `YouTube@${string}`;
   keyword: string;
   remaining: number;
 };
@@ -19,6 +22,7 @@ export type SearchReport = {
   checked: Source[];
   added: number;
   failed: Source[];
+  continuing?: Source[];
 };
 
 // Postgres resolves the reader's *current* committed topics, muted
@@ -27,48 +31,68 @@ export async function fillTopics(
   person: string,
   scope: string,
   only?: Source[],
-  target = 6,
+  advancing = false,
 ): Promise<SearchReport> {
   const report: SearchReport = { checked: [], failed: [], added: 0 };
-  const eligible = configuredLookups().filter((s) => !only || only.includes(s));
-  if (!eligible.length || (!isAccountViewer(person) && !validToken(person)))
-    return report;
+  const eligible: string[] = configuredLookups().filter(
+    (s) => !only || only.includes(s),
+  );
+  if ((!only || only.includes("YouTube")) && !eligible.includes("YouTube"))
+    eligible.push("YouTube:channels");
+  if (!eligible.length || !isAccountViewer(person)) return report;
   const { rows } = await db.query<Ticket>(
-    "select * from unfeed_topic_claim($1,$2,$3,$4)",
-    [person, scope, eligible, Math.min(target, 12)],
+    "select * from unfeed_page_claim($1,$2,$3,$4,$5)",
+    [person, scope, eligible, advancing ? 100 : 25, advancing],
   );
   const deadline = AbortSignal.timeout(3900);
-  const paused = new Set<Source>();
+  const paused = new Set<string>();
   async function work(rows: Ticket[]) {
     for (;;) {
       const item = rows.shift();
       if (!item) return;
-      const { ticket, network, keyword, remaining } = item;
-      const finish = async (proof: string | null, items: unknown[]) => {
+      const { ticket, network: provider, keyword, remaining } = item;
+      const [source, desk] = provider.split("@");
+      const network = source as TopicProvider;
+      const finish = async (
+        proof: string | null,
+        items: unknown[],
+        next?: string,
+      ) => {
         const {
           rows: [v],
         } = await db.query<{ added: number }>(
-          "select unfeed_topic_finish($1,$2,$3::jsonb) added",
-          [ticket, proof, JSON.stringify(items)],
+          "select unfeed_page_finish($1,$2,$3::jsonb,$4) added",
+          [ticket, proof, JSON.stringify(items), next ?? null],
         );
         return v.added;
       };
       try {
         deadline.throwIfAborted();
-        if (paused.has(network)) throw Error("Provider paused");
-        const { proof, items } = await fetchTopic(network, keyword, deadline);
+        if (paused.has(provider)) throw Error("Provider paused");
+        const { proof, items, next } =
+          network === "YouTube" && desk
+            ? await matchingUploads(desk, keyword, deadline)
+            : await fetchTopic(
+                network,
+                keyword,
+                deadline,
+                desk,
+                item.page_cursor ?? undefined,
+              );
         const fresh = await unseen(items, remaining);
-        const count = await finish(proof, fresh);
+        const count = await finish(proof, fresh, next);
         report.added += count;
+        if (next && !report.continuing?.includes(network))
+          (report.continuing ??= []).push(network);
         if (!report.checked.includes(network)) report.checked.push(network);
       } catch (e) {
         if (e instanceof SourceBackoff) {
-          paused.add(network);
+          paused.add(provider);
           await db
             .query(
               `insert into write_window(person,started,hits) values ($1,$2,1) on conflict(person)
             do update set started=greatest(write_window.started,excluded.started)`,
-              ["provider-backoff:" + network, e.until],
+              ["provider-backoff:" + provider, e.until],
             )
             .catch(() => {});
         }
@@ -78,7 +102,7 @@ export async function fillTopics(
     }
   }
   // One in-flight request per provider. Never retry a throttled provider in the batch.
-  const groups = new Map<TopicProvider, Ticket[]>();
+  const groups = new Map<string, Ticket[]>();
   for (const item of rows) {
     const group = groups.get(item.network) ?? [];
     group.push(item);
@@ -94,4 +118,22 @@ export async function fillTopics(
   }
   await Promise.all(Array.from({ length: Math.min(groups.size, 5) }, consume));
   return report;
+}
+
+// Only the channel ID goes to YouTube. The saved topic stays local.
+async function matchingUploads(
+  channel: string,
+  term: string,
+  deadline: AbortSignal,
+) {
+  const feed = await channelFeed(channel, deadline);
+  const items = feed.items.filter(
+    (post) => post.author.length <= 140 && topicEvidence(post, term),
+  );
+  // Topic receipts and scheduled Atom receipts have distinct validators.
+  return {
+    items,
+    next: undefined,
+    proof: feed.proof.replace(/^atom:/, "topic:"),
+  };
 }

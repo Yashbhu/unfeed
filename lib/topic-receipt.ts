@@ -1,3 +1,14 @@
+import { searchable, sqlPattern } from "./web-sources";
+const newsIdentity = searchable
+  .map(
+    (d) =>
+      "(split_part(r.slot,':',3)='@" +
+      d.host +
+      "' and p.data->>'url' ~ '" +
+      sqlPattern(d.link) +
+      "')",
+  )
+  .join(" or ");
 // One identity contract, shared by the SQL writer and read-side receipt check.
 // Stored queries are digests, never the user's text or a URL with credentials.
 export const topicReceipt = String.raw`r.provider='topic-search' and r.source=p.source and r.status='completed'
@@ -24,6 +35,7 @@ and p.id like p.source||':%' and case p.source
  when 'Hacker News' then p.id ~ '^Hacker News:[0-9]+$'
   and p.data->>'url'='https://news.ycombinator.com/item?id='||split_part(p.id,':',2)
  when 'YouTube' then p.id ~ '^YouTube:[A-Za-z0-9_-]{11}$'
+  and (split_part(r.slot,':',3)='' or split_part(r.slot,':',3)='@'||(p.data->>'creator'))
   and p.data->>'creator' ~ '^UC[A-Za-z0-9_-]{22}$'
   and p.data->>'url'='https://www.youtube.com/watch?v='||split_part(p.id,':',2)
  when 'GitHub' then p.id ~ '^GitHub:[1-9][0-9]*$'
@@ -31,6 +43,12 @@ and p.id like p.source||':%' and case p.source
   and p.data->>'url'='https://github.com/'||(p.data->>'title')
  when 'Medium' then p.data->>'url' ~ '^https://medium[.]com/@[A-Za-z0-9_.-]+/[A-Za-z0-9_.%-]+-[0-9a-f]{12}$'
   and p.id='Medium:'||right(p.data->>'url',12)
+ when 'News' then (${newsIdentity})
+ and p.id='News:'||left(encode(sha256(convert_to(p.data->>'url','UTF8')),'hex'),32)
+ and p.data->>'author'=regexp_replace(split_part(p.data->>'url','/',3),'^www[.]','')
+ and p.data->>'creator'='News:'||(p.data->>'author') and p.data->>'body'=''
+ and p.data->>'community'='' and p.data->>'likes'='0' and p.data->>'comments'='0'
+ and p.data->'media'='{"kind":"article","images":[]}'::jsonb
  when 'Google News' then p.data->>'url' ~ '^https://news[.]google[.]com/rss/articles/[A-Za-z0-9_-]+$'
   and p.id='Google News:'||left(encode(sha256(convert_to(p.data->>'url','UTF8')),'hex'),32)
  else false end`;

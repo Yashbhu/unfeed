@@ -1,5 +1,6 @@
 // Keep the initial app payload and the graph small. Deeper reads extend the
-// ranked prefix in bounded steps without ever authorizing a provider request.
+// ranked prefix in bounded steps. Only an explicit signed-in scroll refresh
+// can request another provider page when the ranked prefix runs out.
 export const firstWindow = 60;
 export const windowCap = 240;
 export const pageStep = 20;

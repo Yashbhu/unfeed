@@ -31,6 +31,14 @@ export const choices = `
     and not exists (select from jsonb_array_elements_text(p.preferences->'muted') muted
       where ${normalTerm("muted")}=${normalTerm("term")})`;
 
+// The ranker accepts ordinary English singular/plural matches. Count those
+// before requesting more videos, without turning "cats" into a substring.
+export const videoTextMatch = (term: string) => `(
+    p.document @@ phraseto_tsquery('simple',${term})
+    or (${term} ~ '^[a-z]{3,}$' and p.document @@ plainto_tsquery('simple',
+      case when ${term} ~ '[^sui]s$' then left(${term},-1) else ${term}||'s' end))
+  )`;
+
 // A topic-less selection counts any verified post on that platform. Include
 // the hashtag spelling used by search adapters for multi-word topics.
 export const coveredRows = (
@@ -44,6 +52,7 @@ export const coveredRows = (
     where p.source=${source} and (${fresh}) and ${verifiedReceipt}
       and not exists(select from removed where target=p.id)
       and (${term}='' or p.document @@ phraseto_tsquery('simple',${term})
+        or (p.source='YouTube' and ${videoTextMatch(term)})
         or (strpos(${term},' ')>0 and p.document @@ plainto_tsquery('simple',replace(${term},' ',''))))
     limit ${target}
   ) hits)`;

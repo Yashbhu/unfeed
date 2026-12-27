@@ -55,6 +55,8 @@ export function TopicSearch({
   onChange: (next: boolean) => void;
 }) {
   const active = providers.filter((s) => selected.includes(s));
+  const channels =
+    selected.includes("YouTube") && !providers.includes("YouTube");
   return (
     <div className="topicSearch">
       <label>
@@ -69,10 +71,19 @@ export function TopicSearch({
         {!enabled
           ? "Direct topic search is off. Your library still updates."
           : active.length
-            ? "On save, send topic words to " +
-              active.join(", ") +
-              ". Public results are shared."
-            : "None of these sources has direct topic search connected. You can still see matching posts in the library."}
+            ? "When needed, send saved topics to " +
+              active
+                .map((s) =>
+                  s === "News" ? "News (Global Voices, Mongabay, NASA)" : s,
+                )
+                .join(", ") +
+              ". Public results are shared and more can load as you scroll."
+            : channels
+              ? ""
+              : "These sources use the shared library and scheduled imports."}
+        {enabled &&
+          channels &&
+          " YouTube checks matching channels only. Your topics stay off YouTube."}
       </small>
     </div>
   );
@@ -106,11 +117,13 @@ export function SourcePicker({
         key={s}
         aria-label={s}
         aria-description={
-          canRequest && providers.includes(s)
-            ? "Supports topic search"
-            : imported.includes(s)
-              ? "Stored posts"
-              : "No posts yet"
+          canRequest && s === "YouTube" && !providers.includes(s)
+            ? "Checks matching channel uploads"
+            : canRequest && providers.includes(s)
+              ? "Supports topic search"
+              : imported.includes(s)
+                ? "Stored posts"
+                : "No posts yet"
         }
         type="button"
         aria-pressed={on}
@@ -157,8 +170,8 @@ export function SourcePicker({
       </div>
       {canRequest && providers.length > 0 && (
         <p className="sourceKey">
-          <span className="topicBeacon" /> Supports topic search. Other sources
-          use the library.
+          <span className="topicBeacon" /> Keyword search
+          {!providers.includes("YouTube") && " · YouTube uses channel feeds"}
         </p>
       )}
       {showSearch && (
@@ -188,7 +201,7 @@ export function SourcePicker({
             <strong>{group}</strong>
             <p>
               {canRequest
-                ? "Sources marked with a dot can find posts on save. Others use the shared library."
+                ? "A dot marks sources with keyword search."
                 : canRequest === false
                   ? "Imports are paused in this view."
                   : "Sign in to request missing posts."}

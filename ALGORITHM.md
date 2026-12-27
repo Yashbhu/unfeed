@@ -23,3 +23,15 @@ The worker has NOLOGIN on Neon. When ingestion is explicitly enabled later, use 
 ## Verification
 
 Run npm run integration on disposable PostgreSQL. Run npm run test:graph against a local corpus with 78 verified posts and the pinned MiniLM model already installed. It isolates the data in a temporary schema. Both workflows disable provider calls. Check the guest and signed-in settings boundaries, invalid formulas, reset, topic selection after reranking, mobile widths and graph navigation before releasing.
+
+## Web search and ranking
+
+Discover searches the verified text index for all query words, allowing lexical variants and preferring an exact phrase. Candidate retrieval uses the existing PostgreSQL GIN index. The public API returns short excerpts and source links. Removed IDs and rows without trusted receipts are excluded.
+
+Home also retrieves candidates per interest. In non-strict mode a short topic can match words in order with up to three intervening words in the same title or body. Exact phrases remain stronger. The quality score favors distinct descriptive words and penalizes repeated keywords, excessive hashtags, link dumps and promotional wording. It estimates readability, not factual accuracy. Strict filters and diversity reranking still apply. Discover uses the same quality signals on excerpts, so its ordering can differ from a personalized feed.
+
+## Personal library
+
+Liked posts returns the latest 1,000 distinct originals liked across feeds, in order of the most recent like. Bookmarks stay separate. The Similar view uses the earlier recommendation behavior and leaves the liked originals out. Collection reads respect removals and source receipts, and stay available when recommendation history is paused. Unliking in the collection clears that post’s likes across feeds. Feed-specific ranking feedback remains scoped.
+
+The Studio palette also applies to the landing page, guides, privacy and feedback. Static pages use a device-local cache of the last applied display colors. Unsaved previews stay in Studio.

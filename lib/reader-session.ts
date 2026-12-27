@@ -10,7 +10,8 @@ export function viewKey(
   if (page === "Discover" || page === "Setup" || page === "Explore")
     return "directory";
   if (page === "Saved") return "saved";
-  if (!["Home", "Studio", "Liked", "Feed"].includes(page)) return "account";
+  if (page === "Liked") return "liked-posts";
+  if (!["Home", "Studio", "Similar", "Feed"].includes(page)) return "account";
   return JSON.stringify([
     page === "Studio" ? "Home" : page,
     id,

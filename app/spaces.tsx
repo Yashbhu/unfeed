@@ -1,3 +1,4 @@
+import { accents, papers } from "../lib/appearance";
 import { Portrait } from "./portrait";
 import { ProfileEditor } from "./profile-editor";
 import { api } from "./client-api";
@@ -244,19 +245,6 @@ const skins = [
   { skin: "Paper", accent: "butter", paper: "white" },
   { skin: "Carbon", accent: "butter", paper: "white" },
 ] as const;
-const accents = {
-  butter: "#fff1a1",
-  pink: "#ffc5c5",
-  lilac: "#e4d5ff",
-  lime: "#def39c",
-  sky: "#cbe7ff",
-};
-const papers = {
-  cream: "#fffdf4",
-  white: "#fff",
-  mint: "#effaf2",
-  rose: "#fff2f2",
-};
 const panels = ["Style", "Mascot", "Layout", "Stickers"] as const;
 const panelIcons = [Palette, Smile, LayoutTemplate, StickerIcon];
 export function Studio({
@@ -328,12 +316,15 @@ export function Studio({
     label: string,
     colors: Record<string, string>,
   ) {
+    const custom = key === "paper" ? t.paperTint : t.tint;
+    const customLabel =
+      key === "paper" ? "Custom page surface color" : "Custom accent";
     return (
       <fieldset className="pigment">
         <legend>{label}</legend>
         <div>
           {Object.entries(colors).map(([value, color]) => {
-            const picked = t[key] === value && (key === "paper" || !t.tint);
+            const picked = t[key] === value && !custom;
             return (
               <button
                 key={value}
@@ -345,7 +336,9 @@ export function Studio({
                   set({
                     ...t,
                     [key]: value,
-                    ...(key === "accent" ? { tint: undefined } : {}),
+                    ...(key === "accent"
+                      ? { tint: undefined }
+                      : { paperTint: undefined }),
                   })
                 }
               >
@@ -353,21 +346,39 @@ export function Studio({
               </button>
             );
           })}
-          {key === "accent" && (
-            <label
-              className="tintPicker"
-              title="Custom accent"
-              style={{ background: t.tint }}
-            >
-              <Pipette />
-              <input
-                type="color"
-                aria-label="Custom accent"
-                value={t.tint ?? accents[t.accent]}
-                onChange={(e) => set({ ...t, tint: e.target.value })}
-              />
-            </label>
-          )}
+          <label
+            className="tintPicker"
+            title={customLabel}
+            style={
+              custom
+                ? {
+                    background:
+                      "color-mix(in srgb, " +
+                      custom +
+                      (key === "paper" ? " 22%" : " 58%") +
+                      ", white)",
+                    outline: "2px solid var(--ink)",
+                    outlineOffset: 1,
+                  }
+                : undefined
+            }
+          >
+            <Pipette />
+            <input
+              type="color"
+              aria-label={customLabel}
+              value={
+                custom ??
+                (key === "paper" ? papers[t.paper] : accents[t.accent])
+              }
+              onChange={(e) =>
+                set({
+                  ...t,
+                  [key === "paper" ? "paperTint" : "tint"]: e.target.value,
+                })
+              }
+            />
+          </label>
         </div>
       </fieldset>
     );
@@ -406,14 +417,16 @@ export function Studio({
                 className="primary"
                 title="Apply across Unfeed"
                 disabled={busy}
-                onClick={() => settings({ theme: t }, "Style applied")}
+                onClick={() =>
+                  settings({ theme: t }, "Theme applied across Unfeed")
+                }
               >
                 {busy ? "Saving…" : "Apply"}
               </button>
             </>
           )}
         </div>
-        <div className="studioTabs" role="group" aria-label="Customize reader">
+        <div className="studioTabs" role="group" aria-label="Customize Unfeed">
           {panels.map((name, i) => {
             const Icon = panelIcons[i];
             return (
@@ -442,7 +455,9 @@ export function Studio({
               key={l.skin}
               aria-pressed={(t.skin ?? "Butter") === l.skin}
               data-look={l.skin}
-              onClick={() => set({ ...t, ...l, tint: undefined })}
+              onClick={() =>
+                set({ ...t, ...l, tint: undefined, paperTint: undefined })
+              }
             >
               <span>{l.skin}</span>
               <i className="styleMini" aria-hidden>
@@ -455,7 +470,7 @@ export function Studio({
           ))}
         </div>
         {palette("accent", "Accent", accents)}
-        {palette("paper", "Paper", papers)}
+        {palette("paper", "Page surfaces", papers)}
         {choices("type", "Post font", [
           ["sans", "Sans"],
           ["serif", "Serif"],

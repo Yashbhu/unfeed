@@ -949,7 +949,7 @@
   }
   .shell.editing #readerPreview .liveHead {
     position: sticky;
-    top: 56px;
+    top: calc(56px + var(--pin-row, 0px));
     background: var(--paper);
     z-index: 2;
   }
@@ -1283,7 +1283,7 @@
 @media (max-width: 740px) {
   .shell.studioView .studioPanel .studioBar {
     position: sticky;
-    top: 56px;
+    top: calc(56px + var(--pin-row, 0px));
   }
   .shell.studioView .studioPanel .tuneSection :is(button, input) {
     scroll-margin-top: 202px;

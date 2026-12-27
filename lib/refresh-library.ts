@@ -1,19 +1,19 @@
-import { fillTopics } from "./topic-search";
-import { directPublishers } from "./publishers";
+import { requestSources } from "./source-selection";
+import { checkFreeSources } from "./free-feeds";
+export { checkFreeSources } from "./free-feeds";
 import { publicSources } from "./public-feeds";
 import { db } from "./db";
-import { directStories } from "./hn";
-import { directVideos } from "./youtube-feed";
 import { archives, sources, type Source } from "./platforms";
 import { feedVisible } from "./visibility";
 
-// Active checks use only free adapters. Resolve the recipe
+// Only free adapters run in a reader request. Resolve the recipe
 // and permissions server-side, before the normal reader snapshot and ETag.
 export async function refreshLibrary(
   person: string,
   feed?: string,
   channel?: Source,
   manual = false,
+  advancing = false,
 ) {
   const { rows } = await db.query<{ source: Source; topical: boolean }>(
     `
@@ -35,7 +35,7 @@ export async function refreshLibrary(
     ), interest as (
       insert into write_window(person,started,hits)
         select 'member-refresh:'||$2||':'||source,now(),1 from eligible
-        where $4::boolean and $2::text is not null and source<>all($5::text[])
+        where $4::boolean and topical is not true and $2::text is not null and source<>all($5::text[])
           and exists(select from algorithms where id=$2 and public)
           and preferences->>'paused' is distinct from 'true'
           and not exists(select from write_window where person='member-refresh:'||$2||':'||source
@@ -55,30 +55,15 @@ export async function refreshLibrary(
   const selected = rows.map((r) => r.source);
   if (!selected.length) return;
   if (rows.some((r) => r.topical)) {
-    const result = await fillTopics(
+    const result = await requestSources(
       person,
-      feed ? "feed-" + feed : "home",
+      feed,
+      true,
       selected,
+      advancing,
     );
-    if (result.failed.length) throw Error("Some sources unavailable");
+    if (result?.unavailable) throw Error("Some sources unavailable");
     return;
   }
-  await checkFreeSources(selected);
-}
-
-export async function checkFreeSources(eligible: Source[]) {
-  const checks: Promise<unknown>[] = [];
-  if (eligible.includes("Hacker News")) checks.push(directStories());
-  if (eligible.includes("YouTube")) checks.push(directVideos());
-  const publishers = publicSources.filter((s) => eligible.includes(s));
-  if (publishers.length)
-    checks.push(
-      directPublishers(publishers).then(({ failed, completed }) => {
-        if (failed.length && !completed.length)
-          throw Error("Publisher unavailable");
-      }),
-    );
-  const outcomes = await Promise.allSettled(checks);
-  if (outcomes.some((o) => o.status === "rejected"))
-    throw Error("Free source unavailable");
+  if (!advancing) await checkFreeSources(selected);
 }

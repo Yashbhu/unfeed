@@ -27,6 +27,8 @@ import "./onboarding.css";
 import "./room.css";
 import "./atlas.css";
 import "./tune.css";
+import "./site.css";
+import { paintBeforeHydration } from "../lib/appearance";
 import { origin } from "../lib/indexing";
 import { homeTitle, about } from "../lib/public-pages";
 // Paint the browser canvas before the first page or session check resolves.
@@ -43,6 +45,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       style={
         {
           "--butter-yellow": butter,
@@ -51,6 +54,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       }
     >
       <head>
+        <script dangerouslySetInnerHTML={{ __html: paintBeforeHydration }} />
         <script
           src="https://api.mindcase.co/badge.js"
           data-key="eab06980319a4851a2a9dcb6cec369ee"
@@ -61,6 +65,18 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         className={GeistSans.className}
         style={{ backgroundColor: "inherit" }}
       >
+        <dialog id="viewerCheck" aria-labelledby="viewerStatus">
+          <strong>unfeed.</strong>
+          <div role="status" id="viewerStatus">
+            <span className="verifying">Restoring your feed…</span>
+            <span className="retrying">
+              Connection interrupted. Retrying automatically…
+            </span>
+          </div>
+          <button type="button" className="retrying">
+            Retry now
+          </button>
+        </dialog>
         {children}
         {process.env.VERCEL_ENV === "production" && (
           <Suspense fallback={null}>

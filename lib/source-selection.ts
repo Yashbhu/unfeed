@@ -2,14 +2,15 @@ import { fillTopics, type SearchReport } from "./topic-search";
 import { configuredLookups } from "./topic-feeds";
 import { z } from "zod";
 import { db } from "./db";
-import { checkFreeSources } from "./refresh-library";
+import { checkFreeSources } from "./free-feeds";
 import { publicSources } from "./public-feeds";
-import { isAccountViewer, validToken } from "./person";
+import { isAccountViewer } from "./person";
 import { type Source, archives, sources } from "./platforms";
 import { choices, coveredRows } from "./topic-coverage";
 export { choices, coveredRows, normalTerm } from "./topic-coverage";
 export type Selection = {
   missing: Source[];
+  checking?: boolean;
   unavailable?: boolean;
   search?: SearchReport;
   libraryOnly?: Source[];
@@ -42,20 +43,37 @@ export async function requestSources(
   person: string,
   feed?: string,
   search: boolean | null = false,
+  only?: Source[],
+  advancing = false,
 ): Promise<Selection | undefined> {
   if (search === null) return;
-  if (!isAccountViewer(person) && (!search || !validToken(person))) return;
+  if (!isAccountViewer(person)) return;
   const scope = feed ? "feed-" + feed : "home";
   try {
     const limits = JSON.stringify(sourceLimits());
     const target = selectionTarget();
-    const inspect = async (record: boolean) => {
+    const inspect = async (
+      record: boolean,
+      exclude: readonly Source[] = [
+        "Hacker News",
+        ...publicSources,
+        ...archives,
+      ],
+    ) => {
       const { rows } = await db.query<{ source: Source }>(
         `
         with gaps as materialized (
           select platform source, marker from (${choices}) c
           cross join lateral (select coalesce(($5::jsonb->>c.platform)::int,$3::int) as wanted) cap
-          where person=$1 and scope=$2
+          where person=$1 and scope=$2 and c.platform=any($7::text[])
+            and (not $8::boolean or (
+              c.term<>'' and c.term !~ '[0-9]{4}' and c.term ~ '^[[:alpha:]][[:alnum:]]*( [[:alnum:]]+){0,4}$'
+              and length(c.term) between 2 and 48
+              and exists(select from profiles pp left join algorithms aa on 'feed-'||aa.id=$2 and aa.owner=$1
+                where pp.person=$1 and (case when $2='home' then pp.preferences else aa.config end)->>'topicSearch'='true'
+                and not exists(select from jsonb_array_elements_text(coalesce(pp.preferences->'muted','[]')||coalesce(aa.config->'exclude','[]')) x
+                  where x<>'' and strpos(' '||c.term||' ',' '||lower(x)||' ')>0))
+            ))
             and (exists(select from posts where run is not null) or not exists(select from posts))
             and ${coveredRows("c.platform", "c.term", "cap.wanted")}<cap.wanted
         ), recorded as (
@@ -74,7 +92,9 @@ export async function requestSources(
           target,
           record,
           limits,
-          ["Hacker News", ...publicSources, ...archives],
+          exclude,
+          only ?? sources,
+          !!search,
         ],
       );
       return rows.map((r) => r.source);
@@ -82,24 +102,45 @@ export async function requestSources(
     if (search) {
       const available: readonly Source[] = configuredLookups();
       // The reservation rechecks coverage inside the shared claim lock and
-      // honors the selected date window. This path never signals paid demand.
+      // honors the selected date window. Static publishers have no topic endpoint.
       let result: SearchReport | undefined;
       try {
-        result = await fillTopics(
-          person,
-          scope,
-          undefined,
-          Math.max(6, target),
+        const initial = await inspect(false);
+        const fixed = initial.filter(
+          (s) => publicSources.some((p) => p === s) && !available.includes(s),
         );
+        const [topics, feeds] = await Promise.allSettled([
+          fillTopics(person, scope, only, advancing),
+          fixed.length ? checkFreeSources(fixed) : Promise.resolve(),
+        ]);
+        if (topics.status === "fulfilled") {
+          result = topics.value;
+          if (feeds.status === "rejected") result.failed.push(...fixed);
+          else result.checked.push(...fixed);
+        }
       } catch {
         console.warn("Could not check public topics");
       }
-      // Public topic checks do not signal the paid scheduler, even on misses.
-      const missing = isAccountViewer(person) ? await inspect(false) : [];
+      // Only after free checks finish. Mark remaining gaps by digest. A reader
+      // can never supply a paid query or start the paid worker. Exclude blocked,
+      // unavailable and deferred free providers, and all archive-only sources.
+      const defer = sources.filter(
+        (s) =>
+          (available.includes(s) && !result?.checked.includes(s)) ||
+          (s === "YouTube" && !available.includes(s) && !advancing) ||
+          result?.continuing?.includes(s),
+      );
+      const missing = await inspect(!!result, [
+        ...archives,
+        ...defer,
+        ...(result?.failed ?? []),
+      ]);
       return {
         missing,
         search: result,
-        libraryOnly: missing.filter((s) => !available.includes(s)),
+        libraryOnly: missing.filter(
+          (s) => !available.includes(s) && !result?.checked.includes(s),
+        ),
         unavailable: !result || !!result.failed.length,
       };
     }

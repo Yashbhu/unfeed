@@ -7,6 +7,7 @@ import {
 } from "../lib/reader-session";
 import {
   firstWindow,
+  windowCap,
   readingWindow,
   pageStep,
   keepPlace,
@@ -72,11 +73,12 @@ import {
   type Tile,
   type Canvas,
 } from "./canvas";
-import { Layer, Mascot } from "./decals";
+import { Layer, Mascot, NavbarPins } from "./decals";
 import { dimensions, Dividers } from "./board";
 import { excerpt } from "../lib/excerpt";
 import { api, feedRequest } from "./client-api";
 import { refreshGate } from "../lib/reader-refresh";
+import { appearance, applyAppearance, saveAppearance } from "../lib/appearance";
 import { readerStyle, original, type Theme } from "../lib/model";
 import { House, Palette, LayoutGrid, List } from "lucide-react";
 import { orbitTopics, recentExamples, starterTopics } from "../lib/tour";
@@ -228,12 +230,35 @@ export default function Home({
     if (reason) act({ op: "report", id, reason }, "Report received");
   };
   const [incoming, countNew] = useState(0);
+  const lastAuto = useRef({ key: "", at: 0 });
   const [selection, track] = useState<
-    Selection & { scope: string; at: number; handle: string | null }
+    Selection & { scope: string; at: number; handle: string; settled?: boolean }
   >();
   function watchSelection(result?: Selection, scope = "") {
-    if (!result || !data) {
-      track(undefined);
+    if (!result || !data?.handle) return;
+    if (result.checking && !scope) {
+      const current = { ...result, handle: data.handle, scope, at: Date.now() };
+      track(current);
+      // Do not wait for the slowest provider to render our initial library.
+      // Each provider commits independently. The final read picks up late rows.
+      const finish = (report?: Selection) => {
+        views.clear();
+        track((previous) =>
+          previous === current
+            ? {
+                ...(report ?? { missing: [], unavailable: true }),
+                scope,
+                handle: current.handle,
+                settled: true,
+                at: Date.now(),
+              }
+            : previous,
+        );
+      };
+      void api({ op: "checkTopics" }).then(
+        (r) => finish(r.selection),
+        () => finish(),
+      );
       return;
     }
     track(
@@ -256,7 +281,7 @@ export default function Home({
     if (!selection) return;
     const timer = setTimeout(
       () => track(undefined),
-      selection.search ? 15000 : 180000,
+      selection.search || selection.settled ? 15000 : 180000,
     );
     return () => clearTimeout(timer);
   }, [selection]);
@@ -361,23 +386,53 @@ export default function Home({
   }, [page, id, editor, data?.items.length]);
 
   // Only an explicit "Show my feed" submission can arm this home read.
-  const onboardingRead = useRef<{ id: number; run: FeedRun } | null>(null);
+  const onboardingRead = useRef<{
+    id: number;
+    run: FeedRun;
+    expires: number;
+  } | null>(null);
   useEffect(() => {
     const pending = onboardingRead.current;
     if (!pending || loading) return;
-    onboardingRead.current = null;
     if (
       pending.id === seq.current &&
       page === "Home" &&
       !editor &&
       !error &&
       data &&
-      loadedRoute === route
-    )
-      pending.run.result(data.samples, data.items.length);
-  }, [loading, data, editor, error, loadedRoute, route, page]);
+      loadedRoute === route &&
+      Date.now() <= pending.expires
+    ) {
+      const matches = data.items.filter((r) => !r.discovery).length;
+      if (!matches && pendingSelection) return;
+      pending.run.result(data.samples, matches);
+    }
+    onboardingRead.current = null;
+  }, [
+    loading,
+    data,
+    editor,
+    error,
+    loadedRoute,
+    route,
+    page,
+    pendingSelection,
+  ]);
   const [limit, more] = useState(pageStep);
   const depth = useRef(firstWindow);
+  const [exhausted, stopAt] = useState<string>();
+  const resumeKey = JSON.stringify([
+    page,
+    id,
+    sort,
+    filter,
+    data?.handle,
+    data?.prefs.interests,
+    data?.prefs.platforms,
+    data?.prefs.homeHours,
+    data?.items.length,
+    data?.items.at(-1)?.post.id,
+  ]);
   const [extending, extend] = useState(false);
   const [pageError, setPageError] = useState(false);
   const linkedIds = useMemo(() => {
@@ -398,13 +453,14 @@ export default function Home({
     retainOrder = false,
     allowReuse = false,
     committed?: State,
-    grow = false,
+    grow: boolean | "scroll" = false,
   ) {
     const n = ++seq.current;
     pendingRead.current?.abort();
     const cacheKey = screenKey(p, i, order, currentChannel.current);
     const take = grow ? readingWindow(depth.current + 1) : depth.current;
-    extend(grow);
+    extend(!!grow);
+    if (manualRefresh || (!grow && !retainOrder)) stopAt(undefined);
     setPageError(false);
     const outstanding = pendingSettings.current ?? mutation.current;
     const reuse =
@@ -436,7 +492,7 @@ export default function Home({
       feedRequest(
         {
           op: "read",
-          refresh: manualRefresh || undefined,
+          refresh: grow === "scroll" ? "scroll" : manualRefresh || undefined,
           take: config ? undefined : take,
           ifVersion:
             manualRefresh &&
@@ -449,8 +505,9 @@ export default function Home({
           id: i || undefined,
           directory: ["Discover", "Setup", "Explore"].includes(p) && !config,
           saved: p === "Saved" && !config,
-          home: ["Home", "Liked", "Studio"].includes(p) && !config,
-          likedOnly: p === "Liked" && !config,
+          home: ["Home", "Similar", "Studio"].includes(p) && !config,
+          likedPosts: p === "Liked" && !config,
+          likedOnly: p === "Similar" && !config,
           order: config ? "personal" : order,
           preview: config ?? undefined,
           channel: config ? undefined : channel,
@@ -498,6 +555,14 @@ export default function Home({
                 : noMatches,
             );
           }
+          if (grow === "scroll") {
+            const held = new Set(data?.items.map((r) => r.post.id));
+            if (!d.items.some((r: Ranked) => !held.has(r.post.id))) {
+              stopAt(resumeKey);
+              if (d.refreshUnavailable) setPageError(true);
+            }
+            views.clear();
+          }
           if ((grow || retainOrder) && data && !config) {
             const { kept, added } = keepPlace<Ranked>(data.items, d.items);
             d.items = [...kept, ...added];
@@ -506,7 +571,7 @@ export default function Home({
           }
           if (grow) {
             depth.current = take;
-            more((v) => v + pageStep);
+            more((v) => Math.min(v + pageStep, Math.max(v, d.items.length)));
             countNew(0);
           }
           markLoaded(config ? route : JSON.stringify([p, i]));
@@ -659,6 +724,7 @@ export default function Home({
     if (data?.samples === false) run.begin(window.mindcase);
     const save = api({
       op: "settings",
+      quick: true,
       patch,
       reader: { order: "personal", take: firstWindow },
     });
@@ -671,7 +737,11 @@ export default function Home({
       if (currentRoute.current !== route) return;
       watchSelection(selection);
       navigate("Home", "", true, reader);
-      onboardingRead.current = { id: seq.current, run };
+      onboardingRead.current = {
+        id: seq.current,
+        run,
+        expires: Date.now() + 180000,
+      };
     } finally {
       pendingSettings.current = null;
     }
@@ -744,8 +814,9 @@ export default function Home({
       latestNavigate.current(
         i
           ? "Feed"
-          : ["Login", "Setup", "Join", "People", "Liked"].includes(v) ||
-              nav.includes(v)
+          : ["Login", "Setup", "Join", "People", "Liked", "Similar"].includes(
+                v,
+              ) || nav.includes(v)
             ? v
             : "Discover",
         i,
@@ -777,15 +848,25 @@ export default function Home({
   }, []);
   useEffect(() => {
     if (
-      !data ||
-      (!data.handle && !pendingSelection?.search) ||
+      !data?.handle ||
       editor ||
       loading ||
       extending ||
-      !(id || page === "Home" || page === "Liked")
+      !(id || page === "Home" || page === "Similar")
     )
       return;
     const due = refreshGate(Date.now());
+    const feed = id ? data.algos.find((a) => a.id === id && a.mine) : undefined;
+    const live =
+      !data.samples &&
+      !data.prefs.paused &&
+      (id
+        ? feed?.config.topicSearch && feed.config.topics.length
+        : page === "Home" &&
+          data.prefs.topicSearch &&
+          data.prefs.interests.length);
+    const key = JSON.stringify([data.handle, page, id]);
+    if (pendingSelection) lastAuto.current = { key, at: pendingSelection.at };
     const controller = new AbortController();
     let version = data?.syncVersion;
     let disposed = false;
@@ -793,13 +874,13 @@ export default function Home({
     const check = (event: Event) => {
       const libraryOnly = event.type === "library";
       if (
-        (!data?.handle && !libraryOnly) ||
         document.hidden ||
         !navigator.onLine ||
         polling ||
         mutation.current ||
         pendingSettings.current ||
         (!libraryOnly &&
+          event.type !== "enter" &&
           !due(
             Date.now(),
             event.type === "visibilitychange" ||
@@ -809,6 +890,7 @@ export default function Home({
       )
         return;
       const current = seq.current;
+      if (!libraryOnly) lastAuto.current = { key, at: Date.now() };
       polling = true;
       api(
         {
@@ -817,8 +899,8 @@ export default function Home({
           take: depth.current,
           refresh: libraryOnly ? undefined : "active",
           id: id || undefined,
-          home: page === "Home" || page === "Liked",
-          likedOnly: page === "Liked",
+          home: page === "Home" || page === "Similar",
+          likedOnly: page === "Similar",
           order: sort,
           channel: currentChannel.current,
         },
@@ -834,6 +916,7 @@ export default function Home({
           const fresh = added.length;
           if (
             pendingSelection &&
+            !pendingSelection.checking &&
             fresh &&
             pendingSelection.missing.every((source) =>
               next.items.some((row) => row.post.source === source),
@@ -852,7 +935,7 @@ export default function Home({
             );
           if (
             !kept.length ||
-            (pendingSelection &&
+            ((pendingSelection || event.type === "enter") &&
               fresh > 0 &&
               (document.querySelector(".stream")?.scrollTop ?? 0) < 20 &&
               window.scrollY < 20) ||
@@ -890,20 +973,31 @@ export default function Home({
     };
     // Follow a save with bounded, conditional database reads. These do
     // not activate adapters or renew worker demand.
-    const timers =
-      pendingSelection &&
-      !pendingSelection.search?.added &&
-      (pendingSelection.search || pendingSelection.missing.length)
-        ? (pendingSelection.search
-            ? [1600, 4800]
-            : [4000, 12000, 30000, 65000, 135000]
-          )
-            .map((delay) => pendingSelection.at + delay - Date.now())
-            .filter((delay) => delay > 0)
-            .map((delay) =>
-              setTimeout(() => check(new Event("library")), delay),
-            )
-        : [];
+    const delays = pendingSelection?.checking
+      ? [750, 2100, 4500]
+      : pendingSelection?.settled
+        ? [100, 1600, 4800]
+        : pendingSelection?.search
+          ? pendingSelection.search.added
+            ? []
+            : [1600, 4800]
+          : pendingSelection?.missing.length
+            ? [4000, 12000, 30000, 65000, 135000]
+            : [];
+    const timers = pendingSelection
+      ? delays
+          .map((delay) => pendingSelection.at + delay - Date.now())
+          .filter((delay) => delay > 0)
+          .map((delay) => setTimeout(() => check(new Event("library")), delay))
+      : [];
+    if (
+      live &&
+      !pendingSelection &&
+      (lastAuto.current.key !== key ||
+        Date.now() - lastAuto.current.at >= 60000)
+    ) {
+      timers.push(setTimeout(() => check(new Event("enter")), 500));
+    }
     const options = { passive: true, signal: controller.signal };
     document.addEventListener("visibilitychange", check, options);
     document.addEventListener("scroll", check, { ...options, capture: true });
@@ -938,13 +1032,18 @@ export default function Home({
       (patch.interests && page === "Home" && !id)
         ? {
             id: id || undefined,
-            likedOnly: page === "Liked",
+            likedOnly: page === "Similar",
             channel: patch.interests ? undefined : currentChannel.current,
             order: sort,
           }
         : undefined;
     setPendingLanguage(patch.language);
-    const save = api({ op: "settings", patch, reader });
+    const save = api({
+      op: "settings",
+      patch,
+      reader,
+      quick: !!patch.interests && !!reader && !id && !editor,
+    });
     pendingSettings.current = save;
     try {
       const {
@@ -1036,7 +1135,7 @@ export default function Home({
       !loading &&
       !pendingSettings.current &&
       loadedRoute === route &&
-      ["Home", "Feed", "Liked", "Studio"].includes(page);
+      ["Home", "Feed", "Similar", "Studio"].includes(page);
     const saving = inline
       ? feedRequest(
           {
@@ -1045,7 +1144,7 @@ export default function Home({
               id: id || undefined,
               channel: currentChannel.current,
               order: sort,
-              likedOnly: page === "Liked",
+              likedOnly: page === "Similar",
               take: depth.current,
             },
           },
@@ -1057,7 +1156,11 @@ export default function Home({
       const r = await saving;
       watchSelection(r.selection, r.id ?? id);
       views.clear();
-      revisionChannel.current?.postMessage("invalidate");
+      revisionChannel.current?.postMessage(
+        "op" in body && (body.op === "react" || body.op === "reset")
+          ? "library-change"
+          : "invalidate",
+      );
       if (open && editor && "op" in body && body.op === "save")
         storeView(
           draftKey(userKey, editor.original?.id, editor.fork),
@@ -1163,7 +1266,7 @@ export default function Home({
     depth.current = readingWindow(v.limit);
     more(v.limit);
     expandPost(v.expanded);
-    currentChannel.current = ["Home", "Feed", "Liked"].includes(p)
+    currentChannel.current = ["Home", "Feed", "Similar"].includes(p)
       ? sources.find((s) => s === v.filter)
       : undefined;
     const source = currentChannel.current;
@@ -1177,11 +1280,12 @@ export default function Home({
       currentChannel.current = undefined;
       filterBy("All");
     } else filterBy(v.filter);
+    pinSource(undefined);
     searchFor(v.search);
     const draft = loadView("studio." + userKey, studioDraft);
     const compatible = draft?.styleRevision === data?.prefs.styleRevision;
     building(p === "Studio" && compatible && !!draft?.advanced);
-    previewTheme(compatible ? draft?.theme : undefined);
+    previewTheme(p === "Studio" && compatible ? draft?.theme : undefined);
     return v.sort;
   }
   useEffect(() => {
@@ -1231,13 +1335,15 @@ export default function Home({
       storeView("route." + userKey, JSON.stringify([page, id]));
     }
   }, [ready, editor, page, id]);
-  const theme = draftTheme ?? readerStyle(data?.prefs, active?.config.theme);
+  const theme =
+    (page === "Studio" && !editor ? draftTheme : undefined) ??
+    readerStyle(data?.prefs, active?.config.theme);
   const refreshLanguage = useRef(() => {});
   refreshLanguage.current = () => {
     if (
       !editor &&
       (page === "Home" ||
-        page === "Liked" ||
+        page === "Similar" ||
         page === "Feed" ||
         page === "Studio")
     )
@@ -1263,6 +1369,13 @@ export default function Home({
       };
     });
   }
+  // Messages contain no post IDs. Reauthorize in the receiving tab and use
+  // the same mutation barrier and stale-response checks as normal navigation.
+  const reloadCollection = useRef(() => {});
+  reloadCollection.current = () => {
+    if (!editor && (page === "Liked" || page === "Saved" || page === "Similar"))
+      read();
+  };
   const revisionChannel = useRef<BroadcastChannel | null>(null);
   useEffect(() => {
     if (typeof BroadcastChannel === "undefined") return;
@@ -1272,6 +1385,7 @@ export default function Home({
     channel.onmessage = async (event) => {
       views.clear();
       if (event.data === "invalidate") return;
+      if (event.data === "library-change") return reloadCollection.current();
       if (event.data === "language") return refreshLanguage.current();
       try {
         const { prefs, handle, card } = await api({ op: "read" });
@@ -1313,13 +1427,18 @@ export default function Home({
   const actions = data
     ? { data, act, settings, busy, go: navigate }
     : undefined;
+  const likes = page === "Liked";
+  const collection = page === "Saved" || likes;
+  const collectionTitle = likes ? "Liked posts" : "Saved posts";
   const scope = editor
     ? "preview"
-    : page === "Liked"
-      ? "personal:liked"
-      : id || "home";
+    : collection
+      ? "library"
+      : page === "Similar"
+        ? "personal:liked"
+        : id || "home";
   const imported = availableSources(data?.coverage ?? []);
-  const canRequest = !!data && !data.samples && !data.prefs.paused;
+  const canRequest = !!data?.handle && !data.samples && !data.prefs.paused;
   const canSearch = prefs?.topicSearch ?? true;
   const selectedPlatforms =
     prefs?.platforms ??
@@ -1352,7 +1471,7 @@ export default function Home({
         data.people.some((p) => p.mode === "follow" && a.curator === p.handle),
     ) ?? [];
 
-  const liked = page === "Liked";
+  const similar = page === "Similar";
   const draftHours = preview?.windowHours ?? editor?.initial.windowHours;
   const editorIdeas = useMemo(() => {
     if (!editor || !data) return [];
@@ -1378,19 +1497,21 @@ export default function Home({
   );
   const personalTitle = (
     <div className="personalTitle">
-      <h1>{liked ? "Liked topics" : "For you"}</h1>
+      <h1>{similar ? "Similar to likes" : "For you"}</h1>
       <ChevronDown aria-hidden="true" />
       <select
         aria-label="Switch feed"
-        value={liked ? "Liked" : "Home"}
+        value={similar ? "Similar" : "Home"}
         onChange={(e) => {
           const value = e.target.value;
-          if (value === "Home" || value === "Liked") navigate(value);
+          if (value === "Home" || value === "Liked" || value === "Similar")
+            navigate(value);
           else navigate("Feed", value);
         }}
       >
         <option value="Home">For you</option>
-        <option value="Liked">Liked topics</option>
+        <option value="Liked">Liked posts</option>
+        <option value="Similar">Similar to likes</option>
         {switcher.map((a) => (
           <option key={a.id} value={a.id}>
             {libraryName(a)}
@@ -1599,11 +1720,10 @@ export default function Home({
             ))
         : a.mine),
   );
-  const savedTerm =
-    page === "Saved" && !editor ? search.trim().toLowerCase() : "";
+  const savedTerm = collection && !editor ? search.trim().toLowerCase() : "";
   const [pinFilter, pinSource] = useState<Source>();
   const selectedSource =
-    page === "Saved" &&
+    collection &&
     !editor &&
     data?.items.some((r) => r.post.source === pinFilter)
       ? pinFilter
@@ -1619,11 +1739,32 @@ export default function Home({
   const shownItems = selectedSource
     ? searched.filter((r) => r.post.source === selectedSource)
     : searched;
+  const canExtend = !!(
+    data?.handle &&
+    !editor &&
+    !collection &&
+    !data.samples &&
+    !data.prefs.paused &&
+    !pendingSelection?.checking &&
+    !data.windowFull &&
+    shownItems.length < windowCap &&
+    (page === "Home"
+      ? data.prefs.topicSearch && data.prefs.interests.length
+      : page === "Feed" &&
+        active?.mine &&
+        active.config.topicSearch &&
+        active.config.topics.length)
+  );
+  const remote =
+    canExtend &&
+    !data?.hasMore &&
+    limit >= shownItems.length &&
+    (pageError || exhausted !== resumeKey);
   const onboarding = ["Setup", "Login", "Join"].includes(page) && !editor;
   const personalGraph =
     !!data &&
     !editor &&
-    (page === "Home" || !!active || liked) &&
+    (page === "Home" || !!active || similar) &&
     !data.prefs.paused &&
     sort === "personal";
   const activeNodes = useMemo(
@@ -1668,6 +1809,7 @@ export default function Home({
           "Join",
           "People",
           "Liked",
+          "Similar",
           "Discover",
           ...nav,
         ].includes(name))
@@ -1699,29 +1841,15 @@ export default function Home({
     />
   );
   const landing = discover && !editor && !!data && !error;
-  const shell = useRef<HTMLDivElement>(null);
-  // A custom Studio palette should continue into the overscroll area too.
+  // Preview is scoped to Studio. Only applied settings reach public pages.
+  const appliedPalette = data ? appearance(data.prefs.theme) : undefined;
+  const visiblePalette = appearance(theme);
   useLayoutEffect(() => {
-    if (!shell.current || landing) return;
-    if (
-      (theme.skin ?? "Butter") === "Butter" &&
-      theme.accent === "butter" &&
-      !theme.tint
-    )
-      return;
-    const root = document.documentElement;
-    const bar = document.querySelector<HTMLMetaElement>(
-      'meta[name="theme-color"]',
-    );
-    const original = bar?.content;
-    const color = getComputedStyle(shell.current).backgroundColor;
-    root.style.setProperty("--page-canvas", color);
-    if (bar) bar.content = color;
-    return () => {
-      root.style.removeProperty("--page-canvas");
-      if (bar && original) bar.content = original;
-    };
-  }, [landing, theme.skin, theme.accent, theme.tint]);
+    if (appliedPalette) saveAppearance(appliedPalette);
+  }, [appliedPalette]);
+  useLayoutEffect(() => {
+    if (appliedPalette) applyAppearance(visiblePalette);
+  }, [visiblePalette, appliedPalette]);
   if (landing)
     return (
       <>
@@ -1793,7 +1921,6 @@ export default function Home({
         (special && !studio && !editor ? " standalone" : "")
       }
       onClick={localLink}
-      ref={shell}
       data-skin={theme.skin ?? "Butter"}
       data-tinted={!!theme.tint}
       data-canvas={!!canvas}
@@ -1802,11 +1929,6 @@ export default function Home({
       data-flip={panels.flip}
       style={
         {
-          ...(theme.tint
-            ? {
-                "--accent": "color-mix(in srgb, " + theme.tint + " 58%, white)",
-              }
-            : {}),
           "--mascotHeight": (theme.mascotHeight ?? 310) + "px",
           "--railWidth": panels.library + "vw",
           "--library": panels.library + "%",
@@ -1835,6 +1957,7 @@ export default function Home({
               </>
             )}
           </button>
+          <NavbarPins items={theme.decals} />
         </div>
       ) : (
         <header>
@@ -1850,6 +1973,7 @@ export default function Home({
               Skip to content
             </a>
             <ReaderNav
+              pins={theme.decals}
               friends={friendsButton}
               page={page}
               canBack={canBack}
@@ -1869,8 +1993,8 @@ export default function Home({
                   !studio &&
                   page !== "Home" &&
                   !active &&
-                  !liked &&
-                  page !== "Saved"
+                  !similar &&
+                  !collection
                 )
                   navigate("Home");
                 openMap("");
@@ -2013,12 +2137,14 @@ export default function Home({
                 <h2>Library</h2>
                 {[
                   ["Home", "For you"],
-                  ["Liked", "Liked topics"],
+                  ["Liked", "Liked posts"],
                   ["Saved", "Saved posts"],
                 ].map(([v, label]) => (
                   <button
                     key={v}
-                    aria-pressed={page === v && !editor}
+                    aria-pressed={
+                      (page === v || (v === "Liked" && similar)) && !editor
+                    }
                     onClick={() => navigate(v)}
                   >
                     {v === "Home" ? (
@@ -2076,15 +2202,17 @@ export default function Home({
         {data && !editor && (!special || designing) && !catalog && (
           <div className="railPanel" style={layoutStyle(canvas, "Controls")}>
             {grip("Controls")}
-            {page === "Saved" ? (
+            {collection ? (
               <div className="savedGuide">
-                <Bookmark aria-hidden="true" />
                 <h2>
-                  {data.items.length ? "Your bookmarks" : "Save for later"}
+                  {data.items.length
+                    ? "Sources"
+                    : likes
+                      ? "Your likes"
+                      : "Your bookmarks"}
                 </h2>
                 {data.items.length ? (
                   <>
-                    <p>Search saved posts by author, source or keyword.</p>
                     <div className="savedSources">
                       {Array.from(
                         new Set(data.items.map((r) => r.post.source)),
@@ -2113,8 +2241,9 @@ export default function Home({
                   </>
                 ) : (
                   <p>
-                    Tap the bookmark on a post to keep it here across all your
-                    feeds.
+                    {likes
+                      ? "Tap a heart to keep a post here."
+                      : "Tap a bookmark to read it later."}
                   </p>
                 )}
                 <button
@@ -2144,8 +2273,8 @@ export default function Home({
                   </button>
                 )}
                 <h2>
-                  {liked
-                    ? "Liked topics"
+                  {similar
+                    ? "Similar to likes"
                     : active
                       ? "Tune this feed"
                       : "Make it yours"}
@@ -2153,8 +2282,8 @@ export default function Home({
                 {data.handle && page === "Home" && (
                   <span className="ownerLine">@{data.handle}</span>
                 )}
-                {liked ? (
-                  <p>Based on your recent likes.</p>
+                {similar ? (
+                  <p>Recommendations from posts you liked.</p>
                 ) : active?.config.description ? (
                   <p>{active.config.description}</p>
                 ) : !imported.length ? (
@@ -2327,7 +2456,7 @@ export default function Home({
                 : undefined
             }
             personal={
-              !editor && (page === "Home" || !!active || liked)
+              !editor && (page === "Home" || !!active || similar)
                 ? {
                     nodes: activeNodes,
                     paused: !!data.prefs.paused,
@@ -2344,10 +2473,10 @@ export default function Home({
             feedName={
               preview?.name ??
               active?.config.name ??
-              (page === "Saved"
-                ? "Saved posts"
-                : liked
-                  ? "Liked topics"
+              (collection
+                ? collectionTitle
+                : similar
+                  ? "Similar to likes"
                   : "For you")
             }
             links={data.links ?? []}
@@ -2836,17 +2965,45 @@ export default function Home({
                     <Palette /> Studio
                   </button>
                 </div>
-              ) : liked ? (
+              ) : similar ? (
                 <>
                   <div className="row">
                     {personalTitle}
                     {refresh}
                   </div>
-                  <p>Based on your likes across feeds</p>
+                  <button
+                    className="likeSwitch"
+                    onClick={() => navigate("Liked")}
+                  >
+                    <Heart /> Liked posts
+                  </button>
                 </>
-              ) : page === "Saved" ? (
+              ) : collection ? (
                 <div className="keptHead">
-                  <h1>Saved posts</h1>
+                  <h1>{collectionTitle}</h1>
+                  <div
+                    className="collectionSwitch"
+                    role="group"
+                    aria-label="Post library"
+                  >
+                    <button
+                      aria-pressed={!likes}
+                      onClick={() => navigate("Saved")}
+                    >
+                      <Bookmark /> Saved
+                    </button>
+                    <button
+                      aria-pressed={likes}
+                      onClick={() => navigate("Liked")}
+                    >
+                      <Heart /> Liked
+                    </button>
+                    {likes && !!data.items.length && !data.prefs.paused && (
+                      <button onClick={() => navigate("Similar")}>
+                        Similar <ArrowRight />
+                      </button>
+                    )}
+                  </div>
                   {selectedSource && (
                     <button
                       className="pinFilter"
@@ -2862,9 +3019,11 @@ export default function Home({
                       <input
                         type="search"
                         autoComplete="off"
-                        name="saved"
-                        aria-label="Search bookmarks"
-                        placeholder="Find a saved post…"
+                        name={likes ? "liked" : "saved"}
+                        aria-label={
+                          likes ? "Search liked posts" : "Search bookmarks"
+                        }
+                        placeholder="Search by keyword, creator or source"
                         value={search}
                         onChange={(e) => {
                           searchFor(e.target.value);
@@ -3044,7 +3203,7 @@ export default function Home({
                   Mindcase samples · Offline library
                 </aside>
               )}
-              {!editor && (page === "Home" || liked || active) && (
+              {!editor && (page === "Home" || similar || active) && (
                 <div className="readerTools">
                   <div className="readerBar" data-simple={channels.length <= 3}>
                     {channels.length || filter !== "All" ? (
@@ -3184,7 +3343,7 @@ export default function Home({
                   />
                 </div>
               )}
-              {!studio && (page !== "Saved" || editor) && (
+              {!studio && (!collection || editor) && (
                 <details className="feedInfo" {...disclosure("insights")}>
                   <summary
                     aria-label={editor ? "Sources & dates" : "Feed details"}
@@ -3263,7 +3422,7 @@ export default function Home({
                       </details>
                     )}
 
-                    {!editor && (page === "Home" || liked || active) && (
+                    {!editor && (page === "Home" || similar || active) && (
                       <details className="memory" {...disclosure("signals")}>
                         <summary>
                           Personalization{" "}
@@ -3387,7 +3546,7 @@ export default function Home({
                         </button>
                       </details>
                     )}
-                    {!data.samples && page !== "Saved" && (
+                    {!data.samples && !collection && (
                       <div className="stats">
                         <small className="coverage">
                           {(preview?.sources ?? channels)
@@ -3443,7 +3602,9 @@ export default function Home({
               {pendingSelection && !incoming && !loading && (
                 <aside role="status">
                   <Info />
-                  {pendingSelection.search ? (
+                  {pendingSelection.checking ? (
+                    "Checking for fresh posts…"
+                  ) : pendingSelection.search ? (
                     <span>
                       {pendingSelection.search.added
                         ? pendingSelection.search.added +
@@ -3456,9 +3617,13 @@ export default function Home({
                           ? "Checked public sources. No new matches."
                           : "Showing results from the shared library."}
                       {pendingSelection.search.failed.length > 0 &&
-                        " Couldn’t check " +
-                          pendingSelection.search.failed.join(", ") +
-                          "."}
+                        (pendingSelection.search.failed.some((s) =>
+                          pendingSelection.search?.checked.includes(s),
+                        )
+                          ? " Some channels didn’t respond."
+                          : " Couldn’t check " +
+                            pendingSelection.search.failed.join(", ") +
+                            ".")}
                     </span>
                   ) : pendingSelection.unavailable ? (
                     "Some sources couldn’t be checked. Your choices are saved."
@@ -3492,6 +3657,7 @@ export default function Home({
               )}
               {!loading &&
                 !waiting &&
+                !pendingSelection?.checking &&
                 page === "Home" &&
                 !editor &&
                 data &&
@@ -3502,10 +3668,7 @@ export default function Home({
                     (t) =>
                       !data.items.some((r) => r.matchedTopics?.includes(t)),
                   );
-                  if (
-                    !missing.length ||
-                    (data.items.every((r) => r.discovery) && data.items.length)
-                  )
+                  if (!missing.length || data.items.every((r) => r.discovery))
                     return null;
                   return (
                     <div className="topicShortfall" role="status">
@@ -3537,11 +3700,19 @@ export default function Home({
                       Icon: typeof Heart,
                     ) {
                       const on = data!.history[kind]?.includes(x.id);
+                      const actionLabel =
+                        kind === "saved" && on
+                          ? "Remove bookmark"
+                          : kind === "liked" && on
+                            ? collection
+                              ? "Remove like from all feeds"
+                              : "Unlike post"
+                            : label;
                       return (
                         <button
-                          aria-label={label}
+                          aria-label={actionLabel}
                           disabled={busy}
-                          title={label}
+                          title={actionLabel}
                           aria-pressed={on}
                           onClick={(e) => {
                             const menu = e.currentTarget.closest("details");
@@ -3559,7 +3730,7 @@ export default function Home({
                       );
                     }
                     function openedOriginal() {
-                      if (!editor && !data!.prefs.paused && page !== "Saved")
+                      if (!editor && !data!.prefs.paused && !collection)
                         metric("open");
                     }
                     const thumbnail = !data.samples ? postImage(x) : undefined;
@@ -3570,13 +3741,19 @@ export default function Home({
                             {data.items.every((item) => item.discovery) ? (
                               <>
                                 <strong>
-                                  No matches for{" "}
-                                  {data.prefs.interests.join(", ")} in this
-                                  view. These posts are outside your topics.
+                                  {pendingSelection?.checking
+                                    ? "Other posts while we look"
+                                    : "No matches yet. Here’s what’s new."}
                                 </strong>
-                                <button onClick={() => preferences()}>
-                                  Edit topics
-                                </button>
+                                {!data.handle && !data.samples ? (
+                                  <button onClick={() => navigate("Login")}>
+                                    Sign in to find new posts
+                                  </button>
+                                ) : (
+                                  <button onClick={() => preferences()}>
+                                    Edit topics
+                                  </button>
+                                )}
                               </>
                             ) : (
                               <>
@@ -3683,7 +3860,7 @@ export default function Home({
                         <div className="postActions">
                           {!editor && (
                             <>
-                              {reaction("liked", "More like this", Heart)}
+                              {reaction("liked", "Like post", Heart)}
                               {reaction("saved", "Bookmark", Bookmark)}
                             </>
                           )}
@@ -3758,8 +3935,14 @@ export default function Home({
                                 <Ellipsis />
                               </summary>
                               <div>
-                                {reaction("less", "Less like this", ThumbsDown)}
-                                {reaction("hidden", "Hide post", EyeOff)}
+                                {!collection &&
+                                  reaction(
+                                    "less",
+                                    "Less like this",
+                                    ThumbsDown,
+                                  )}
+                                {!collection &&
+                                  reaction("hidden", "Hide post", EyeOff)}
                                 <button
                                   onClick={(e) => {
                                     e.currentTarget.closest("details")!.open =
@@ -3792,6 +3975,11 @@ export default function Home({
                                     : r.semantic || r.taste
                                       ? "Ranked match"
                                       : "Recent or related discovery")}
+                              {r.proximity?.length ? (
+                                <span>
+                                  Nearby words match {r.proximity.join(", ")}.
+                                </span>
+                              ) : null}
                               {r.linkedTerms?.length > 0 && (
                                 <span>
                                   Related to {r.linkedTerms.join(", ")}.
@@ -3821,6 +4009,15 @@ export default function Home({
                               (editor || sort !== "latest")
                                 ? " · Source repetition −" +
                                   r.sourcePenalty.toFixed(1)
+                                : ""}
+                              {r.parts[3] > 0 && r.detail
+                                ? " · More descriptive text"
+                                : ""}
+                              {r.parts[3] > 0 && r.spam
+                                ? " · Excess links lowered quality"
+                                : ""}
+                              {r.parts[3] > 0 && r.repetitive
+                                ? " · Repeated words or excessive hashtags lowered quality"
                                 : ""}
                               {r.promo && r.parts[3] > 0
                                 ? " · Promotional wording lowered quality"
@@ -3971,7 +4168,9 @@ export default function Home({
               </div>
               {savedTerm && !!data.items.length && !shownItems.length && (
                 <div className="softEmpty">
-                  <h3>No matching bookmarks</h3>
+                  <h3>
+                    {likes ? "No matching likes" : "No matching bookmarks"}
+                  </h3>
                   <button
                     onClick={() => {
                       searchFor("");
@@ -3990,12 +4189,13 @@ export default function Home({
                   pending={extending}
                   disabled={busy || loading || waiting}
                   retry={pageError}
-                  hasMore={!editor && page !== "Saved" && data.hasMore}
+                  remote={remote}
+                  hasMore={!editor && !collection && data.hasMore}
                   capped={!editor && data.windowFull}
                   next={() => {
                     if (loading || extending || busy || waiting) return;
                     if (limit < shownItems.length) more((v) => v + pageStep);
-                    else if (data.hasMore && !editor)
+                    else if ((data.hasMore || remote) && !editor)
                       read(
                         page,
                         id,
@@ -4005,7 +4205,7 @@ export default function Home({
                         true,
                         false,
                         undefined,
-                        true,
+                        remote ? "scroll" : true,
                       );
                   }}
                   explore={() => navigate("Explore")}
@@ -4037,6 +4237,7 @@ export default function Home({
               )}
               {!loading &&
                 !waiting &&
+                !pendingSelection?.checking &&
                 !data.items.length &&
                 !data.languageMiss &&
                 !error &&
@@ -4071,35 +4272,60 @@ export default function Home({
                   </div>
                 ) : (
                   <div className="softEmpty">
-                    {!editor && page === "Saved" && (
+                    {!editor && collection && (
                       <>
-                        <Bookmark />
-                        <h2>Keep the good ones.</h2>
+                        {likes ? <Heart /> : <Bookmark />}
+                        <h2>{likes ? "No likes yet" : "No saved posts yet"}</h2>
                       </>
                     )}
                     <p>
                       {editor
                         ? "No matches. Try a longer date range or fewer filters."
-                        : page === "Home" && age
-                          ? "No matches in the last " +
-                            (age === 24 ? "24 hours" : age / 24 + " days") +
-                            (currentChannel.current
-                              ? " on " + currentChannel.current
-                              : "") +
-                            "."
-                          : currentChannel.current
-                            ? "No matches on " +
-                              currentChannel.current +
-                              ". Choose All to see other platforms."
-                            : liked
-                              ? data.prefs.paused
-                                ? "Turn personalization back on in your profile to see liked topics."
-                                : "Like a post in any feed to find matching topics here. Check your platform settings if matches are missing."
-                              : page === "Saved"
-                                ? "Bookmark a post to read it here."
-                                : "No matching posts in the library. Try broader topics or more sources."}
+                        : (page === "Home" || active) &&
+                            !data.samples &&
+                            data.handle &&
+                            !data.topicProviders?.includes("YouTube") &&
+                            (currentChannel.current === "YouTube" ||
+                              (active
+                                ? active.config.sources.length === 1 &&
+                                  active.config.sources[0] === "YouTube" &&
+                                  active.config.topicSearch &&
+                                  active.config.topics.length > 0
+                                : data.prefs.platforms?.length === 1 &&
+                                  data.prefs.platforms[0] === "YouTube" &&
+                                  data.prefs.topicSearch &&
+                                  data.prefs.interests.length > 0))
+                          ? "No matching YouTube videos in this view. Unfeed checks known channels only. Try a broader topic or add another source."
+                          : page === "Home" && age
+                            ? "No matches in the last " +
+                              (age === 24 ? "24 hours" : age / 24 + " days") +
+                              (currentChannel.current
+                                ? " on " + currentChannel.current
+                                : "") +
+                              "."
+                            : currentChannel.current
+                              ? "No matches on " +
+                                currentChannel.current +
+                                ". Choose All to see other platforms."
+                              : similar
+                                ? data.prefs.paused
+                                  ? "Turn on personalization to see similar posts."
+                                  : "No similar posts yet. Your originals are in Liked posts."
+                                : likes
+                                  ? "Tap the heart on a post to find it here."
+                                  : page === "Saved"
+                                    ? "Bookmark a post to read it here."
+                                    : "No matching posts in the library. Try broader topics or more sources."}
                     </p>
-                    {!editor && page === "Home" && age ? (
+                    {!editor &&
+                    page === "Home" &&
+                    !data.handle &&
+                    !data.samples &&
+                    !!data.prefs.interests.length ? (
+                      <button onClick={() => navigate("Login")}>
+                        Sign in to find new posts <ArrowRight />
+                      </button>
+                    ) : !editor && page === "Home" && age ? (
                       <button
                         disabled={busy || loading}
                         onClick={() => settings({ homeHours: 0 })}
@@ -4114,13 +4340,13 @@ export default function Home({
                       !editor && (
                         <button
                           onClick={() =>
-                            page === "Saved" || liked
+                            collection || similar
                               ? navigate("Home")
                               : preferences()
                           }
                         >
                           {" "}
-                          {page === "Saved" || liked
+                          {collection || similar
                             ? "Find posts"
                             : "Tune feed"}{" "}
                           <ArrowRight />

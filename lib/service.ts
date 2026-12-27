@@ -1,3 +1,4 @@
+import { searchIndex } from "./index-search";
 import { configuredLookups } from "./topic-feeds";
 import { requestSources } from "./source-selection";
 import { isAccountViewer } from "./person";
@@ -6,6 +7,7 @@ import { verifiedReceipt } from "./provenance";
 import { availability } from "./availability";
 import { computeRanking, defaultHome, emptyHistory } from "./feed-ranking";
 import { neutralReader, publicRanks, rankingWindow } from "./public-ranks";
+import { lowSignal } from "./post-quality";
 import type { Entry } from "./discovery";
 import { layoutRows } from "./graph-layout";
 import { defaults, previewSchema, type Mix } from "./tuning";
@@ -45,6 +47,14 @@ const readerView = z
   })
   .strict();
 const request = z.discriminatedUnion("op", [
+  z
+    .object({
+      op: z.literal("indexSearch"),
+      term: z.string().trim().min(2).max(80),
+      source: z.enum(sources).optional(),
+    })
+    .strict(),
+  z.object({ op: z.literal("checkTopics") }).strict(),
   z.object({ op: z.literal("compare"), draft: previewSchema }).strict(),
   z
     .object({
@@ -77,7 +87,7 @@ const request = z.discriminatedUnion("op", [
   z.object({
     op: z.literal("read"),
     take: depth,
-    refresh: z.union([z.boolean(), z.literal("active")]).optional(),
+    refresh: z.union([z.boolean(), z.enum(["active", "scroll"])]).optional(),
     ifVersion: z
       .string()
       .regex(/^[a-f0-9]{64}$/)
@@ -86,6 +96,7 @@ const request = z.discriminatedUnion("op", [
     preview: schema.optional(),
     showcase: z.boolean().optional(),
     saved: z.boolean().optional(),
+    likedPosts: z.boolean().optional(),
     channel: z.enum(sources).optional(),
     home: z.boolean().optional(),
     featured: z.boolean().optional(),
@@ -105,6 +116,7 @@ const request = z.discriminatedUnion("op", [
   z.object({ op: z.literal("prefs"), prefs: preferences }),
   z.object({
     op: z.literal("settings"),
+    quick: z.boolean().optional(),
     reader: readerView.optional(),
     patch: preferences
       .omit({ styleRevision: true, pins: true, stickers: true })
@@ -164,9 +176,30 @@ export async function service(
   warmHome?: Defer,
 ) {
   const b = request.parse(input);
+  if (b.op === "indexSearch")
+    return { entries: await searchIndex(b.term, b.source) };
   // Reject before the upstream failure fallback, including conditional requests.
-  if (b.op === "read" && b.refresh && !isAccountViewer(person))
+  if (
+    (b.op === "checkTopics" || (b.op === "read" && b.refresh)) &&
+    !isAccountViewer(person)
+  )
     throw new RefreshLoginRequired();
+  if (b.op === "checkTopics") {
+    // The browser never supplies search terms or sources here. Recheck consent
+    // even if preferences changed after the first, library-only response.
+    const { rowCount } = await query(
+      `select 1 from profiles where person=$1
+       and preferences->>'topicSearch'='true'
+       and preferences->>'paused' is distinct from 'true'
+       and jsonb_array_length(preferences->'interests')>0`,
+      [person],
+    );
+    return {
+      selection: rowCount
+        ? await requestSources(person, undefined, true)
+        : undefined,
+    };
+  }
   if (b.op === "compare") {
     const now = Date.now();
     const run = async (draft?: Mix) => {
@@ -346,11 +379,24 @@ export async function service(
       [person, delta],
     );
     const updated = preferences.parse(result.rows[0].preferences);
-    const selection =
-      b.patch.platforms ||
-      b.patch.interests ||
-      b.patch.topicSearch === true ||
-      (updated.topicSearch && b.patch.homeHours !== undefined)
+    // Render the first ranked window before waiting for any external source.
+    // Synchronous clients still receive the original save-and-search response.
+    const quick =
+      b.quick &&
+      b.reader &&
+      !b.reader.id &&
+      !b.reader.likedOnly &&
+      b.patch.interests &&
+      updated.interests.length &&
+      updated.topicSearch &&
+      !updated.paused &&
+      isAccountViewer(person);
+    const selection = quick
+      ? { checking: true, missing: [] }
+      : b.patch.platforms ||
+          b.patch.interests ||
+          b.patch.topicSearch === true ||
+          (updated.topicSearch && b.patch.homeHours !== undefined)
         ? await requestSources(
             person,
             undefined,
@@ -432,11 +478,18 @@ export async function service(
     !b.showcase &&
     !b.featured &&
     !b.saved &&
+    !b.likedPosts &&
     !b.likedOnly &&
     (b.home ? !b.id : !!b.id)
   ) {
     try {
-      await refreshLibrary(person, b.id, b.channel, b.refresh === true);
+      await refreshLibrary(
+        person,
+        b.id,
+        b.channel,
+        b.refresh === true,
+        b.refresh === "scroll",
+      );
     } catch {
       console.warn("Source check unavailable. Serving the shared library.");
       return {
@@ -541,6 +594,7 @@ async function readFeed(
         !b.preview &&
         !b.directory &&
         !b.saved &&
+        !b.likedPosts &&
         !b.showcase,
       !!b.directory && !b.showcase,
       (b.directory || b.home) && !b.showcase ? sources : [],
@@ -589,6 +643,7 @@ async function readFeed(
       !active?.public ||
       active.id !== b.id ||
       b.saved ||
+      b.likedPosts ||
       b.featured ||
       b.channel ||
       b.order
@@ -688,7 +743,9 @@ async function readFeed(
   // Public discovery is a projection of the shared corpus, never an ingestion job.
   if (b.directory && !b.showcase) {
     const version: string | null = snapshot.directory_version;
-    let entries: Entry[] = snapshot.entries ?? [];
+    let entries: Entry[] = (snapshot.entries ?? []).filter(
+      (p: Entry) => !lowSignal(p.source, p.excerpt),
+    );
     if (version && !samples) {
       if (prior?.version === version) entries = structuredClone(prior.entries);
       else if (Buffer.byteLength(JSON.stringify(entries)) <= 2 * 1024 * 1024)
@@ -714,7 +771,36 @@ async function readFeed(
     }
     return { ...empty, entries, asOf: now };
   }
-  if (!c && !b.saved) return empty;
+  // A collection is a private list of originals, never a ranked reader.
+  // Keep feedback per feed for ranking and collapse duplicate likes here.
+  if ((b.likedPosts || b.saved) && !b.preview) {
+    const { rows } = await query(
+      `with marks as (
+        select post, bool_or(kind='liked') liked, bool_or(kind='saved') saved,
+          max(updated) filter (where kind=$2) marked
+        from reactions where person=$1 and kind in ('saved','liked') and scope<>'preview'
+        group by post having bool_or(kind=$2)
+      )
+      select p.data,m.liked,m.saved from marks m join posts p on p.id=m.post
+      left join runs r on r.id=p.run
+      where not exists(select from removed where target=p.id)
+        and (case when $3::boolean then p.run is null else ${verifiedReceipt} end)
+      order by m.marked desc, p.id limit 1000`,
+      [person, b.likedPosts ? "liked" : "saved", samples],
+    );
+    const items = rows.map(({ data, liked, saved }) => {
+      if (liked) history.liked.push(data.id);
+      if (saved) history.saved.push(data.id);
+      return { post: data as Post };
+    });
+    const posts = items.map((item) => item.post);
+    const network = postGraph(
+      posts,
+      samples ? undefined : await savedVectors(posts),
+    );
+    return { ...empty, items: layoutRows(items, network.links), ...network };
+  }
+  if (!c) return empty;
   // A preview represents the public recipe, independent of the viewer.
   const reactions =
     b.preview || snapshot.feedback?.[0] === 0
@@ -745,17 +831,6 @@ async function readFeed(
     }
   }
   history.words = [...words];
-  if (b.saved) {
-    const items = reactions.rows
-      .filter((r) => r.kind === "saved")
-      .map((r) => ({ post: r.data as Post }));
-    const network = postGraph(
-      items.map((item) => item.post),
-      samples ? undefined : await savedVectors(items.map((item) => item.post)),
-    );
-    return { ...empty, items: layoutRows(items, network.links), ...network };
-  }
-  if (!c) return empty;
   const originals = new Set<string>();
   if (b.likedOnly && b.home && !b.preview) {
     if (prefs.paused) return empty;
@@ -825,7 +900,18 @@ async function readFeed(
             scoresOnly,
             take: !b.preview && !b.showcase ? b.take : undefined,
             discovery:
-              !!b.home && !b.likedOnly && !b.preview && !b.id && !prefs.paused,
+              !!b.home &&
+              !b.likedOnly &&
+              !b.preview &&
+              !b.id &&
+              !prefs.paused &&
+              // Keep focused searches on-topic, including empty results.
+              !(
+                c.topics.length &&
+                (prefs.topicSearch ||
+                  b.channel ||
+                  (c.sources.length === 1 && !samples))
+              ),
           },
           vectors,
         )
@@ -853,7 +939,7 @@ async function setReaction(
 ) {
   if (!b.on) {
     await query(
-      "delete from reactions where person=$1 and post=$2 and kind=$3 and (scope=$4 or kind='saved')",
+      "delete from reactions where person=$1 and post=$2 and kind=$3 and (scope=$4 or kind='saved' or (kind='liked' and $4='library' and scope<>'preview'))",
       [person, b.id, b.kind, b.scope],
     );
     return;

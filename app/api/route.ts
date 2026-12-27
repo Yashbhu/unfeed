@@ -31,7 +31,10 @@ export async function POST(req: NextRequest) {
   let token = validToken(cookie) ?? randomBytes(32).toString("hex");
   try {
     const body = await req.json();
-    const reading = body?.op === "read" || body?.op === "compare";
+    const reading =
+      body?.op === "read" ||
+      body?.op === "compare" ||
+      body?.op === "indexSearch";
     const person = reading
       ? (
           await Promise.all([

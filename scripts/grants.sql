@@ -81,4 +81,5 @@ grant select on removed to unfeed_worker;
 grant select,insert,update,delete on post_semantics to unfeed_worker;
 grant execute on function public.unfeed_claim_hn(), public.unfeed_finish_hn(uuid,text,jsonb) to unfeed_web, unfeed_worker;
 grant execute on function public.unfeed_claim_videos(), public.unfeed_finish_video(uuid,text,jsonb) to unfeed_web, unfeed_worker;
+grant execute on function public.unfeed_publisher_window(text,timestamptz) to unfeed_web, unfeed_worker;
 grant execute on function public.unfeed_claim_public(text[],boolean), public.unfeed_finish_public(uuid,text,jsonb) to unfeed_web, unfeed_worker;

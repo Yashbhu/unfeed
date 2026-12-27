@@ -101,6 +101,14 @@ test(
       const row = (
         {
           "www.nasa.gov": item(nasa),
+          "globalvoices.org": item(
+            "https://globalvoices.org/2026/12/23/science/",
+            "https://globalvoices.org/?p=10",
+          ).replace("Orbital science &amp; design", "Culture and journalism"),
+          "news.mongabay.com": item(
+            "https://news.mongabay.com/2026/12/forests/",
+            "https://news.mongabay.com/?p=88",
+          ),
           "blog.ethereum.org": item(
             "https://blog.ethereum.org/en/2026/01/01/updates",
           ),
@@ -161,21 +169,25 @@ test(
         channel: "News",
         refresh: true,
       })) as State;
-      assert.equal(state.items?.[0]?.post.url, nasa);
-      assert.deepEqual(urls.slice(5), ["www.nasa.gov"]);
+      assert.ok(state.items?.some((x) => x.post.url === nasa));
+      assert.deepEqual(urls.slice(5), ["globalvoices.org"]);
       await directPublishers(publicSources);
       assert.equal(urls.length, 6);
       await age();
       const check = await directPublishers(["Medium", "Substack", "News"]);
       assert.equal(check.completed.length, 2);
-      assert.equal(check.inserted, 0);
+      assert.equal(check.inserted, Number(urls.includes("news.mongabay.com")));
       await age();
       const {
         rows: [ticket],
       } = await db.query(
         "select * from unfeed_claim_public(array['News'],false)",
       );
-      const [p] = feedItems("News", rss(item(nasa)));
+      const [foreign] = feedItems("News", rss(item(nasa)));
+      const next = ticket.endpoint.includes("mongabay")
+        ? "https://news.mongabay.com/2026/12/forests/"
+        : "https://publicdomainreview.org/essay/the-sky/";
+      const [p] = feedItems("News", rss(item(next)));
       const finish = (post: object) =>
         db.query("select unfeed_finish_public($1,$2,$3)", [
           ticket.ticket,
@@ -190,6 +202,7 @@ test(
         finish({ ...p, body: "unknown" }),
         /Invalid publisher/,
       );
+      await assert.rejects(finish(foreign), /Invalid publisher/);
       await finish(p);
       await assert.rejects(finish(p), /expired/);
       await age();

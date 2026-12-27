@@ -1,3 +1,4 @@
+import { publishers, sqlPattern } from "./web-sources";
 // This registry is the only source of upstream addresses. No user-supplied
 // topics, feed URLs or personal identifiers are sent to these endpoints.
 export const publicFeeds = {
@@ -21,8 +22,8 @@ export const publicFeeds = {
     link: /^https:\/\/news\.google\.com\/rss\/articles\/[a-zA-Z0-9_-]+$/,
   },
   News: {
-    urls: ["https://www.nasa.gov/feed/"],
-    link: /^https:\/\/(science|www)\.nasa\.gov\/[a-zA-Z0-9_./%-]+$/,
+    urls: publishers.map((s) => s.feed),
+    link: new RegExp(publishers.map((s) => s.link.source).join("|")),
   },
   "Crypto News": {
     urls: ["https://blog.ethereum.org/en/feed.xml"],
@@ -45,6 +46,21 @@ export const publicReceipt = String.raw`r.provider='public-feed' and r.reserved=
  end and (
  ${publicSources
    .map((source) => {
+     if (source === "News")
+       return (
+         "(p.source='News' and (" +
+         publishers
+           .map(
+             (d) =>
+               "(r.query=" +
+               literal(d.feed) +
+               " and p.data->>'url' ~ " +
+               literal(sqlPattern(d.link)) +
+               ")",
+           )
+           .join(" or ") +
+         "))"
+       );
      const feed = publicFeeds[source];
      return `(p.source=${literal(source)} and r.query in (${feed.urls.map(literal).join(",")}) and p.data->>'url' ~ ${literal(feed.link.source.replaceAll("\\/", "/"))})`;
    })

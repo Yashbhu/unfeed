@@ -1,4 +1,3 @@
-import { publicFeeds } from "../lib/public-feeds";
 import { selectionTarget } from "../lib/source-selection";
 import { db } from "../lib/db";
 import { approvedTopics, scheduledBatch, sourceLimits } from "../lib/sync-plan";
@@ -14,14 +13,9 @@ async function run(args = process.argv.slice(2)) {
   const { MINDCASE_API_KEY: key, UNFEED_TOPICS: topics } = process.env;
 
   const scheduled = args.includes("--scheduled") || args.includes("--check");
-  const selected = workerSources(process.env.UNFEED_SOURCES).filter(
-    (source) =>
-      !scheduled || (source !== "Hacker News" && !(source in publicFeeds)),
-  );
-  if (!selected.length) {
-    console.log("Selection covered by the direct worker");
-    return;
-  }
+  // Direct topic checks and the free worker run first. Only remaining,
+  // authorized gaps get a demand marker, even for mixed paid/free sources.
+  const selected = workerSources(process.env.UNFEED_SOURCES);
   if (args[0] === "--recover" && args.length === 2 && key)
     return refresh(key, "", "", 0, args[1]);
   const probe = args.includes("--probe");

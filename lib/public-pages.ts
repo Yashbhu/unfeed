@@ -1,9 +1,8 @@
 import type { Algo } from "./model";
 export const about =
-  "Unfeed lets you combine public posts from Reddit, YouTube and X in one custom feed. Choose topics, adjust ranking and share your feed or keep it private.";
-export const homeTitle = "Unfeed | Custom feeds for Reddit, YouTube and X";
-export const marketTitle =
-  "Discover custom feeds for Reddit, YouTube and X | Unfeed";
+  "Build your own feed from public posts, articles and videos across the web. Pick topics, set the ranking and share your feed or keep it private.";
+export const homeTitle = "Unfeed | Build your own feed from the web";
+export const marketTitle = "Discover custom feeds from across the web | Unfeed";
 export const marketDescription =
   "Browse public feeds without signing up. Preview posts and ranking rules, then follow a feed or remix it with your own topics and sources.";
 export const privateTitles: Record<string, string> = {
@@ -11,7 +10,8 @@ export const privateTitles: Record<string, string> = {
   Join: "Create an account",
   Setup: "Choose interests",
   Home: "For you",
-  Liked: "Liked topics",
+  Liked: "Liked posts",
+  Similar: "Similar to your likes",
   Saved: "Saved posts",
   "My feeds": "Library",
   Profile: "Profile",

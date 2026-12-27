@@ -37,22 +37,30 @@ export default function Privacy() {
         <h2>Your feed</h2>
         <p>
           A session cookie connects this browser to your saved feeds,
-          preferences and activity. Unfeed also keeps drafts and reading
-          position in browser storage. Signing in lets you use your saved
-          settings across devices.
+          preferences and activity. Unfeed keeps drafts, your reading position
+          and the last applied color palette in browser storage. Your likes and
+          bookmarks are private. Signing in lets you use your saved settings
+          across devices.
         </p>
         <p>
-          When you save sources, interests or a feed, including as a guest,
-          Unfeed checks the shared library first. With “Find new posts for my
-          topics” enabled, Unfeed can send topic words to the selected search
-          services on submit and during signed-in refreshes. Hacker News search
-          uses Algolia. Collection images from Wikimedia Commons and links to
-          works at the Art Institute of Chicago show when we found them. Opening
-          previews can connect your browser to the image host. Turn this off
-          before saving sensitive topics. Unfeed sends no account identifier,
-          muted words or reactions with these searches. A separate scheduled
-          importer can use Mindcase for approved public topics. This lookup uses
-          no Mindcase credits. Imported public posts can appear in other feeds.
+          Guests browse the shared library. When you sign in and save your feed,
+          Unfeed checks that library first. With “Find new posts for my topics”
+          enabled, Unfeed can send topic words to the selected search services
+          on submit, as you scroll and during signed-in refreshes. Hacker News
+          search uses Algolia. News searches can send those words to Global
+          Voices, Mongabay and NASA. YouTube channel checks use only channel
+          IDs. If direct YouTube search is connected, it can receive your
+          selected topic words. The shared index also collects public RSS and
+          Atom headlines on a schedule, without sending anyone’s topics.
+          Discover searches only the index. Collection images from Wikimedia
+          Commons and links to works at the Art Institute of Chicago show when
+          we found them. Opening previews can connect your browser to the image
+          host. Turn this off before saving sensitive topics. Unfeed sends no
+          account identifier, muted words or reactions with these searches. A
+          separate scheduled importer can use Mindcase for approved public
+          topics. It checks for gaps after free lookups. Public posts may be
+          cached for 15 minutes in Redis and appear in other feeds. The cache
+          does not include your likes or account details.
         </p>
         <p>
           Publishing shares your feed rules and cover. Keep private details out

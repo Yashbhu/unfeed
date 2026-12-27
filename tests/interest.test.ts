@@ -143,14 +143,22 @@ test("collection results need license evidence, matching titles and valid hosts"
   );
 });
 test(
-  "guest saves share a single free lookup, enforce consent and honor Retry-After",
+  "signed-in saves share a single free lookup, enforce consent and honor Retry-After",
   { skip: !process.env.TEST_DB },
   async () => {
     const old = global.fetch;
     let calls = 0;
     const id = () => randomBytes(32).toString("hex");
-    const save = (patch: object = {}) =>
-      service(id(), {
+    const save = async (patch: object = {}, guest = false) => {
+      const reader = guest
+        ? id()
+        : (
+            await db.query(
+              "insert into accounts (id,handle,salt,verifier) values(gen_random_uuid(),$1,'s','v') returning id",
+              [id().slice(0, 16)],
+            )
+          ).rows[0].id;
+      return service(reader, {
         op: "settings",
         patch: {
           topicSearch: true,
@@ -160,6 +168,7 @@ test(
         },
         reader: { order: "personal" },
       }) as Promise<any>;
+    };
     try {
       global.fetch = async (input, options) => {
         calls++;
@@ -176,6 +185,7 @@ test(
       await save();
       assert.equal(calls, 0);
       await db.query("delete from posts where run is null");
+      await save({}, true);
       await save({ topicSearch: false });
       await save({ paused: true });
       await save({ interests: ["street chess"], muted: ["chess"] });

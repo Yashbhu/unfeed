@@ -544,54 +544,6 @@ body[data-moving-pins] .decals[aria-hidden="true"] {
     display: none;
   }
 }
-.mobilePinHint {
-  display: none;
-}
-@media (max-width: 740px) {
-  .mobilePinHint {
-    display: inline;
-  }
-  /* Give new stickers a place of their own on narrow screens. Once moved
-     they keep the user's exact relative position instead. */
-  .shell:has(> .decals > [data-auto]) > header {
-    height: 96px;
-  }
-  .shell:has(> .decals > [data-auto]) > header > .bar {
-    height: 56px;
-  }
-  .shell:has(> .decals > [data-auto]) .studioPanel .studioBar {
-    top: 96px;
-  }
-  .shell.entryFlow:has(> .decals > [data-auto]) .entryNav {
-    margin-bottom: 38px;
-  }
-  .decals[aria-hidden="true"]:has(> [data-auto]) {
-    display: flex;
-    justify-content: center;
-    align-items: flex-start;
-    gap: 1%;
-  }
-  .decals[aria-hidden="true"] .placed[data-auto] {
-    position: relative;
-    flex: 0 1 auto;
-    min-width: 0;
-    left: auto !important;
-    top: -19px !important;
-    width: clamp(26px, var(--pinSize), 43px) !important;
-    transform: rotate(var(--tilt)) !important;
-    opacity: 1 !important;
-  }
-  .decals:has(+ .front) + .front .frontNav {
-    margin-bottom: 46px;
-  }
-  .decals:not(:has([data-auto])) + .front .frontNav {
-    margin-bottom: 0;
-  }
-  .shell:not(.entryFlow) > .decals {
-    z-index: 12;
-  }
-}
-
 .shell .shopShelf :is(.clearShop, .choosePack) {
   grid-column: 1/-1;
   justify-self: center;
@@ -619,5 +571,134 @@ body[data-moving-pins] .decals[aria-hidden="true"] {
   .shell .shopHead,
   .shell .shopFoot {
     flex: none;
+  }
+}
+
+/* Navbar pins share the header's stacking context. They never intercept taps. */
+.navPins {
+  pointer-events: none;
+  user-select: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+}
+.navPin {
+  display: block;
+  width: calc(26px + var(--pin-scale) * 25px);
+  min-width: 0;
+  line-height: 0;
+  filter: drop-shadow(0 2px 1px #31112940);
+}
+.navPins .navPin svg,
+.shell .bar .navPin svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(1.4px 0 white) drop-shadow(-1.4px 0 white)
+    drop-shadow(0 1.4px white) drop-shadow(0 -1.4px white);
+}
+.shell > header:has(.navPins) {
+  z-index: 15;
+}
+.shell .studioPanel .tray .pinLocation {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+  padding: 3px;
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  border-radius: 12px;
+}
+.shell .studioPanel .tray .pinLocation button {
+  min-height: 36px;
+  font: inherit;
+  font-weight: 620;
+  background: none;
+  color: var(--ink);
+  border: none;
+  border-radius: 9px;
+}
+.shell .studioPanel .tray .pinLocation button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.shell.entryFlow .entryNav:has(.navPins) {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  background: inherit;
+}
+.front:has(.navPins) {
+  --pinned-height: 74px;
+}
+.front .frontTop:has(.navPins) {
+  padding-top: var(--pinned-height);
+  grid-template-rows: 1fr;
+}
+.front .frontNav:has(.navPins) {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 15;
+  height: var(--pinned-height);
+  background: var(--sun);
+  box-shadow: 0 0 0 100vmax var(--sun);
+  clip-path: inset(0 -100vmax);
+  padding-block: 0;
+}
+.front:has(.navPins) [id] {
+  scroll-margin-top: calc(var(--pinned-height) + 8px);
+}
+@media (min-width: 1200px) {
+  .shell .bar .word:has(+ .navPins),
+  .front .frontMark:has(+ .navPins) {
+    margin-right: 0;
+  }
+  .shell .bar .navPins,
+  .front .frontNav .navPins {
+    margin-right: auto;
+    max-width: 26vw;
+  }
+  .shell.entryFlow .entryNav .navPins {
+    order: 1;
+  }
+  .shell.entryFlow .entryNav:has(.navPins) button {
+    order: 2;
+  }
+}
+/* A shallow second line keeps all ten pins clear of compact toolbar actions. */
+@media (max-width: 1199.98px) {
+  body:has(.navPins) {
+    --pin-row: 38px;
+  }
+  .shell > header:has(.navPins) {
+    height: calc(66px + var(--pin-row));
+    padding-bottom: var(--pin-row);
+  }
+  .front:has(.navPins) {
+    --pinned-height: calc(65px + var(--pin-row));
+  }
+  .front .frontNav:has(.navPins) {
+    padding-bottom: var(--pin-row);
+  }
+  .shell.entryFlow .entryNav:has(.navPins) {
+    padding-bottom: calc(8px + var(--pin-row));
+  }
+  .navPins {
+    position: absolute;
+    inset: auto 8px 0;
+    height: var(--pin-row);
+    gap: min(1.1vw, 8px);
+  }
+  .navPin {
+    width: calc(22px + var(--pin-scale) * 14px);
+  }
+  .front .frontNav .navPins {
+    inset-inline: 0;
+  }
+}
+@media (max-width: 740px) {
+  .shell > header:has(.navPins) {
+    height: calc(56px + var(--pin-row));
   }
 }

@@ -1,3 +1,4 @@
+import { useIndex } from "./use-index";
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowUpRight,
@@ -24,7 +25,7 @@ import { dailyOrder, spreadPosts } from "../lib/tour";
 export function FeedMap({
   day = 0,
   feeds,
-  entries,
+  entries: recent,
   samples,
   create,
 }: {
@@ -35,6 +36,7 @@ export function FeedMap({
   create: (text: string) => void;
 }) {
   const [query, setQuery] = useState("");
+  const { entries, status, pending } = useIndex(recent, query, samples);
   const [tab, setTab] = useState<Section | "All">("All");
   const [group, select] = useState<string>();
   const [limit, show] = useState(8);
@@ -196,7 +198,7 @@ export function FeedMap({
           onSubmit={(e) => {
             e.preventDefault();
             if (!count && choices.length) change(choices[0]);
-            else if (term && !count) create(term);
+            else if (term && !count && !pending) create(term);
             else if (
               !selection &&
               active === "All" &&
@@ -236,6 +238,7 @@ export function FeedMap({
           )}
         </form>
       </div>
+      {status && <small role="status">{status}</small>}
       <div className="browseTabs" role="group" aria-label="Browse by">
         {available.length > 1 && (
           <button aria-pressed={active === "All"} onClick={() => change("All")}>
