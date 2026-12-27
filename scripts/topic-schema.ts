@@ -26,8 +26,8 @@ const videoChannels = `array(
   ) ranked order by recent desc nulls last,cid limit (case when advancing then 12 else 2 end)
 )`;
 
-// A signed-in reader can claim a small number of searches for their saved
-// selections. The restricted web role never gets INSERT on runs or posts.
+// A signed-in reader can claim a small number of searches for saved selections
+// or one explicitly submitted Discover term. The restricted web role never gets INSERT on runs or posts.
 // All interpolations below are fixed application SQL, never request text.
 export const topicSchema = `
 do $install$
@@ -67,7 +67,14 @@ begin
   delete from topic_pages where expires<=now();
   for job in
    with selection as (
-    select p.preferences prefs, case when scope_key='home' then p.preferences else a.config end opts
+    select p.preferences prefs, case
+      when scope_key='home' then p.preferences
+      -- An explicit, single-use search shares the same quotas and digest as
+      -- saved topics. Never persist it as an interest or advance its cursor.
+      when left(scope_key,5)='once:' and not advancing and target_count=25
+       and p.preferences->>'topicSearch' is distinct from 'false'
+       then jsonb_build_object('topicSearch',true,'topics',jsonb_build_array(substr(scope_key,6)))
+      else a.config end opts
     from (select viewer who) v left join profiles p on p.person=v.who
     left join algorithms a on scope_key='feed-'||a.id and a.owner=v.who
     where approved is null and p.preferences->>'paused' is distinct from 'true'

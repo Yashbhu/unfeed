@@ -64,6 +64,7 @@ import {
   readLookup,
   stageLookup,
 } from "./memory";
+import { usePostLookup, type PostLookup } from "./use-post-lookup";
 import { safeKeyword } from "../lib/topics";
 import {
   Borders,
@@ -1913,10 +1914,25 @@ export default function Home({
       }}
     />
   );
-  const findPosts =
+  const findPosts: PostLookup | undefined =
     !data?.samples && !data?.prefs.paused && data?.topicProviders?.length
-      ? (term: string) => reviewTopics([term])
+      ? {
+          signed: !!data.handle,
+          enabled: data.prefs.topicSearch,
+          review: (term) => reviewTopics([term]),
+          providers: sources.filter(
+            (s) =>
+              (data.topicProviders?.includes(s) || s === "YouTube") &&
+              (!data.prefs.platforms || data.prefs.platforms.includes(s)),
+          ),
+          channelsOnly: !data.topicProviders.includes("YouTube"),
+        }
       : undefined;
+  const feedLookup = usePostLookup(
+    active?.config.topics.length === 1 ? active.config.topics[0].trim() : "",
+    findPosts,
+    active?.config.sources,
+  );
   const landing = discover && !editor && !!data && !error;
   // Preview is scoped to Studio. Only applied settings reach public pages.
   const appliedPalette = data ? appearance(data.prefs.theme) : undefined;
@@ -2781,7 +2797,6 @@ export default function Home({
         {data && explore && !editor && (
           <Market
             findPosts={findPosts}
-            signed={!!data.handle}
             seed={data === initialData ? initialPreview : undefined}
             entries={data.entries ?? []}
             day={data.day}
@@ -4371,6 +4386,30 @@ export default function Home({
                           ? "Your selected platforms don’t include an available source for this feed."
                           : "No posts in the shared library match this feed and your filters yet."}
                     </p>
+                    {active && feedLookup.label && (
+                      <button
+                        onClick={() =>
+                          feedLookup.run(() => read(page, id, null, sort))
+                        }
+                      >
+                        {feedLookup.label} · {active.config.topics[0]}
+                      </button>
+                    )}
+                    {active && (feedLookup.status || feedLookup.hint) && (
+                      <p role="status">
+                        {feedLookup.status || feedLookup.hint}
+                      </p>
+                    )}
+                    {feedLookup.entries?.slice(0, 3).map((post) => (
+                      <a
+                        key={post.id}
+                        href={post.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {post.source} · {post.excerpt.slice(0, 100)} ↗
+                      </a>
+                    ))}
                     <button onClick={() => navigate("Explore")}>
                       Discover feeds with posts <ArrowRight />
                     </button>

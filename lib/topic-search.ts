@@ -25,8 +25,8 @@ export type SearchReport = {
   continuing?: Source[];
 };
 
-// Postgres resolves the reader's *current* committed topics, muted
-// sources, consent, coverage and cooldowns. No arbitrary browser search route.
+// Postgres rechecks account, current preferences, mutes, coverage and quotas.
+// The once: scope is for explicit, single-term Discover submissions only.
 export async function fillTopics(
   person: string,
   scope: string,

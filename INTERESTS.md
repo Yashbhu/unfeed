@@ -1,6 +1,8 @@
 # Shared interest lookups
 
-- [x] Discover shows matching posts when there are no matching feeds. An explicit search action on thin results opens the editable Home setup. Guests sign in first. The pending handoff is tab-local, expires in ten minutes and stays out of URLs. Only saving with lookup enabled authorizes a new source check.
+- [x] Discover looks for matching posts independently of matching feed names. Signed-in readers can submit a missing term once from either search screen or an empty single-topic feed. Enter also submits a missing Discover term when topic search is enabled. Typing alone never contacts providers.
+- [x] `findPosts` rechecks the verified index before requesting a single page from connected sources. The `once:` scope in `scripts/topic-schema.ts` rechecks account, mutes, selected platforms, opt-out, pause, cooldowns and shared quotas. Deploy the updated function before the web release. No preference write, paid worker job or Mindcase call. No broad search of platforms without a connected lookup.
+- [x] Guests sign in first. Their pending topic stays in the current tab for ten minutes, outside URLs, until they review it in setup.
 - [x] Use up to five explicit public RSS categories on Medium topic imports. Keep scheduled headlines unchanged. Search joined hashtags in both PostgreSQL and the client. Use the same creation window in GitHub search as in the ingestion validator.
 - [x] Let readers include older posts on short feeds. An empty first page with a source continuation offers a bounded next page. Existing date, mute and source filters still apply.
 

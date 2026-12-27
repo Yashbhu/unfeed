@@ -1,6 +1,8 @@
 import { searchIndex } from "./index-search";
 import { configuredLookups } from "./topic-feeds";
 import { requestSources } from "./source-selection";
+import { findPosts } from "./find-posts";
+import { safeKeyword } from "./topics";
 import { isAccountViewer } from "./person";
 import { refreshLibrary } from "./refresh-library";
 import { verifiedReceipt } from "./provenance";
@@ -52,6 +54,18 @@ const request = z.discriminatedUnion("op", [
       op: z.literal("indexSearch"),
       term: z.string().trim().min(2).max(80),
       source: z.enum(sources).optional(),
+    })
+    .strict(),
+  z
+    .object({
+      op: z.literal("findPosts"),
+      term: z
+        .string()
+        .trim()
+        .max(50)
+        .refine((term) => !!safeKeyword(term)),
+      sources: z.array(z.enum(sources)).min(1).max(sources.length),
+      once: z.literal(true),
     })
     .strict(),
   z.object({ op: z.literal("checkTopics") }).strict(),
@@ -190,10 +204,13 @@ export async function service(
     return { entries: await searchIndex(b.term, b.source) };
   // Reject before the upstream failure fallback, including conditional requests.
   if (
-    (b.op === "checkTopics" || (b.op === "read" && b.refresh)) &&
+    (b.op === "findPosts" ||
+      b.op === "checkTopics" ||
+      (b.op === "read" && b.refresh)) &&
     !isAccountViewer(person)
   )
     throw new RefreshLoginRequired();
+  if (b.op === "findPosts") return findPosts(person, b.term, b.sources);
   if (b.op === "checkTopics") {
     // The browser never supplies search terms or sources here. Recheck consent
     // even if preferences changed after the first, library-only response.

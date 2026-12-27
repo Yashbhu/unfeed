@@ -58,8 +58,11 @@ export default function Privacy() {
           channel IDs. If direct YouTube search is connected, it can receive
           your selected topic words. The shared index also collects public RSS
           and Atom headlines on a schedule, without sending anyone’s topics.
-          Typing in Discover only searches the shared index. If you choose to
-          find more posts, the topic can carry through sign-in as a draft in
+          Typing in Discover only searches the shared index. When signed in, you
+          can search connected sources once without saving an interest. With
+          topic search enabled, pressing Enter also checks those sources if the
+          library has no matching posts. Public results can appear in other
+          feeds. For guests, the topic can carry through sign-in as a draft in
           this tab for up to ten minutes. Review and save it to update your
           feed. Collection images from Wikimedia Commons and links to works at
           the Art Institute of Chicago show when we found them. Opening previews

@@ -2,6 +2,7 @@ import { DarkMode } from "./dark-mode";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { answers } from "../lib/public-pages";
 import { HowItWorks } from "./how";
+import type { PostLookup } from "./use-post-lookup";
 import { FeedMap } from "./feed-map";
 import { TopicFolder } from "./topic-folder";
 import { Mixer, MixPreview, PublicGlobe } from "./tour";
@@ -78,7 +79,7 @@ export function Landing({
   entries: Entry[];
   samples: boolean;
   create: (text: string) => void;
-  findPosts?: (term: string) => void;
+  findPosts?: PostLookup;
   library: () => void;
   build: (rule: Config) => void;
   prefs: Pref;
@@ -566,7 +567,6 @@ export function Landing({
           Search feeds, people and posts <Search />
         </summary>
         <FeedMap
-          signed={signed}
           findPosts={findPosts}
           day={day}
           feeds={pool}

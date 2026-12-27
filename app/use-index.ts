@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import { usePostLookup, type PostLookup } from "./use-post-lookup";
 import { api } from "./client-api";
 import type { Entry } from "../lib/discovery";
 import type { Source } from "../lib/platforms";
@@ -7,9 +8,16 @@ export function useIndex(
   local: Entry[],
   search: string,
   samples: boolean,
+  lookup?: PostLookup,
   source?: Source,
 ) {
   const text = search.trim();
+  const check = usePostLookup(
+    text,
+    samples ? undefined : lookup,
+    source ? [source] : undefined,
+    true,
+  );
   const key =
     !samples && text.length >= 2 && text.length <= 80
       ? JSON.stringify([text, source])
@@ -43,15 +51,26 @@ export function useIndex(
   }, [key, text, source]);
   const current = key && response?.key === key ? response : undefined;
   const entries = useMemo(() => {
-    if (!current?.entries.length) return local;
-    const ids = new Set(current.entries.map((p) => p.id));
-    return [...current.entries, ...local.filter((p) => !ids.has(p.id))];
-  }, [local, current]);
+    const byId = new Map<string, Entry>();
+    for (const post of [
+      ...(check.entries ?? []),
+      ...(current?.entries ?? []),
+      ...local,
+    ]) {
+      if (!byId.has(post.id)) byId.set(post.id, post);
+    }
+    return Array.from(byId.values());
+  }, [local, current, check.entries]);
   const pending = !!key && !current;
   const status = pending
     ? "Searching all indexed posts…"
     : current?.failed
       ? "Showing recent posts. Full search is unavailable."
       : "";
-  return { entries, pending, status };
+  return {
+    entries,
+    pending: pending || check.pending,
+    status: check.status || status,
+    check,
+  };
 }

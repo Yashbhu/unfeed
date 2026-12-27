@@ -1,4 +1,4 @@
-import { safeKeyword } from "../lib/topics";
+import type { PostLookup } from "./use-post-lookup";
 import { useIndex } from "./use-index";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -29,11 +29,9 @@ export function FeedMap({
   entries: recent,
   samples,
   create,
-  signed,
   findPosts,
 }: {
-  signed?: boolean;
-  findPosts?: (term: string) => void;
+  findPosts?: PostLookup;
   day?: number;
   feeds: Algo[];
   entries: Entry[];
@@ -41,7 +39,12 @@ export function FeedMap({
   create: (text: string) => void;
 }) {
   const [query, setQuery] = useState("");
-  const { entries, status, pending } = useIndex(recent, query, samples);
+  const { entries, status, pending, check } = useIndex(
+    recent,
+    query,
+    samples,
+    findPosts,
+  );
   const [tab, setTab] = useState<Section | "All">("All");
   const [group, select] = useState<string>();
   const [limit, show] = useState(8);
@@ -60,7 +63,7 @@ export function FeedMap({
   const available = sections.filter(
     (key) =>
       key === "Feeds" ||
-      (key === "Posts" && entries.length) ||
+      (key === "Posts" && (entries.length || !!query.trim())) ||
       (key === "Communities" && entries.some((p) => p.community)) ||
       (key === "Creators" && entries.some((p) => p.creator)),
   );
@@ -75,8 +78,13 @@ export function FeedMap({
       ? directory[active].find((g) => g.id === group)
       : undefined;
   const term = query.trim();
-  const lookup =
-    !pending && term.length <= 50 && safeKeyword(term) && findPosts;
+  const thin =
+    !pending &&
+    directory.Posts.length > 0 &&
+    directory.Posts.length < 8 &&
+    check.review;
+  const lookup = !pending && !directory.Posts.length && check.label;
+  const checkSources = () => check.run(() => change("Posts"));
   const total = available.reduce((n, key) => n + directory[key].length, 0);
   const count =
     selection?.posts.length ??
@@ -204,7 +212,9 @@ export function FeedMap({
           role="search"
           onSubmit={(e) => {
             e.preventDefault();
-            if (!count && choices.length) change(choices[0]);
+            if (!directory.Posts.length && check.enter) void checkSources();
+            else if (directory.Posts.length) change("Posts");
+            else if (!count && choices.length) change(choices[0]);
             else if (
               !selection &&
               active === "All" &&
@@ -245,6 +255,9 @@ export function FeedMap({
         </form>
       </div>
       {status && <small role="status">{status}</small>}
+      {!directory.Posts.length && (check.enter || !pending) && check.hint && (
+        <small>{check.hint}</small>
+      )}
       <div className="browseTabs" role="group" aria-label="Browse by">
         {available.length > 1 && (
           <button aria-pressed={active === "All"} onClick={() => change("All")}>
@@ -276,11 +289,15 @@ export function FeedMap({
       {samples && <p>Sample library. No verified posts yet.</p>}
       {term && (
         <div className="topicAction">
-          {lookup && directory.Posts.length < 8 && (
-            <button onClick={() => lookup(term)}>
-              {signed
-                ? "Find posts from sources"
-                : "Sign in to find more posts"}
+          {thin && (
+            <button onClick={thin.open}>
+              {thin.label}
+              <ArrowRight />
+            </button>
+          )}
+          {lookup && (
+            <button onClick={checkSources}>
+              {lookup}
               <ArrowRight />
             </button>
           )}
@@ -301,13 +318,7 @@ export function FeedMap({
       </div>
       {!count && pending ? null : !count ? (
         <div className="noMatch">
-          <h3>
-            {term
-              ? status
-                ? "No recent matches"
-                : "No matches here"
-              : "Nothing here yet"}
-          </h3>
+          <h3>{term ? "No matches here" : "Nothing here yet"}</h3>
           {choices.length ? (
             <button onClick={() => change(choices[0])}>
               See {directory[choices[0]].length} {choices[0].toLowerCase()}{" "}
@@ -316,11 +327,7 @@ export function FeedMap({
           ) : !term ? (
             <button onClick={() => create("")}>Make a feed</button>
           ) : (
-            <p>
-              {lookup
-                ? "Review your topics to check connected sources."
-                : "Try different words or make a feed for future matches."}
-            </p>
+            <p>Try different words or make a feed for future matches.</p>
           )}
         </div>
       ) : (

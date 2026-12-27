@@ -1,4 +1,4 @@
-import { safeKeyword } from "../lib/topics";
+import type { PostLookup } from "./use-post-lookup";
 import { useIndex } from "./use-index";
 import {
   Suspense,
@@ -58,8 +58,7 @@ export type PreviewSeed = {
   result: Promise<Sample | null>;
 };
 type Props = {
-  signed?: boolean;
-  findPosts?: (term: string) => void;
+  findPosts?: PostLookup;
   seed?: PreviewSeed;
   interests?: string[];
   day?: number;
@@ -325,10 +324,11 @@ export function Market(props: Props) {
             ),
           ]
         : list;
-  const { entries, status, pending } = useIndex(
+  const { entries, status, pending, check } = useIndex(
     props.entries,
     search,
     !!props.samples,
+    props.findPosts,
     source,
   );
   const directory = discover(
@@ -343,12 +343,14 @@ export function Market(props: Props) {
     Posts: directory.Posts.length,
   };
   const term = search.trim();
-  const lookup =
-    !pending &&
-    !source &&
-    term.length <= 50 &&
-    safeKeyword(term) &&
-    props.findPosts;
+  const thin = !pending && counts.Posts > 0 && counts.Posts < 8 && check.review;
+  const lookup = !pending && !counts.Posts && check.label;
+  const checkSources = () =>
+    check.run(() => {
+      switchTo("Posts");
+      expand(24);
+      openSheet(false);
+    });
   const hasIndex =
     !props.samples && (!!entries.length || props.loading || !!term);
   // Don't strand a search on an empty Feeds tab when the posts exist.
@@ -458,6 +460,12 @@ export function Market(props: Props) {
             autoComplete="off"
             placeholder="Search Discover"
             value={search}
+            onKeyDown={(e) => {
+              if (e.key !== "Enter" || e.nativeEvent.isComposing || e.repeat)
+                return;
+              if (!counts.Posts && check.enter) void checkSources();
+              else if (counts.Posts) switchTo("Posts");
+            }}
             onChange={(e) => {
               keepFeeds(false);
               expand(24);
@@ -466,6 +474,9 @@ export function Market(props: Props) {
           />
         </label>
         {status && <small role="status">{status}</small>}
+        {!counts.Posts && (check.enter || !pending) && check.hint && (
+          <small>{check.hint}</small>
+        )}
         {hasIndex && (
           <div className="discoveryTabs" role="group" aria-label="Browse by">
             {sections.map((key) => (
@@ -531,11 +542,15 @@ export function Market(props: Props) {
                 shared library
               </span>
             )}
-            {lookup && counts.Posts < 8 && (
-              <button onClick={() => lookup(term)}>
-                {props.signed
-                  ? "Find posts from sources"
-                  : "Sign in to find more posts"}
+            {thin && (
+              <button onClick={thin.open}>
+                {thin.label}
+                <ArrowRight />
+              </button>
+            )}
+            {lookup && (
+              <button onClick={checkSources}>
+                {lookup}
                 <ArrowRight />
               </button>
             )}
