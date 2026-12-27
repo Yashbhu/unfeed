@@ -243,6 +243,17 @@ begin
     and exists(select from pg_roles where rolname='unfeed_worker') then
     execute format('grant execute on function %I.%s to unfeed_worker',ns,signature);
   end if;
+  -- Hosted sync can be a separate login without inherited worker grants.
+  -- Match the publisher grant checks, never just the login name.
+  if ns='public' and (signature like 'unfeed_library_%' or signature like 'unfeed_page_finish(%')
+     and exists(select from pg_roles where rolname='unfeed_sync'
+       and has_function_privilege(rolname,'public.unfeed_claim_videos()','execute')
+       and has_table_privilege(rolname,'public.posts','insert')
+       and has_table_privilege(rolname,'public.runs','insert')
+       and not has_table_privilege(rolname,'public.accounts','select')
+       and not has_table_privilege(rolname,'public.profiles','select')) then
+    execute format('grant execute on function %I.%s to unfeed_sync',ns,signature);
+  end if;
   if ns='public' and signature not like 'unfeed_library_%' and signature not like 'unfeed_claim_internal(%'
     and exists(select from pg_roles where rolname='unfeed_web') then
     execute format('grant execute on function %I.%s to unfeed_web',ns,signature);
