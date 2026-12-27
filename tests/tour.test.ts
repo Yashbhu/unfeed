@@ -40,7 +40,13 @@ const feed: Algo = {
   revision: 1,
   config: { ...base, name: "Planters", topics: ["Patios", "pottery"] },
 };
-function landing(look = original, samples = false) {
+function landing(
+  look = original,
+  samples = false,
+  interests: string[] = [],
+  signed = false,
+  paused = false,
+) {
   const doNothing = () => {};
   return renderToStaticMarkup(
     createElement(Landing, {
@@ -48,7 +54,7 @@ function landing(look = original, samples = false) {
       navigate: doNothing,
       localLink: doNothing,
       userKey: "guest",
-      signed: false,
+      signed,
       samples,
       platforms: ["Reddit"],
       feeds: samples ? [] : [feed],
@@ -57,7 +63,7 @@ function landing(look = original, samples = false) {
       studio: doNothing,
       create: doNothing,
       library: doNothing,
-      prefs: { interests: [], muted: [] },
+      prefs: { interests, muted: [], paused },
       readTopics: async () => {},
       build: doNothing,
     }),
@@ -186,4 +192,28 @@ test("starter suggestions have real evidence, avoid partial words and prefer dis
     starterTopics(["C++"], [{ ...post(1), excerpt: "C++ compiler" }]),
     ["C++"],
   );
+});
+
+test("only fresh guests get direct topic builds and existing choices remain editable", () => {
+  const build = /aria-label="Build my [^"]+ feed"/;
+  assert.match(landing(), build);
+  for (const html of [
+    landing(original, false, ["music"]),
+    landing(original, false, [], true),
+    landing(original, false, [], false, true),
+  ]) {
+    assert.doesNotMatch(html, build);
+    assert.match(html, /aria-pressed="false"/);
+  }
+  assert.doesNotMatch(landing(original, true), build);
+});
+test("one-tap topics require content beyond URLs, handles and muted posts", () => {
+  const entry = {
+    ...post(5, "X"),
+    excerpt: "@travel https://example.org/coffee ceramic art",
+  };
+  assert.deepEqual(starterTopics(["travel", "coffee", "art"], [entry]), [
+    "art",
+  ]);
+  assert.deepEqual(starterTopics(["art"], [entry], ["ceramic"]), []);
 });

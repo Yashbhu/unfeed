@@ -135,7 +135,7 @@ export function Landing({
     () =>
       samples
         ? []
-        : starterTopics(suggestions, examples).filter(
+        : starterTopics(suggestions, examples, prefs.muted).filter(
             (t) =>
               !prefs.muted.some((m) => m.toLowerCase() === t.toLowerCase()),
           ),
@@ -161,6 +161,16 @@ export function Landing({
     { ...mix, topics: [...(parsed.topics ?? [])] },
     prefs,
   );
+  // Only a first guest choice can skip the confirmation step. Keep drafts,
+  // custom mixes, signed-in lookup consent and existing interests editable.
+  const instant =
+    !signed &&
+    !samples &&
+    !prefs.paused &&
+    !prefs.interests.length &&
+    !input.trim() &&
+    choice.kind === "browse" &&
+    starters.length > 0;
   const deferred = useDeferredValue(input);
   const example = useMemo(() => {
     const topics = addTopics([], deferred).topics;
@@ -300,6 +310,8 @@ export function Landing({
                 "Personalization is paused. Try a topic in the editor."
               ) : prefs.interests.length ? (
                 "Add topics to your feed or make a separate one in the editor."
+              ) : instant ? (
+                "Tap a topic to build your feed across the web. No signup needed."
               ) : (
                 <>
                   Pick a topic. Get your feed.
@@ -318,12 +330,18 @@ export function Landing({
                     key={term}
                     type="button"
                     disabled={saving}
-                    aria-pressed={selected(term)}
-                    onClick={() => toggleTerm(term)}
-                    title={term}
+                    aria-pressed={instant ? undefined : selected(term)}
+                    aria-label={
+                      instant ? "Build my " + term + " feed" : undefined
+                    }
+                    onClick={() =>
+                      instant ? void submit(term) : toggleTerm(term)
+                    }
+                    title={instant ? "Build my " + term + " feed" : term}
                   >
-                    {selected(term) ? <Check /> : <Plus />}
+                    {!instant && (selected(term) ? <Check /> : <Plus />)}
                     <span>{term}</span>
+                    {instant && <ArrowRight aria-hidden />}
                   </button>
                 ))}
                 {picks.length > 3 && !close.length && (
@@ -356,7 +374,9 @@ export function Landing({
                 maxLength={414}
                 disabled={saving}
                 enterKeyHint="go"
-                placeholder="Type a topic…"
+                placeholder={
+                  instant ? "Or type your own topics…" : "Type a topic…"
+                }
                 aria-describedby={error ? "topicError" : undefined}
                 aria-invalid={!!error}
                 value={input}

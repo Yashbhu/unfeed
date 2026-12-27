@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { subject, tokens } from "./topics";
 import { defaultHomeHours, base, type Algo, type Config } from "./model";
 import type { Source } from "./platforms";
 import type { Entry } from "./discovery";
@@ -153,11 +154,25 @@ export function spreadPosts(entries: Entry[]) {
 
 // The topic picker uses only the public directory already on the page.
 // Match whole words so a short topic can't get credit for a substring.
-export function starterTopics(terms: string[], entries: Entry[]) {
-  const docs = entries.map(({ community, excerpt, source }) => ({
-    text: ((community || "") + " " + excerpt).normalize("NFKC").toLowerCase(),
-    source,
-  }));
+export function starterTopics(
+  terms: string[],
+  entries: Entry[],
+  mutes: string[] = [],
+) {
+  const muted = mutes.map((m) => tokens(m).join(" ")).filter(Boolean);
+  const docs = entries.flatMap(
+    ({ community, excerpt, source, author, creator }) => {
+      const text = ((community || "") + " " + excerpt)
+        .normalize("NFKC")
+        .toLowerCase();
+      if (muted.length) {
+        const words =
+          " " + tokens([text, author, creator].join(" ")).join(" ") + " ";
+        if (muted.some((m) => words.includes(" " + m + " "))) return [];
+      }
+      return [{ text, content: subject(text), source }];
+    },
+  );
   const used = new Set<string>();
   const rows: { term: string; hits: number[]; sources: number }[] = [];
   for (const term of terms) {
@@ -169,7 +184,13 @@ export function starterTopics(terms: string[], entries: Entry[]) {
       "(^|[^\\p{L}\\p{N}])" + escaped + "(?=$|[^\\p{L}\\p{N}])",
       "u",
     );
-    const hits = docs.flatMap((p, i) => (re.test(p.text) ? [i] : []));
+    // Match the ranker's subject too. URL slugs and @handles alone do not
+    // give a first-time reader anything to read.
+    const phrase = " " + tokens(key).join(" ") + " ";
+    if (phrase.length <= 2) continue;
+    const hits = docs.flatMap((p, i) =>
+      p.content.includes(phrase) && re.test(p.text) ? [i] : [],
+    );
     if (hits.length)
       rows.push({
         term,

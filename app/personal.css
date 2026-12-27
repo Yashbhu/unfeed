@@ -641,10 +641,18 @@ body[data-moving-pins] .decals[aria-hidden="true"] {
   inset: 0 0 auto;
   z-index: 15;
   height: var(--pinned-height);
-  background: var(--sun);
-  box-shadow: 0 0 0 100vmax var(--sun);
-  clip-path: inset(0 -100vmax);
   padding-block: 0;
+}
+/* The centered bar and its full-width bleed must use the same surface. */
+html:is([data-site-skin="Carbon"], [data-mode="pitch"]) .front .frontNav {
+  --nav-surface: #000;
+  color: #faf8f4;
+}
+.front .frontNav:has(.navPins),
+html:is([data-site-skin="Carbon"], [data-mode="pitch"]) .front .frontNav {
+  background: var(--nav-surface, var(--sun));
+  box-shadow: 0 0 0 100vmax var(--nav-surface, var(--sun));
+  clip-path: inset(0 -100vmax);
 }
 .front:has(.navPins) [id] {
   scroll-margin-top: calc(var(--pinned-height) + 8px);
