@@ -144,7 +144,7 @@ News cycles through NASA, Global Voices, Mongabay, The Conversation and The Publ
 
 ## Launch coverage
 
-- [x] The scheduled worker also checks the verified public channel list in [channels.ts](lib/channels.ts). Up to eight channels per round, two in flight, four unseen videos per channel, 30 minutes between checks. Each validated response has one zero-cost receipt. The RSS and GitHub workers choose up to eight unseen News headlines or the two newest unseen entries per other source from up to 48 verified candidates. Existing posts and removal records are skipped.
+- [x] The scheduled worker also checks the verified public channel list in [channels.ts](lib/channels.ts). Up to eight channels per round, two in flight, up to 15 unseen videos per subscribed channel, 30 minutes between checks. Each validated response has one zero-cost receipt. The RSS and GitHub workers choose up to eight unseen News headlines or the two newest unseen entries per other source from up to 48 verified candidates. Existing posts and removal records are skipped.
 - [x] Suggested and Surprise me use evidence from recent verified directory excerpts. Search and other sorting modes still allow fetching niche feeds by name. Hidden posts, language settings and semantic similarity can make a reader’s final count different from the directory indication.
 - [x] A non-strict topic can match a manually reviewed YouTube channel category. The reason is shown in Why this post. The channel label cannot satisfy required phrases, bypass exclusions or change a published recipe. Strict mode checks the post itself.
 - [x] Switching feeds uses a cancellable request with a 15-second deadline on mobile browsers. Empty feeds check the library again when reopened.

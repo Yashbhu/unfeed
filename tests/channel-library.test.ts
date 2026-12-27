@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { db } from "../lib/db";
 import { importChannels } from "../scripts/channel-library";
-import { channelTopics } from "../lib/channels";
+import { channelSubscriptions } from "../lib/channels";
 import { verifiedReceipt } from "../lib/provenance";
 
 test(
@@ -11,7 +11,7 @@ test(
   async () => {
     const orig = global.fetch;
     let calls = 0;
-    const channels = Object.keys(channelTopics);
+    const channels = Object.keys(channelSubscriptions);
     const removed = "YouTube:00000000001";
     await db.query("insert into removed(target) values($1)", [removed]);
     global.fetch = async (url, opts) => {
@@ -27,8 +27,8 @@ test(
       const xml =
         "<feed>" +
         author +
-        Array.from({ length: 6 }, (_, i) => {
-          const v = (10 * idx + i + 1).toString().padStart(11, "0");
+        Array.from({ length: 17 }, (_, i) => {
+          const v = (20 * idx + i + 1).toString().padStart(11, "0");
           return (
             "<entry><id>yt:video:" +
             v +
@@ -54,8 +54,12 @@ test(
     };
     try {
       const first = await importChannels();
-      assert.deepEqual(first, { requested: 8, inserted: 32, failed: 0 });
-      await importChannels();
+      assert.deepEqual(first, { requested: 8, inserted: 120, failed: 0 });
+      for (let remaining = channels.length - 8; remaining > 0; remaining -= 8) {
+        const page = await importChannels();
+        assert.equal(page.requested, Math.min(remaining, 8));
+        assert.equal(page.inserted, page.requested * 15);
+      }
       assert.equal((await importChannels()).requested, 0);
       assert.equal(calls, channels.length);
       assert.equal(
@@ -69,7 +73,7 @@ test(
               verifiedReceipt,
           )
         ).rowCount,
-        channels.length * 4,
+        channels.length * 15,
       );
       await db.query(
         "update runs set created=created-interval '32 minutes',slot=id::text",

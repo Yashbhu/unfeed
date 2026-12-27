@@ -1,15 +1,17 @@
 import { db } from "../lib/db";
 import { channelFeed } from "../lib/youtube-feed";
-import { channelTopics } from "../lib/channels";
+import { channelSubscriptions } from "../lib/channels";
 import { unseen } from "../lib/unseen";
 
 // Worker only. Never derive a network destination from a person's feed.
 export async function importChannels() {
-  const channels = Object.keys(channelTopics);
+  const channels = Object.keys(channelSubscriptions);
   const { rows } = await db.query<{ ticket: string; channel: string }>(
     `
     with due as (
-      select cid,ord,(select max(created) from runs where provider='youtube-atom' and query=cid
+      select cid,ord,(select max(created) from runs where source='YouTube'
+        and ((provider='youtube-atom' and query=cid) or
+          (provider='topic-search' and split_part(slot,':',3)='@'||cid))
         and created>now()-interval '1 day') checked
         from unnest($1::text[]) with ordinality c(cid,ord)
     )
@@ -28,10 +30,10 @@ export async function importChannels() {
     for (let row = queue.shift(); row; row = queue.shift()) {
       const { ticket, channel } = row;
       try {
-        if (!Object.hasOwn(channelTopics, channel))
+        if (!Object.hasOwn(channelSubscriptions, channel))
           throw Error("Unknown channel");
         const { items, proof } = await channelFeed(channel);
-        const fresh = await unseen(items, 4);
+        const fresh = await unseen(items, 15);
         // One receipt per response. Mark it complete and publish its verified rows atomically.
         const result = await db.query(
           `
