@@ -75,6 +75,9 @@
   min-height: 38px;
   padding-inline: 2px;
 }
+/* Only the details toggle shares the floated filters' row. Every status,
+   action or result following the toolbar starts below its tallest control. */
+.shell .stream > :is(.readerTools, .feedInfo) + :not(.feedInfo),
 .shell .stream .readerTools + .feedInfo .insights {
   clear: both;
 }

@@ -432,8 +432,7 @@
   padding-bottom: 0;
 }
 
-.front .manifesto .publicLookup,
-.shell .topicShortfall {
+.front .manifesto .publicLookup {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -463,17 +462,62 @@
   flex: 1;
   min-width: 130px;
 }
-.front .publicLookup summary,
-.shell .topicShortfall button {
+.front .publicLookup summary {
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
 }
-.shell .topicShortfall {
-  padding: 10px 0;
+/* Keep the match summary and its actions in the reader, even in a narrow
+   Studio column. Let buttons move to their own line before wrapping labels. */
+.shell .stream .topicShortfall {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin: 2px 0 14px;
+  padding: 7px 9px 7px 14px;
+  border-radius: 14px;
+  background: var(--mist);
+  color: var(--ink);
+  font:
+    500 14px/1.45 Geist,
+    sans-serif;
+  letter-spacing: -0.015em;
 }
-.shell .topicShortfall button {
-  font: inherit;
+.shell .stream .topicShortfall > span {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding-block: 4px;
+}
+.shell .stream .topicShortfall button {
+  flex: 0 0 auto;
+  max-width: 100%;
+  height: auto;
+  min-height: 36px;
+  padding: 7px 13px;
+  border-radius: 24px;
+  border: 1px solid var(--surface-rule);
+  background: var(--paper);
   color: inherit;
-  min-height: 34px;
+  font: inherit;
+  font-weight: 650;
+  letter-spacing: inherit;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.shell .stream .topicShortfall button:hover:not(:disabled) {
+  border-color: currentColor;
+}
+@container reader (max-width: 480px) {
+  .shell .stream .topicShortfall {
+    gap: 6px;
+    padding: 9px 12px 12px;
+  }
+  .shell .stream .topicShortfall > span {
+    flex-basis: 100%;
+  }
+  .shell .stream .topicShortfall button {
+    min-height: 40px;
+  }
 }
