@@ -31,10 +31,13 @@ jobs:
       - name: Check free sources and index new posts
         env:
           DATABASE_URL: ${{ secrets.UNFEED_WORKER_DATABASE_URL }}
+          UNFEED_TOPICS: ${{ vars.UNFEED_TOPICS }}
+          UNFEED_PUBLIC_COLLECTION: ${{ vars.UNFEED_PUBLIC_COLLECTION }}
+          UNFEED_PUBLIC_TOPICS: ${{ vars.UNFEED_PUBLIC_TOPICS }}
           GH_PUBLIC_TOKEN: ${{ github.token }}
         run: npm run direct
       - name: Fill only authorized gaps in the remaining sources
-        if: ${{ !cancelled() && vars.UNFEED_PAID_SYNC == 'enabled' }}
+        if: ${{ success() && vars.UNFEED_PAID_SYNC == 'enabled' }}
         env:
           DATABASE_URL: ${{ secrets.UNFEED_WORKER_DATABASE_URL }}
           MINDCASE_API_KEY: ${{ secrets.MINDCASE_API_KEY }}

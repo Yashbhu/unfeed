@@ -1,3 +1,4 @@
+import { contentWords } from "./search-document";
 import { paidSources as sources } from "./platforms";
 import { verifiedReceipt } from "./provenance";
 import { feedVisible } from "./visibility";
@@ -52,6 +53,7 @@ export const coveredRows = (
     where p.source=${source} and (${fresh}) and ${verifiedReceipt}
       and not exists(select from removed where target=p.id)
       and (${term}='' or p.document @@ phraseto_tsquery('simple',${term})
+        or ${contentWords("p.data")} @@ phraseto_tsquery('simple',${term})
         or (p.source='YouTube' and ${videoTextMatch(term)})
         or (strpos(${term},' ')>0 and p.document @@ plainto_tsquery('simple',replace(${term},' ',''))))
     limit ${target}

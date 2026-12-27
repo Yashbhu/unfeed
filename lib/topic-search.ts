@@ -1,6 +1,6 @@
 import { db } from "./db";
 import { channelFeed } from "./youtube-feed";
-import { topicEvidence } from "./topics";
+import { safeKeyword, topicEvidence } from "./topics";
 import {
   configuredLookups,
   fetchTopic,
@@ -44,7 +44,32 @@ export async function fillTopics(
     "select * from unfeed_page_claim($1,$2,$3,$4,$5)",
     [person, scope, eligible, advancing ? 100 : 25, advancing],
   );
-  const deadline = AbortSignal.timeout(3900);
+  return executeTickets(rows, false);
+}
+
+// Worker role only. Never enumerate accounts or treat reader input as an
+// operator topic. Public warmups share the same web claims and page cursors.
+export async function warmLibrary(approved: string[]) {
+  const words = [...new Set(approved.map(safeKeyword).filter(Boolean))];
+  if (!words.length || words.length > 8)
+    throw Error("Expected 1–8 public topics");
+  const eligible: string[] = configuredLookups();
+  if (!eligible.includes("YouTube")) eligible.push("YouTube:channels");
+  const reports: SearchReport[] = [];
+  for (let pass = 0; pass < 3; pass++) {
+    const { rows } = await db.query<Ticket>(
+      "select * from unfeed_library_claim($1,$2,$3)",
+      [words, eligible, pass > 0],
+    );
+    if (!rows.length) break;
+    reports.push(await executeTickets(rows, true));
+  }
+  return reports;
+}
+
+async function executeTickets(rows: Ticket[], worker: boolean) {
+  const report: SearchReport = { checked: [], failed: [], added: 0 };
+  const deadline = AbortSignal.timeout(worker ? 18000 : 6500);
   const paused = new Set<string>();
   async function work(rows: Ticket[]) {
     for (;;) {
@@ -88,14 +113,33 @@ export async function fillTopics(
       } catch (e) {
         if (e instanceof SourceBackoff) {
           paused.add(provider);
-          await db
-            .query(
-              `insert into write_window(person,started,hits) values ($1,$2,1) on conflict(person)
+          if (worker)
+            await db
+              .query("select unfeed_library_pause($1,$2)", [ticket, e.until])
+              .catch(() => {});
+          else
+            await db
+              .query(
+                `insert into write_window(person,started,hits) values ($1,$2,1) on conflict(person)
             do update set started=greatest(write_window.started,excluded.started)`,
-              ["provider-backoff:" + provider, e.until],
-            )
-            .catch(() => {});
+                ["provider-backoff:" + provider, e.until],
+              )
+              .catch(() => {});
         }
+        if (worker)
+          console.warn(
+            "Public lookup unavailable",
+            provider,
+            e instanceof SourceBackoff
+              ? "backoff"
+              : e instanceof Error &&
+                  "code" in e &&
+                  /^[A-Z0-9]{5}$/.test(String(e.code))
+                ? e.code
+                : e instanceof Error
+                  ? e.name
+                  : "error",
+          );
         await finish(null, []).catch(() => {});
         if (!report.failed.includes(network)) report.failed.push(network);
       }

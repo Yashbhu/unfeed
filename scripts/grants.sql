@@ -83,3 +83,5 @@ grant execute on function public.unfeed_claim_hn(), public.unfeed_finish_hn(uuid
 grant execute on function public.unfeed_claim_videos(), public.unfeed_finish_video(uuid,text,jsonb) to unfeed_web, unfeed_worker;
 grant execute on function public.unfeed_publisher_window(text,timestamptz) to unfeed_web, unfeed_worker;
 grant execute on function public.unfeed_claim_public(text[],boolean), public.unfeed_finish_public(uuid,text,jsonb) to unfeed_web, unfeed_worker;
+
+grant execute on function public.unfeed_library_claim(text[],text[],boolean), public.unfeed_library_pause(uuid,timestamptz), public.unfeed_page_finish(uuid,text,jsonb,text) to unfeed_worker;

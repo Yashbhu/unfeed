@@ -183,19 +183,22 @@ async function download(
           q:
             '"' +
             term +
-            '" in:name,description stars:>=20 fork:false archived:false created:>=' +
+            '" in:name,description is:public fork:false archived:false created:>=' +
             new Date(Date.now() - 604800000).toISOString().slice(0, 10),
-          sort: "updated",
+          sort: "stars",
           per_page: "20",
           ...page,
         }),
         signal,
+        process.env.GH_PUBLIC_TOKEN ? auth(process.env.GH_PUBLIC_TOKEN) : {},
       );
     case "Hacker News":
       return get(
         url("https://hn.algolia.com/api/v1/search_by_date", {
           tags: "story",
           query: term,
+          numericFilters:
+            "created_at_i>" + Math.floor((Date.now() - 604800000) / 1000),
           hitsPerPage: "20",
           ...page,
         }),
@@ -486,7 +489,9 @@ export function topicItems(
     if (envelope?.error) throw new SourceBackoff(new Date(now + 900000));
     rows.push(...archiveItems(source, envelope, now));
   } else if (source === "Medium" || source === "GitHub") {
-    rows.push(...candidates(source, body, now, undefined, source === "Medium"));
+    rows.push(
+      ...candidates(source, body, now, undefined, source === "Medium", true),
+    );
   } else {
     const parsed = JSON.parse(body);
     const raw =

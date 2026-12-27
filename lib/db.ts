@@ -19,7 +19,9 @@ const globalDB = globalThis as typeof globalThis & { pool?: Pool };
 export const db = (globalDB.pool ??= new Pool({
   connectionString: runtimeUrl(process.env),
   options: process.env.PGOPTIONS,
-  max: 6,
+  // Warm serverless instances and the scheduled importer share Neon slots.
+  max: process.env.VERCEL_ENV || process.env.UNFEED_DEMAND_VIEW === "1" ? 2 : 6,
+  idleTimeoutMillis: 5000,
   statement_timeout: 5000,
   connectionTimeoutMillis: 6000,
 }));

@@ -1,3 +1,4 @@
+import { contentWords } from "../lib/search-document";
 import { searchable } from "../lib/web-sources";
 import { channelSubscriptions } from "../lib/channels";
 import { verifiedReceipt } from "../lib/provenance";
@@ -35,6 +36,7 @@ begin
  if exists(select from pg_namespace n, aclexplode(coalesce(n.nspacl,acldefault('n',n.nspowner))) a
    where n.nspname=ns and a.grantee=0 and a.privilege_type='CREATE')
  then raise exception 'Unsafe schema'; end if;
+ create index if not exists post_words on posts using gin ((${contentWords("data")}));
  create index if not exists topic_imports on posts(run) where run is not null;
  create index if not exists topic_checks on runs(source,query,created desc) where provider='topic-search';
 
@@ -44,20 +46,22 @@ begin
   platform text, digest text, pointer text not null, expires timestamptz not null,
   depth int not null, primary key(platform,digest));
  revoke all on topic_pages from public;
- create or replace function unfeed_page_claim(viewer text,scope_key text,eligible text[],target_count int,advancing boolean)
+ create or replace function unfeed_claim_internal(viewer text,scope_key text,eligible text[],target_count int,advancing boolean,approved text[])
  returns table(ticket uuid,network text,keyword text,remaining int,page_cursor text)
  language plpgsql security definer set search_path=pg_catalog,pg_temp as $claim$
  declare job record; quota int; n int:=0; audit text;
  begin
-  if viewer is null or scope_key is null or target_count is null or target_count not between 1 and 100 or advancing is null
+  if (approved is null and (viewer is null or scope_key is null or not exists(select from accounts where id::text=viewer)))
+    or (approved is not null and (viewer is not null or cardinality(approved) not between 1 and 8))
+    or target_count is null or target_count not between 1 and 100 or advancing is null
     or cardinality(eligible) not between 1 and 10
-    or not exists(select from accounts where id::text=viewer)
     or (exists(select from posts) and not exists(select from posts where run is not null))
   then return; end if;
   perform pg_advisory_xact_lock(152318);
   if (select count(*) from runs where provider='topic-search' and created>now()-interval '1 minute')>=40 then return; end if;
-  audit:='free-search:'||viewer;
+  audit:='free-search:'||coalesce(viewer,'public-worker');
   select coalesce((select 12-hits from write_window where person=audit and started>now()-interval '10 minutes'),12) into quota;
+  if approved is not null then quota:=10; end if;
   if quota<=0 then return;end if;
   delete from topic_pages where expires<=now();
   for job in
@@ -65,8 +69,10 @@ begin
     select p.preferences prefs, case when scope_key='home' then p.preferences else a.config end opts
     from (select viewer who) v left join profiles p on p.person=v.who
     left join algorithms a on scope_key='feed-'||a.id and a.owner=v.who
-    where p.preferences->>'paused' is distinct from 'true'
+    where approved is null and p.preferences->>'paused' is distinct from 'true'
      and not exists(select from removed where target=a.id)
+    union all
+    select '{}'::jsonb,jsonb_build_object('topicSearch',true,'topics',to_jsonb(approved)) where approved is not null
    ), eligible_topics as materialized (
     select distinct platform,term,ord,desk, 'q:'||encode(sha256(convert_to(term||desk,'UTF8')),'hex') digest,
       coalesce((opts->>'homeHours')::int,(opts->>'windowHours')::int,168) age
@@ -131,7 +137,7 @@ begin
    insert into runs(id,slot,source,query,reserved,status,provider) values(ticket,'topic:'||ticket::text||case when job.desk='' then '' else ':'||job.desk end,job.platform,job.digest,0,'pending','topic-search');
    n:=n+1; return next;
   end loop;
-  if n>0 then
+  if n>0 and approved is null then
    insert into write_window values(audit,now(),n) on conflict(person) do update set
     started=case when write_window.started<=now()-interval '10 minutes' then now() else write_window.started end,
     hits=12-quota+n;
@@ -200,6 +206,26 @@ begin
   end if;
   return added;
  end $finish$;
+ -- Separate entry points. Only the operator can supply literal public topics.
+ create or replace function unfeed_page_claim(viewer text,scope_key text,eligible text[],target_count int,advancing boolean)
+ returns table(ticket uuid,network text,keyword text,remaining int,page_cursor text)
+ language plpgsql security definer set search_path=pg_catalog,pg_temp as $web$
+   begin return query select * from unfeed_claim_internal(viewer,scope_key,eligible,target_count,advancing,null); end
+ $web$;
+ create or replace function unfeed_library_claim(approved text[],eligible text[],advancing boolean)
+ returns table(ticket uuid,network text,keyword text,remaining int,page_cursor text)
+ language plpgsql security definer set search_path=pg_catalog,pg_temp as $worker$
+   begin return query select * from unfeed_claim_internal(null,null,eligible,25,advancing,approved); end
+ $worker$;
+ create or replace function unfeed_library_pause(token uuid,until_at timestamptz) returns void
+ language plpgsql security definer set search_path=pg_catalog,pg_temp as $pause$
+ begin
+   insert into write_window(person,started,hits)
+   select 'provider-backoff:'||source||split_part(slot,':',3),until_at,1 from runs
+    where id=token and provider='topic-search' and status='pending' and created>now()-interval '1 minute'
+     and until_at>now()
+   on conflict(person) do update set started=greatest(write_window.started,excluded.started);
+ end $pause$;
  -- Previous clients can finish in-flight requests during a rolling deploy.
  create or replace function unfeed_topic_claim(viewer text,scope_key text,eligible text[],target_count int)
  returns table(ticket uuid,network text,keyword text,remaining int)
@@ -210,10 +236,15 @@ begin
  language plpgsql security definer set search_path=pg_catalog,pg_temp as $old$
    begin return unfeed_page_finish(ticket,proof,items,null); end
  $old$;
- foreach signature in array array['unfeed_page_claim(text,text,text[],integer,boolean)','unfeed_page_finish(uuid,text,jsonb,text)','unfeed_topic_claim(text,text,text[],integer)','unfeed_topic_finish(uuid,text,jsonb)'] loop
+ foreach signature in array array['unfeed_claim_internal(text,text,text[],integer,boolean,text[])','unfeed_library_claim(text[],text[],boolean)','unfeed_library_pause(uuid,timestamptz)','unfeed_page_claim(text,text,text[],integer,boolean)','unfeed_page_finish(uuid,text,jsonb,text)','unfeed_topic_claim(text,text,text[],integer)','unfeed_topic_finish(uuid,text,jsonb)'] loop
   execute format('alter function %I.%s set search_path=pg_catalog,%I,pg_temp',ns,signature,ns);
   execute format('revoke all on function %I.%s from public',ns,signature);
-  if ns='public' and exists(select from pg_roles where rolname='unfeed_web') then
+  if ns='public' and (signature like 'unfeed_library_%' or signature like 'unfeed_page_finish(%')
+    and exists(select from pg_roles where rolname='unfeed_worker') then
+    execute format('grant execute on function %I.%s to unfeed_worker',ns,signature);
+  end if;
+  if ns='public' and signature not like 'unfeed_library_%' and signature not like 'unfeed_claim_internal(%'
+    and exists(select from pg_roles where rolname='unfeed_web') then
     execute format('grant execute on function %I.%s to unfeed_web',ns,signature);
   end if;
  end loop;

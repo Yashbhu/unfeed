@@ -1,3 +1,4 @@
+import { contentWords } from "./search-document";
 import { postCache, hydratePosts, digestSQL } from "./post-cache";
 import { verifiedReceipt } from "./provenance";
 import { channelMatch, channelTopics } from "./channels";
@@ -116,7 +117,7 @@ const candidateSql = (
  union
  (select id from eligible where document @@ to_tsquery('simple',nullif($3,'')) order by ts_rank(document,to_tsquery('simple',nullif($3,''))) desc,published desc,id limit 160)
  union select hit.id from unnest(${picks}::text[]) q(value)
-   cross join lateral (select id from eligible where document @@ plainto_tsquery('simple',q.value)
+   cross join lateral (select id from eligible where document @@ plainto_tsquery('simple',q.value) or ${contentWords("data")} @@ plainto_tsquery('simple',q.value)
      order by (document @@ phraseto_tsquery('simple',q.value)) desc,
        ts_rank_cd(document,plainto_tsquery('simple',q.value),32) desc,published desc,id limit 16) hit
  union (select id from eligible where data->>'creator'=any($4) order by published desc,id limit 40)

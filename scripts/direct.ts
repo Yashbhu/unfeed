@@ -1,3 +1,6 @@
+import { importCollection } from "../lib/collection";
+import { warmLibrary } from "../lib/topic-search";
+import { approvedTopics } from "../lib/sync-plan";
 import { importChannels } from "./channel-library";
 import { directPublishers } from "../lib/publishers";
 import { directVideos } from "../lib/youtube-feed";
@@ -7,12 +10,53 @@ import { indexCatalog } from "../lib/catalog";
 import { indexMissing } from "../lib/embed-posts";
 
 async function main() {
+  let inserted = 0;
+  const collection = process.env.UNFEED_PUBLIC_COLLECTION?.trim();
+  if (collection) {
+    try {
+      inserted += await importCollection(collection);
+      console.log("Public collection", inserted);
+    } catch {
+      process.exitCode = 1;
+      console.warn("Approved collection failed validation or download");
+    }
+  }
+  const labels = [process.env.UNFEED_PUBLIC_TOPICS, process.env.UNFEED_TOPICS]
+    .filter(Boolean)
+    .join(",")
+    .trim();
+  if (labels) {
+    try {
+      const topics = approvedTopics(labels);
+      const start = (Math.floor(Date.now() / 300000) * 8) % topics.length;
+      const batch = [...topics.slice(start), ...topics.slice(0, start)].slice(
+        0,
+        8,
+      );
+      const passes = await warmLibrary(batch);
+      for (const pass of passes) {
+        inserted += pass.added;
+        console.log("Public topic pass", pass);
+      }
+      if (passes.length && !passes.some((pass) => pass.checked.length))
+        process.exitCode = 1;
+    } catch (err) {
+      process.exitCode = 1;
+      console.warn(
+        "Public topics failed",
+        err instanceof Error &&
+          "code" in err &&
+          /^[A-Z0-9]{5}$/.test(String(err.code))
+          ? err.code
+          : "check failed",
+      );
+    }
+  }
   const [stories, videos, publishers] = await Promise.allSettled([
     directStories(),
     directVideos(),
     directPublishers(),
   ]);
-  let inserted = 0;
   if (publishers.status === "fulfilled") {
     const { completed, failed } = publishers.value;
     inserted += publishers.value.inserted;

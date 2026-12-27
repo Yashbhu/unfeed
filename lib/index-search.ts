@@ -1,3 +1,4 @@
+import { contentWords } from "./search-document";
 import { windowCap } from "./reading-window";
 import { lowSignal } from "./post-quality";
 import { db } from "./db";
@@ -26,9 +27,9 @@ export async function searchIndex(
   with q as (select to_tsquery('simple',$1) terms, phraseto_tsquery('simple',$2) phrase),
   ranked as (
     select p.id,p.data,p.source,p.published,
-    (p.document @@ q.phrase)::int + ts_rank_cd(p.document,q.terms,32) as relevance
+    (${contentWords("p.data")} @@ q.phrase)::int + ts_rank_cd(${contentWords("p.data")},q.terms,32) as relevance
     from posts p join runs r on r.id=p.run cross join q
-    where ($3::text is null or p.source=$3) and p.document @@ q.terms
+    where ($3::text is null or p.source=$3) and (p.document @@ q.terms or ${contentWords("p.data")} @@ q.terms)
     and not exists(select from removed where target=p.id)
     and ${verifiedReceipt}
     order by relevance desc,p.published desc,p.id limit $4

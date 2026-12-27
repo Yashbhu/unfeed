@@ -4,6 +4,7 @@ import {
   normalTerm as normalize,
 } from "./source-selection";
 import type { PoolClient } from "pg";
+import { configuredLookups } from "./topic-feeds";
 import { z } from "zod";
 import { db } from "./db";
 import { paidConnector, type Source } from "./platforms";
@@ -125,6 +126,15 @@ export async function worklist(
       case when $2 and demand=0 then 'inactive'
            when cached is not null then cached
            when recent>=rows then 'covered'
+           -- Even an older demand marker must not bypass a free lookup that
+           -- is pending, in backoff or hasn't run yet. Rechecked at reserve.
+           when $2 and wanted<>'' and source=any($7::text[]) and
+             not coalesce((select r.status='completed' from runs r
+               where r.provider='topic-search' and r.source=source_name.source
+               and r.query='q:'||encode(sha256(convert_to(source_name.term,'UTF8')),'hex')
+               and r.created>now()-interval '4 hours'
+               order by r.created desc limit 1),false)
+             then 'inactive'
            when exists(select from runs where slot=$3||source_name.source) then 'slot'
            else 'ready' end state
     from jobs source_name order by
@@ -144,6 +154,9 @@ export async function worklist(
       [...new Set(pairs.map((p) => p.source))],
       scheduled || /^scheduled[0-9]+$/.test(slot),
       starter ?? null,
+      // News has one claim per independent publisher. It is handled at
+      // demand capture, where the set of selected publishers is available.
+      configuredLookups().filter((name) => name !== "News"),
     ],
   );
   return rows;

@@ -22,9 +22,9 @@ const repo = z.object({
   full_name: z.string(),
   description: z.string().nullable(),
   created_at: z.iso.datetime(),
-  stargazers_count: z.number().int().min(20),
+  stargazers_count: z.number().int().nonnegative().safe(),
 });
-function repositories(raw: string) {
+function repositories(raw: string, targeted: boolean) {
   const data = z
     .object({ items: z.array(z.unknown()).max(20) })
     .parse(JSON.parse(raw));
@@ -32,7 +32,14 @@ function repositories(raw: string) {
     const valid = repo.safeParse(item);
     if (!valid.success) return [];
     const r = valid.data;
-    if (repositoryAd(r.full_name)) return [];
+    // Keep the popularity floor on trending imports. New niche projects
+    // need a real description and a verified topical match instead.
+    if (
+      r.stargazers_count < 20 &&
+      (!targeted || (r.description?.trim().length ?? 0) < 40)
+    )
+      return [];
+    if (repositoryAd(r.full_name + " " + (r.description ?? ""))) return [];
     try {
       return [
         normalize("GitHub", {
@@ -253,11 +260,12 @@ export function candidates(
   now = Date.now(),
   endpoint?: string,
   topicTags = false,
+  targeted = false,
 ) {
   if (Buffer.byteLength(text) > maxBytes) throw Error("Response too large");
   const posts =
     source === "GitHub"
-      ? repositories(text)
+      ? repositories(text, targeted)
       : articles(source, text, topicTags);
   const publisher =
     source === "News" && endpoint
