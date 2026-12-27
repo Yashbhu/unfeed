@@ -72,3 +72,9 @@ The local build compiled with TypeScript. The isolated integration run passed 60
 - [x] Configure Unfeed Web for the production callback, register the homepage, store two sensitive Production variables in Vercel and deploy without turning on imports or billing.
 - [x] Verify the deployed sign-in button, real Google login redirect, PKCE, scopes, cancellation and return to login. Check the illustrations at 1280 and 375 pixels, including carrying an interest from the hero to the topic picker. Check production login at 390 pixels.
 - [ ] A reader still needs to consent with a real account for an end-to-end session check. Google Auth Platform remains in Testing. See [Google setup](GOOGLE-SIGN-IN.md) before changing scopes or publishing branding.
+
+## Pitch black
+
+- [x] Put Dark mode in the reader menu and Studio, with a moon or sun on the landing page. Keep the canvas black, use warm off-white type and reserve color for actions, content and the mascot.
+- [x] Save the switch on this device, independently of sign-in and shared themes. Restore the mode before first paint and sync it across tabs. Keep light surface choices intact while hidden.
+- [x] Check phone and desktop layouts, all four Studio presets, reload, the feed editor and switching back to light. Cover cross-tab and history restoration in the appearance tests.

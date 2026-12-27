@@ -1,3 +1,4 @@
+import { DarkMode } from "./dark-mode";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { answers } from "../lib/public-pages";
 import { HowItWorks } from "./how";
@@ -267,6 +268,7 @@ export function Landing({
               Browse feed <ArrowUpRight />
             </a>
           )}
+          <DarkMode compact />
           <button className="frontLogin" onClick={library}>
             {account}
           </button>

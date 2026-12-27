@@ -11,7 +11,10 @@ test("public pages restore only the applied palette, including custom colors", (
     const props = new Map<string, string>();
     const root = {
       dataset: {} as Record<string, string>,
-      style: { setProperty: (k: string, v: string) => props.set(k, v) },
+      style: {
+        setProperty: (k: string, v: string) => props.set(k, v),
+        getPropertyValue: (key: string) => props.get(key),
+      },
     };
     const meta = { content: "" };
     runInNewContext(paintBeforeHydration, {
@@ -38,6 +41,47 @@ test("public pages restore only the applied palette, including custom colors", (
   }
   assert.equal(boot("Butter:url(bad):#ffffff:#ffffff").props.size, 0);
   assert.equal(boot("").skin, "Butter");
+});
+
+test("pitch black restores before hydration and follows the device without resetting Studio", () => {
+  const values = new Map([
+    ["unfeed.palette.v1", appearance({ ...original, skin: "Paper" })],
+    ["unfeed.dark.v1", "1"],
+  ]);
+  const props = new Map<string, string>();
+  const root = {
+    dataset: {} as Record<string, string>,
+    style: {
+      setProperty: (key: string, value: string) => props.set(key, value),
+      getPropertyValue: (key: string) => props.get(key),
+    },
+  };
+  const meta = { content: "" };
+  const events = new Map<string, (event: object) => void>();
+  runInNewContext(paintBeforeHydration, {
+    document: {
+      documentElement: root,
+      querySelector: (sel: string) => (sel === ".shell" ? {} : meta),
+    },
+    localStorage: { getItem: (key: string) => values.get(key) },
+    addEventListener: (event: string, cb: (event: object) => void) =>
+      events.set(event, cb),
+  });
+  assert.equal(root.dataset.mode, "pitch");
+  assert.equal(root.dataset.siteSkin, "Paper");
+  assert.equal(meta.content, "#000000");
+  root.style.setProperty("--page-canvas", "#fceafd");
+  values.set("unfeed.dark.v1", "0");
+  events.get("storage")!({ key: "unfeed.dark.v1" });
+  assert.equal(root.dataset.mode, "light");
+  assert.equal(meta.content, "#fceafd");
+  values.set("unfeed.dark.v1", "1");
+  events.get("pageshow")!({ persisted: true });
+  assert.equal(meta.content, "#000000");
+  values.clear();
+  events.get("storage")!({ key: null });
+  assert.equal(root.dataset.mode, "light");
+  assert.equal(meta.content, "#fceafd");
 });
 
 test("recommendations omit engagement bait and link or tag dumps without rejecting normal posts", () => {

@@ -1,3 +1,4 @@
+import { DarkMode } from "./dark-mode";
 import { NavbarPins } from "./decals";
 import type { Theme } from "../lib/model";
 import { SignOut } from "./sign-out";
@@ -241,6 +242,7 @@ export function ReaderNav({
             <UserRound />
             {handle ? "Profile · @" + handle : "Guest profile"}
           </button>
+          <DarkMode />
           {rows.map(([label, Icon, action]) => (
             <button
               key={label}

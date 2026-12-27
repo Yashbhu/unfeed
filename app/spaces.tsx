@@ -1,3 +1,4 @@
+import { DarkMode } from "./dark-mode";
 import { accents, papers } from "../lib/appearance";
 import { Portrait } from "./portrait";
 import { ProfileEditor } from "./profile-editor";
@@ -320,7 +321,7 @@ export function Studio({
     const customLabel =
       key === "paper" ? "Custom page surface color" : "Custom accent";
     return (
-      <fieldset className="pigment">
+      <fieldset className="pigment" data-palette={key}>
         <legend>{label}</legend>
         <div>
           {Object.entries(colors).map(([value, color]) => {
@@ -449,6 +450,7 @@ export function Studio({
         </div>
       </div>
       <div className="tuneSection" hidden={panel !== "Style"}>
+        <DarkMode />
         <div className="lookTiles">
           {skins.map((l) => (
             <button

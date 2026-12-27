@@ -1,0 +1,436 @@
+/* Display mode is local to the screen. Studio still controls typography,
+   accent, stickers and layout, even when a shared recipe supplies its style. */
+.shell .studioPanel button.modeSwitch,
+.shell .bar .appMenu button.modeSwitch {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  padding-inline: 12px;
+  gap: 12px;
+  border: 0;
+  border-radius: 12px;
+  align-items: center;
+  justify-content: flex-start;
+  font-size: 16px;
+  color: var(--ink);
+}
+.shell .studioPanel button.modeSwitch {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+.modeSwitch .modeTrack {
+  display: grid;
+  align-items: center;
+  margin-left: auto;
+  padding: 3px;
+  width: 38px;
+  height: 23px;
+  border-radius: 20px;
+  background: color-mix(in srgb, currentColor 60%, transparent);
+}
+.modeTrack::before {
+  content: "";
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: white;
+}
+html[data-mode="pitch"] .modeTrack {
+  background: var(--glow);
+}
+html[data-mode="pitch"] .modeTrack::before {
+  justify-self: end;
+  background: #000;
+}
+.front .frontNav button.modeIcon {
+  display: inline-grid;
+  place-content: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  margin-inline: -8px;
+}
+.front .frontNav button.modeIcon svg {
+  width: 21px;
+  height: 21px;
+}
+html[data-mode="pitch"] .front .modeIcon .lucide-moon,
+html:not([data-mode="pitch"]) .front .modeIcon .lucide-sun {
+  display: none;
+}
+@media (max-width: 460px) {
+  .front .frontNav {
+    gap: 10px;
+  }
+  .front .frontNav button.modeIcon {
+    margin-inline: -4px;
+  }
+}
+@media (max-width: 360px) {
+  .front .frontNav {
+    gap: 6px;
+    width: 94%;
+  }
+}
+
+html[data-mode="pitch"] {
+  color-scheme: dark;
+  /* These two inline Studio colors remain intact for the return to light. */
+  --page-canvas: #000 !important;
+  --site-paper: #000 !important;
+  --type-bright: #e8e6e1;
+  --type-muted: #aaa9a5;
+  --edge: #303033;
+  --raised: #111113;
+  --field: #1b1b1e;
+  --glow: color-mix(in srgb, var(--site-accent, #ffef90) 86%, white);
+  --shade: color-mix(in srgb, var(--glow) 14%, #080809);
+  color: var(--type-bright);
+  accent-color: var(--glow);
+  scrollbar-color: #48484b #000;
+}
+html[data-mode="pitch"] body {
+  background: #000;
+}
+html[data-mode="pitch"] ::selection {
+  background: var(--glow);
+  color: #000;
+}
+html[data-mode="pitch"]
+  :is(
+    .shell[data-skin][data-paper][data-accent],
+    .front,
+    .guideBook,
+    .privacyPage,
+    .fbPage,
+    dialog.ufRoom
+  ) {
+  --ink: var(--type-bright);
+  --muted: var(--type-muted);
+  --line: var(--edge);
+  --accent: var(--shade);
+  --cream: var(--raised);
+  --paper: #000;
+  --active: var(--glow);
+  --selected: #090909;
+  --surface-rule: var(--edge);
+  --blue: var(--glow);
+  --bar-ink: var(--ink);
+  --sun: var(--shade);
+  --butter: var(--shade);
+  background: #000;
+  color: var(--ink);
+  accent-color: var(--glow);
+}
+html[data-mode="pitch"]
+  :is(.shell, .front, .fbPage, .privacyPage, .guideBook, dialog)
+  :focus-visible {
+  outline-color: var(--glow);
+}
+html[data-mode="pitch"] #viewerCheck {
+  color-scheme: dark;
+  background: #000;
+  color: var(--type-bright);
+}
+html[data-mode="pitch"] #viewerCheck strong {
+  color: var(--glow);
+}
+html[data-mode="pitch"] #viewerCheck::backdrop {
+  background: #000;
+}
+
+/* Keep photos, videos, illustrations, and the Studio swatches in their own colors. */
+html[data-mode="pitch"]
+  .shell[data-skin]
+  :is(
+    header,
+    .bar,
+    .bar nav,
+    .libraryRail,
+    .railPanel,
+    .space,
+    .stream,
+    .directory,
+    .market,
+    .editor,
+    .canvasBar,
+    .canvasBar details > div
+  ),
+html[data-mode="pitch"] .shell.entryFlow[data-skin] .entryStage .space,
+html[data-mode="pitch"] .shell ~ .mobilePrivacy {
+  background: #000;
+  color: var(--type-bright);
+  border-color: var(--edge);
+  box-shadow: none;
+}
+html[data-mode="pitch"]
+  .shell[data-skin]
+  > header
+  .bar
+  nav
+  button:not(.current),
+html[data-mode="pitch"] .shell[data-skin] .libraryRail h2,
+html[data-mode="pitch"] .shell[data-skin] .bar .word {
+  color: var(--ink);
+}
+html[data-mode="pitch"]
+  .shell[data-skin]
+  .bar
+  :is(.word, button.navStudio):hover,
+html[data-mode="pitch"] .shell[data-skin] .bar button.modeSwitch svg,
+html[data-mode="pitch"] .shell .studioPanel button.modeSwitch svg,
+html[data-mode="pitch"] .shell .post .permalinks :is(a, button) {
+  color: var(--glow);
+}
+html[data-mode="pitch"]
+  .shell[data-skin]
+  .bar
+  button:not(.primary, .current):hover,
+html[data-mode="pitch"]
+  .shell[data-skin]
+  .libraryRail
+  button:not([aria-pressed="true"]):hover,
+html[data-mode="pitch"]
+  .shell
+  .stream
+  .readerBar
+  button:not([aria-pressed="true"]):hover,
+html[data-mode="pitch"] .shell summary:hover {
+  background: var(--field);
+}
+html[data-mode="pitch"]
+  .shell[data-skin]
+  > header
+  .bar
+  :is(button.make, nav button.current),
+html[data-mode="pitch"]
+  .shell[data-skin]
+  .libraryRail
+  button[aria-pressed="true"],
+html[data-mode="pitch"] .shell[data-skin] button.primary,
+html[data-mode="pitch"] .shell .switches button[aria-pressed="true"],
+html[data-mode="pitch"] .shell .editor button[aria-pressed="true"],
+html[data-mode="pitch"] .shell .character button[aria-pressed="true"] {
+  color: var(--selected);
+  background: var(--glow);
+  border-color: var(--glow);
+}
+html[data-mode="pitch"] .shell[data-skin] button.primary:enabled:hover {
+  background: color-mix(in srgb, var(--glow) 85%, #000);
+}
+html[data-mode="pitch"]
+  .shell
+  :is(
+    .railPanel p,
+    .memory summary,
+    summary,
+    .entryStage .space p,
+    .gain button,
+    .stream .readerBar button:not([aria-pressed="true"])
+  ) {
+  color: var(--muted);
+}
+html[data-mode="pitch"]
+  .shell
+  .stream
+  .post
+  .postActions
+  [aria-pressed="true"]:has(.lucide-heart) {
+  background: #361321;
+  color: #ff98bf;
+}
+html[data-mode="pitch"]
+  .shell
+  .stream
+  .postActions
+  button[aria-pressed="true"]
+  .lucide-heart {
+  color: #ff98bf;
+}
+html[data-mode="pitch"]
+  .shell
+  .stream
+  .post
+  .tools
+  button[aria-pressed="true"] {
+  color: var(--glow);
+  background: var(--shade);
+}
+html[data-mode="pitch"] .shell .brand.X {
+  box-shadow: inset 0 0 0 1px #ffffff52;
+}
+html[data-mode="pitch"] :is(.shell, .front) .wallSprite {
+  filter: drop-shadow(0 0 1.4px #ffef9088);
+}
+html[data-mode="pitch"] .shell .divider span,
+html[data-mode="pitch"] .shell .edge::after {
+  background: var(--edge);
+}
+html[data-mode="pitch"]
+  .shell
+  .divider:is(:hover, :active, :focus-visible)
+  span,
+html[data-mode="pitch"]
+  .shell
+  .edge:is(:hover, :active, :focus-visible)::after {
+  background: var(--glow);
+}
+
+/* Dialogs and editable surfaces sit one step above the black canvas. */
+html[data-mode="pitch"] .shell[data-skin] dialog:not(.atlas, .ufRoom),
+html[data-mode="pitch"] .shell .bar dialog.appMenu,
+html[data-mode="pitch"] .shell.editing .split .editor {
+  --paper: var(--raised);
+  background: var(--raised);
+  color: var(--ink);
+  border-color: var(--edge);
+  box-shadow:
+    0 0 0 1px var(--edge),
+    0 24px 60px #0008;
+}
+html[data-mode="pitch"] dialog:not(.ufRoom)::backdrop {
+  background: #000a;
+}
+html[data-mode="pitch"]
+  .shell
+  :is(.market .findMix, .topicStack span, .find, .gainValue),
+html[data-mode="pitch"]
+  :is(.shell[data-skin][data-paper], .fbPage, .front, .ufRoom)
+  :is(
+    input:not(
+      [type="color"],
+      [type="range"],
+      [type="checkbox"],
+      [type="radio"],
+      [type="file"]
+    ),
+    textarea,
+    select
+  ) {
+  background-color: var(--field);
+  color: var(--type-bright);
+  border-color: #525256;
+  caret-color: var(--glow);
+}
+html[data-mode="pitch"]
+  :is(.shell, .front, .fbPage, .ufRoom)
+  :is(input, textarea)::placeholder {
+  color: var(--type-muted);
+  opacity: 1;
+}
+html[data-mode="pitch"] .shell .studioPanel [data-palette="paper"] {
+  display: none;
+}
+html[data-mode="pitch"] .shell .studioPanel .pigment :is(button, .tintPicker) {
+  color: #111;
+}
+html[data-mode="pitch"]
+  .shell
+  .studioPanel
+  :is(.studioTabs, .studioChoices > div, .pack button),
+html[data-mode="pitch"]
+  .shell
+  .friendsPop
+  :is(
+    .fpHead,
+    .fpNote:not(:empty),
+    .fpFeeds span,
+    button.fpMore,
+    .fpFoot button[aria-pressed="true"]
+  ) {
+  background: var(--field);
+  color: var(--ink);
+}
+html[data-mode="pitch"] .shell .friendsPop :is(p, small, .fpKicker) {
+  color: var(--muted);
+}
+html[data-mode="pitch"]
+  .shell
+  .friendsPop
+  :is(.fpAvatar, .fpFeeds a, .fpFoot b) {
+  color: #171519;
+}
+html[data-mode="pitch"]
+  .shell
+  :is(
+    .problem,
+    .ruleIssue,
+    .entryStage .space p.problem,
+    .feedIdentity p[role="alert"],
+    .identityDialog p[role="alert"]
+  ),
+html[data-mode="pitch"] .fbPage .fbError {
+  color: #ff9f9b;
+}
+
+html[data-mode="pitch"] dialog.ufRoom {
+  --black: var(--type-bright);
+  --rule: var(--edge);
+  --fog: var(--type-muted);
+  --butter-yellow: var(--raised);
+}
+html[data-mode="pitch"]
+  .ufRoom
+  :is(
+    .ufRail,
+    .ufPreview,
+    .ufSegment,
+    .ufLegend,
+    .ufZoom,
+    .ufFind,
+    .ufBar > button:first-child,
+    .ufAlert
+  ) {
+  background: var(--raised);
+}
+html[data-mode="pitch"] .ufRoom :is(.ufBreadcrumb, .ufLegend span) {
+  color: var(--type-muted);
+}
+html[data-mode="pitch"]
+  .ufRoom
+  :is(button.ufBlack, .ufSegment button[aria-pressed="true"]) {
+  background: var(--glow);
+  color: #000;
+}
+html[data-mode="pitch"] .ufRoom .ufTable strong[data-rise="true"] {
+  color: #80dba2;
+}
+
+html[data-mode="pitch"] .front > :not(.frontTop),
+html[data-mode="pitch"]
+  :is(.fbPage, .guideBook)
+  :is(.fbPaper, .fbLogin, .fbInbox article, article, .guideList, .bookLead),
+html[data-mode="pitch"]
+  .front
+  .frontTop
+  :is(.startMix, .sampleKeys, .sampleSlip, .firstLook, .publicLookup .detail) {
+  color: var(--type-bright);
+}
+html[data-mode="pitch"] .front .startMix,
+html[data-mode="pitch"] .fbPage :is(.fbNote, .fbContact, .fbPreview button) {
+  background: var(--field);
+  border-color: #525256;
+  box-shadow: none;
+}
+html[data-mode="pitch"] .front .frontNav .frontLogin,
+html[data-mode="pitch"] .fbPage .fbPaper .fbSend {
+  background: var(--glow);
+  color: #000;
+  border-color: transparent;
+}
+html[data-mode="pitch"] .front .sampleKeys button:not(:last-child),
+html[data-mode="pitch"] .front .startMix button:hover {
+  color: #111;
+}
+html[data-mode="pitch"] .guideBook .lesson section h2 span {
+  color: #000;
+  background: var(--glow);
+}
+html[data-mode="pitch"] .guideBook .lesson aside {
+  background: var(--raised);
+  border-color: var(--edge);
+  box-shadow: none;
+}
+html[data-mode="pitch"] .guideBook p {
+  color: var(--type-muted);
+}

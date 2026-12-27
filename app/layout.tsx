@@ -28,12 +28,12 @@ import "./room.css";
 import "./atlas.css";
 import "./tune.css";
 import "./site.css";
+import "./dark.css";
 import { paintBeforeHydration } from "../lib/appearance";
 import { origin } from "../lib/indexing";
 import { homeTitle, about } from "../lib/public-pages";
 // Paint the browser canvas before the first page or session check resolves.
 const butter = "#ffef90";
-export const viewport = { themeColor: butter };
 export const metadata = {
   metadataBase: new URL(origin),
   applicationName: "Unfeed",
