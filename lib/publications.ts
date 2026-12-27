@@ -4,6 +4,7 @@ import type { Post, Source } from "./content";
 
 type Publication = Exclude<
   Source,
+  | (typeof import("./platforms").archives)[number]
   | "Reddit"
   | "X"
   | "YouTube"

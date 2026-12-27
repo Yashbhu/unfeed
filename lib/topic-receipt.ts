@@ -5,6 +5,15 @@ and r.reserved=0 and r.charged=0 and r.job ~ '^topic:[0-9a-f]{64}$'
 and r.query ~ '^q:[0-9a-f]{64}$'
 and p.data->>'source'=p.source and p.data->>'id'=p.id
 and p.id like p.source||':%' and case p.source
+ when 'Art Institute of Chicago' then p.id ~ '^Art Institute of Chicago:[1-9][0-9]{0,15}$'
+ and p.data->>'url'='https://www.artic.edu/artworks/'||split_part(p.id,':',2)
+ and p.data->>'dateBasis'='discovered' and p.data->>'body' like '%Public domain'
+ and not (p.data ? 'media')
+ when 'Wikimedia Commons' then p.id ~ '^Wikimedia Commons:[1-9][0-9]{0,15}$'
+ and p.data->>'url'='https://commons.wikimedia.org/?curid='||split_part(p.id,':',2)
+ and p.data->>'dateBasis'='discovered' and p.data->>'body'='CC0'
+ and p.data#>>'{media,kind}'='photo' and jsonb_array_length(p.data#>'{media,images}')=1
+ and p.data#>>'{media,images,0}' ~ '^https://(thumb|upload)[.]wikimedia[.]org/wikipedia/commons/thumb/[a-f0-9]/[a-f0-9]{2}/'
  when 'Instagram' then p.id ~ '^Instagram:[A-Za-z0-9_-]{5,32}$'
   and p.data->>'url' in ('https://www.instagram.com/p/'||split_part(p.id,':',2)||'/','https://www.instagram.com/reel/'||split_part(p.id,':',2)||'/')
  when 'Pinterest' then p.id ~ '^Pinterest:[0-9]{5,30}$'

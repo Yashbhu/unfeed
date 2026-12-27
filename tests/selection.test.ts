@@ -10,7 +10,11 @@ import { base } from "../lib/model";
 import { service } from "../lib/service";
 import { ingest } from "../lib/import";
 import { publicFeeds, publicSources } from "../lib/public-feeds";
-import { sources, platforms, type Source } from "../lib/platforms";
+import {
+  paidSources as sources,
+  platforms,
+  type PaidSource as Source,
+} from "../lib/platforms";
 import { scheduledBatch, worklist, demandProjection } from "../lib/sync-plan";
 import { refresh, cost } from "../lib/worker";
 import samples from "./samples.json";

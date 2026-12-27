@@ -21,12 +21,50 @@ export function expand(terms: string[]) {
     const words = tokens(t);
     const term = words.join(" ");
     if (words.length > 1) keys.add(words.join(""));
-    if (/^[a-z ]{4,}s$/.test(term) && !/(ss|us|is)$/.test(term))
+    if (/^[a-z ]{3,}s$/.test(term) && !/(ss|us|is)$/.test(term))
       keys.add(term.slice(0, -1));
-    else if (/^[a-z ]{4,}$/.test(term)) keys.add(term + "s");
+    else if (/^[a-z ]{3,}$/.test(term) && !term.endsWith("s")) {
+      if (/[^aeiou]y$/.test(term)) keys.add(term.slice(0, -1) + "ies");
+      else keys.add(term + (/(?:ch|sh|x|z)$/.test(term) ? "es" : "s"));
+    }
+    if (/^[a-z ]{3,}ies$/.test(term)) keys.add(term.slice(0, -3) + "y");
+    if (/^[a-z ]{3,}(?:ches|shes|xes|zes)$/.test(term))
+      keys.add(term.slice(0, -2));
   }
   return [...keys].filter((k) => !terms.some((t) => k === t.toLowerCase()));
 }
+// Topic evidence comes from the content, not URL slugs or account bios.
+export function subject(text: string) {
+  return (
+    " " +
+    tokens(
+      clean(text).replace(/\bstate[-\s]+of[-\s]+the[-\s]+art\b/gi, " "),
+    ).join(" ") +
+    " "
+  );
+}
+export function topicEvidence(
+  p: Pick<Post, "title" | "body" | "community">,
+  term: string,
+) {
+  const doc = subject([p.title, p.body, p.community].join(" "));
+  return [term, ...expand([term])].some((v) => {
+    const q = tokens(v).join(" ");
+    return !!q && doc.includes(" " + q + " ");
+  });
+}
+export function wordQuery(query: string) {
+  const wanted = tokens(query).map((q) => [q, ...expand([q])]);
+  return (text: string) => {
+    if (!query.trim()) return true;
+    const words = new Set(tokens(text));
+    return (
+      wanted.length > 0 &&
+      wanted.every((group) => group.some((w) => words.has(w)))
+    );
+  };
+}
+
 // Public text only. Keep the original full hashtag input in the key.
 const labelsByText = new Map<string, { values: string[]; expires: number }>();
 export function topicKeys(p: Post) {

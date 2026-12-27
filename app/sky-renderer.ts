@@ -1,5 +1,5 @@
 import { clamp, project, type arrange, type Camera } from "../lib/orbit";
-import { platforms, type Source } from "../lib/platforms";
+import { branding as platforms, type Source } from "../lib/platforms";
 
 // Paint the source artwork once per source and size class, not once per post
 // per frame. Buttons remain separate for screen readers, focus and hit testing.

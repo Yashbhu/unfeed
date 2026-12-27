@@ -1,3 +1,4 @@
+import { wordQuery, subject, tokens } from "./topics";
 import type { Post } from "./content";
 import type { Algo } from "./model";
 import { marketFeeds } from "./market";
@@ -36,20 +37,32 @@ function group(entries: Entry[], by: "creator" | "community") {
 }
 
 export function discover(feeds: Algo[], entries: Entry[], search: string) {
-  const words = search.trim().toLowerCase().split(/\s+/);
-  const matches = (parts: string[]) => {
-    const text = parts.join(" ").toLowerCase();
-    return words.every((word) => text.includes(word));
-  };
-  const posts = entries.filter((p) =>
-    matches([p.excerpt, p.source, p.author, p.community, p.creator]),
+  const matches = wordQuery(search);
+  const composite = tokens(search).length > 1;
+  const posts = entries.filter(
+    (p) =>
+      matches(
+        subject(p.excerpt + " " + p.community) +
+          (composite ? [p.author, p.creator, p.source].join(" ") : ""),
+      ) ||
+      (matches([p.source, p.creator, p.author].join(" ")) &&
+        (search.trim().startsWith("@") ||
+          [p.source, p.creator, p.author].some(
+            (t) => t?.toLowerCase() === search.trim().toLowerCase(),
+          ))),
   );
+  const matched = new Set(posts);
   return {
     Feeds: marketFeeds(feeds, search, "All", "Community first").sort(
       (a, b) => Number(b.collection) - Number(a.collection),
     ),
     Communities: group(posts, "community"),
-    Creators: group(posts, "creator"),
+    Creators: group(
+      entries.filter(
+        (p) => matches([p.author, p.creator].join(" ")) || matched.has(p),
+      ),
+      "creator",
+    ),
     Posts: posts,
   };
 }

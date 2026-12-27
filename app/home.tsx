@@ -229,12 +229,15 @@ export default function Home({
   };
   const [incoming, countNew] = useState(0);
   const [selection, track] = useState<
-    Selection & { scope: string; at: number; handle: string }
+    Selection & { scope: string; at: number; handle: string | null }
   >();
   function watchSelection(result?: Selection, scope = "") {
-    if (!result || !data?.handle) return;
+    if (!result || !data) {
+      track(undefined);
+      return;
+    }
     track(
-      result.missing.length || result.unavailable
+      result.search || result.missing.length || result.unavailable
         ? { ...result, handle: data.handle, scope, at: Date.now() }
         : undefined,
     );
@@ -246,12 +249,15 @@ export default function Home({
     (selection.scope
       ? page === "Feed" && id === selection.scope
       : page === "Home") &&
-    !data.prefs.paused
+    !data?.prefs.paused
       ? selection
       : undefined;
   useEffect(() => {
     if (!selection) return;
-    const timer = setTimeout(() => track(undefined), 180000);
+    const timer = setTimeout(
+      () => track(undefined),
+      selection.search ? 15000 : 180000,
+    );
     return () => clearTimeout(timer);
   }, [selection]);
   const [waiting, wait] = useState(false);
@@ -771,7 +777,8 @@ export default function Home({
   }, []);
   useEffect(() => {
     if (
-      !data?.handle ||
+      !data ||
+      (!data.handle && !pendingSelection?.search) ||
       editor ||
       loading ||
       extending ||
@@ -786,6 +793,7 @@ export default function Home({
     const check = (event: Event) => {
       const libraryOnly = event.type === "library";
       if (
+        (!data?.handle && !libraryOnly) ||
         document.hidden ||
         !navigator.onLine ||
         polling ||
@@ -882,12 +890,20 @@ export default function Home({
     };
     // Follow a save with bounded, conditional database reads. These do
     // not activate adapters or renew worker demand.
-    const timers = pendingSelection?.missing.length
-      ? [4000, 12000, 30000, 65000, 135000]
-          .map((delay) => pendingSelection.at + delay - Date.now())
-          .filter((delay) => delay > 0)
-          .map((delay) => setTimeout(() => check(new Event("library")), delay))
-      : [];
+    const timers =
+      pendingSelection &&
+      !pendingSelection.search?.added &&
+      (pendingSelection.search || pendingSelection.missing.length)
+        ? (pendingSelection.search
+            ? [1600, 4800]
+            : [4000, 12000, 30000, 65000, 135000]
+          )
+            .map((delay) => pendingSelection.at + delay - Date.now())
+            .filter((delay) => delay > 0)
+            .map((delay) =>
+              setTimeout(() => check(new Event("library")), delay),
+            )
+        : [];
     const options = { passive: true, signal: controller.signal };
     document.addEventListener("visibilitychange", check, options);
     document.addEventListener("scroll", check, { ...options, capture: true });
@@ -917,11 +933,13 @@ export default function Home({
     const before = seq.current;
     views.clear();
     const reader =
-      patch.language || patch.homeHours !== undefined
+      patch.language ||
+      patch.homeHours !== undefined ||
+      (patch.interests && page === "Home" && !id)
         ? {
             id: id || undefined,
             likedOnly: page === "Liked",
-            channel: currentChannel.current,
+            channel: patch.interests ? undefined : currentChannel.current,
             order: sort,
           }
         : undefined;
@@ -952,6 +970,13 @@ export default function Home({
         countNew(0);
         depth.current = firstWindow;
         more(pageStep);
+        if (patch.interests) {
+          personalize(undefined);
+          filterBy("All");
+          currentChannel.current = undefined;
+          document.querySelector(".stream")?.scrollTo(0, 0);
+          window.scrollTo(0, 0);
+        }
         set(filtered);
         return;
       }
@@ -1294,10 +1319,8 @@ export default function Home({
       ? "personal:liked"
       : id || "home";
   const imported = availableSources(data?.coverage ?? []);
-  const canRequest = !!data?.handle && !data.samples && !data.prefs.paused;
-  const canSearch =
-    prefs?.topicSearch ??
-    !data?.prefs.interests.some((t) => prefs?.interests.includes(t));
+  const canRequest = !!data && !data.samples && !data.prefs.paused;
+  const canSearch = prefs?.topicSearch ?? true;
   const selectedPlatforms =
     prefs?.platforms ??
     (canRequest && imported.length
@@ -1711,7 +1734,10 @@ export default function Home({
           asOf={data.asOf}
           build={(rule) => start(undefined, false, rule)}
           prefs={data.prefs}
-          readTopics={(interests) => firstRead({ interests })}
+          readTopics={(interests, topicSearch) =>
+            firstRead({ interests, topicSearch })
+          }
+          providers={data.topicProviders}
           theme={theme}
           join={() => navigate("Join")}
           platforms={imported}
@@ -2434,7 +2460,7 @@ export default function Home({
                 <SourcePicker
                   compact
                   showIssue={false}
-                  canRequest={data?.handle ? canRequest : undefined}
+                  canRequest={canRequest}
                   value={selectedPlatforms}
                   providers={data?.topicProviders}
                   imported={imported}
@@ -2486,7 +2512,11 @@ export default function Home({
                 )
               }
             >
-              {busy ? "Updating…" : "Apply to feed"}
+              {busy
+                ? canRequest && canSearch && prefs.interests.length
+                  ? "Finding posts…"
+                  : "Updating…"
+                : "Apply to feed"}
             </button>
           </dialog>
         )}
@@ -2708,7 +2738,7 @@ export default function Home({
                 }
                 curator={data.handle ? "@" + data.handle : "Guest curator"}
                 samples={data.samples}
-                canRequest={data?.handle ? canRequest : undefined}
+                canRequest={canRequest}
                 providers={data.topicProviders}
                 coverage={data.coverage}
                 memoryKey={draftKey(userKey, editor.original?.id, editor.fork)}
@@ -3415,36 +3445,20 @@ export default function Home({
                   <Info />
                   {pendingSelection.search ? (
                     <span>
-                      {pendingSelection.search.added > 0 && (
-                        <>
-                          {pendingSelection.search.added} new{" "}
-                          {pendingSelection.search.added === 1
-                            ? "post"
-                            : "posts"}{" "}
-                          added.{" "}
-                        </>
-                      )}
-                      {!!pendingSelection.search.failed.length && (
-                        <>
-                          Couldn’t reach{" "}
-                          {pendingSelection.search.failed.join(", ")}.{" "}
-                        </>
-                      )}
-                      {pendingSelection.libraryOnly?.length ? (
-                        <>
-                          Direct search isn’t connected for{" "}
-                          {pendingSelection.libraryOnly.slice(0, 3).join(", ")}
-                          {pendingSelection.libraryOnly.length > 3
-                            ? " and " +
-                              (pendingSelection.libraryOnly.length - 3) +
-                              " more"
-                            : ""}
-                          . Showing available matches.
-                        </>
-                      ) : !pendingSelection.search.added &&
-                        !pendingSelection.search.failed.length ? (
-                        "No new matches right now."
-                      ) : null}
+                      {pendingSelection.search.added
+                        ? pendingSelection.search.added +
+                          " new " +
+                          (pendingSelection.search.added === 1
+                            ? "item"
+                            : "items") +
+                          " added to the shared library."
+                        : pendingSelection.search.checked.length
+                          ? "Checked public sources. No new matches."
+                          : "Showing results from the shared library."}
+                      {pendingSelection.search.failed.length > 0 &&
+                        " Couldn’t check " +
+                          pendingSelection.search.failed.join(", ") +
+                          "."}
                     </span>
                   ) : pendingSelection.unavailable ? (
                     "Some sources couldn’t be checked. Your choices are saved."
@@ -3476,6 +3490,33 @@ export default function Home({
                   </button>
                 </div>
               )}
+              {!loading &&
+                !waiting &&
+                page === "Home" &&
+                !editor &&
+                data &&
+                !data.prefs.paused &&
+                !!data.prefs.interests.length &&
+                (() => {
+                  const missing = data.prefs.interests.filter(
+                    (t) =>
+                      !data.items.some((r) => r.matchedTopics?.includes(t)),
+                  );
+                  if (
+                    !missing.length ||
+                    (data.items.every((r) => r.discovery) && data.items.length)
+                  )
+                    return null;
+                  return (
+                    <div className="topicShortfall" role="status">
+                      <span>
+                        No matches in this view for{" "}
+                        <strong>{missing.join(", ")}</strong>.
+                      </span>
+                      <button onClick={() => preferences()}>Edit topics</button>
+                    </div>
+                  );
+                })()}
               <div className="entries" aria-busy={waiting || loading}>
                 {(() => {
                   const firstDiscovery = shownItems.find(
@@ -3529,7 +3570,9 @@ export default function Home({
                             {data.items.every((item) => item.discovery) ? (
                               <>
                                 <strong>
-                                  No matches yet. Here’s what’s new.
+                                  No matches for{" "}
+                                  {data.prefs.interests.join(", ")} in this
+                                  view. These posts are outside your topics.
                                 </strong>
                                 <button onClick={() => preferences()}>
                                   Edit topics
@@ -3605,7 +3648,13 @@ export default function Home({
                           >
                             {x.title || shortBody}
                           </h3>
-                          {x.title && body && <p dir="auto">{shortBody}</p>}
+                          {x.title && body && (
+                            <p dir="auto">
+                              {x.source === "Art Institute of Chicago" &&
+                                "Art Institute of Chicago · "}
+                              {shortBody}
+                            </p>
+                          )}
                           {(x.media?.kind === "article" ||
                             x.media?.kind === "repository") && (
                             <span className="readOriginal">
@@ -3743,6 +3792,14 @@ export default function Home({
                                     : r.semantic || r.taste
                                       ? "Ranked match"
                                       : "Recent or related discovery")}
+                              {r.linkedTerms?.length > 0 && (
+                                <span>
+                                  Related to {r.linkedTerms.join(", ")}.
+                                </span>
+                              )}
+                              {r.topicSpot && (
+                                <span>Shown early for {r.topicSpot}.</span>
+                              )}
                               {r.channelTopic && (
                                 <span>Channel topic · {r.channelTopic}</span>
                               )}

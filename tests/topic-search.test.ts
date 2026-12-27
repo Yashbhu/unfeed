@@ -141,7 +141,7 @@ test(
             [1, 2, 3, 4, 5, 6, 7].map((i) => medium(i)).join("") +
               medium(8, "Cars"),
           );
-        if (u.host === "news.google.com")
+        if (u.host === "hn.algolia.com")
           return new Response("blocked", { status: 429 });
         if (u.host === "graph.facebook.com") {
           assert.equal(
@@ -289,10 +289,10 @@ test(
             (await fillTopics(other, "feed-" + reply.id)).checked.length,
             0,
           );
-          const failure = { ...profile, platforms: ["Google News"] };
+          const failure = { ...profile, platforms: ["Hacker News"] };
           assert.deepEqual(
             (await save(other, failure)).selection?.search.failed,
-            ["Google News"],
+            ["Hacker News"],
           );
           await save(member, failure);
           assert.equal(calls.length, 5);

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Check, Plus, ChevronDown, Search } from "lucide-react";
-import { platforms, sources, type Source } from "../lib/platforms";
+import { branding as platforms, sources, type Source } from "../lib/platforms";
 
 export function Brand({ s }: { s: Source }) {
   return (
@@ -69,9 +69,9 @@ export function TopicSearch({
         {!enabled
           ? "Direct topic search is off. Your library still updates."
           : active.length
-            ? "When the library runs short, send topic words to " +
+            ? "On save, send topic words to " +
               active.join(", ") +
-              "."
+              ". Public results are shared."
             : "None of these sources has direct topic search connected. You can still see matching posts in the library."}
       </small>
     </div>
@@ -188,7 +188,7 @@ export function SourcePicker({
             <strong>{group}</strong>
             <p>
               {canRequest
-                ? "Save these sources for later. They won’t add posts until a matching import is available."
+                ? "Sources marked with a dot can find posts on save. Others use the shared library."
                 : canRequest === false
                   ? "Imports are paused in this view."
                   : "Sign in to request missing posts."}

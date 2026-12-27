@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { sources, type Source } from "./platforms";
 import type { Entry } from "./discovery";
-import { tokens } from "./topics";
+import { subject, expand, tokens } from "./topics";
 import { addTopics, initialMix, type Mix } from "./tour";
 import type { Pref } from "./model";
 
@@ -105,13 +105,13 @@ export function libraryExample(
       !post.url.startsWith("https://")
     )
       return [];
-    const text = " " + phrase([post.community, post.excerpt].join(" ")) + " ";
+    const text = subject([post.community, post.excerpt].join(" "));
     const doc = text + phrase([post.author, post.creator].join(" ")) + " ";
     return muted.some((m) => doc.includes(" " + m + " "))
       ? []
       : [{ text, post }];
   });
-  for (const key of wanted) {
+  for (const key of [...wanted, ...expand(wanted)]) {
     // A standalone post makes more sense than a reply without its thread.
     const matches = rows.filter((r) => r.text.includes(" " + key + " "));
     const hit =

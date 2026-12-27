@@ -4,8 +4,8 @@ import { z } from "zod";
 import { db } from "./db";
 import { checkFreeSources } from "./refresh-library";
 import { publicSources } from "./public-feeds";
-import { isAccountViewer } from "./person";
-import { type Source, sources } from "./platforms";
+import { isAccountViewer, validToken } from "./person";
+import { type Source, archives, sources } from "./platforms";
 import { choices, coveredRows } from "./topic-coverage";
 export { choices, coveredRows, normalTerm } from "./topic-coverage";
 export type Selection = {
@@ -41,9 +41,10 @@ export function selectionTarget() {
 export async function requestSources(
   person: string,
   feed?: string,
-  search = false,
+  search: boolean | null = false,
 ): Promise<Selection | undefined> {
-  if (!isAccountViewer(person)) return;
+  if (search === null) return;
+  if (!isAccountViewer(person) && (!search || !validToken(person))) return;
   const scope = feed ? "feed-" + feed : "home";
   try {
     const limits = JSON.stringify(sourceLimits());
@@ -73,7 +74,7 @@ export async function requestSources(
           target,
           record,
           limits,
-          ["Hacker News", ...publicSources],
+          ["Hacker News", ...publicSources, ...archives],
         ],
       );
       return rows.map((r) => r.source);
@@ -81,7 +82,7 @@ export async function requestSources(
     if (search) {
       const available: readonly Source[] = configuredLookups();
       // The reservation rechecks coverage inside the shared claim lock and
-      // honors the selected date window. Only residual gaps can signal demand.
+      // honors the selected date window. This path never signals paid demand.
       let result: SearchReport | undefined;
       try {
         result = await fillTopics(
@@ -93,7 +94,8 @@ export async function requestSources(
       } catch {
         console.warn("Could not check public topics");
       }
-      const missing = await inspect(true);
+      // Public topic checks do not signal the paid scheduler, even on misses.
+      const missing = isAccountViewer(person) ? await inspect(false) : [];
       return {
         missing,
         search: result,

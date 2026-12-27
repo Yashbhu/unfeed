@@ -60,6 +60,7 @@ export function Landing({
   build,
   prefs,
   readTopics,
+  providers = [],
   userKey,
 }: {
   navigate: (page: string, id?: string) => void;
@@ -78,7 +79,8 @@ export function Landing({
   library: () => void;
   build: (rule: Config) => void;
   prefs: Pref;
-  readTopics: (topics: string[]) => Promise<void>;
+  readTopics: (topics: string[], topicSearch?: boolean) => Promise<void>;
+  providers?: Source[];
   userKey: string;
 }) {
   const look = theme.mascot ? (theme.character ?? "Peek") : "Off";
@@ -140,6 +142,11 @@ export function Landing({
   const [startAt, rotate] = useState(0);
   const input = topic ?? mix.topics.join(", ");
   const [saving, save] = useState(false);
+  const [lookup, enableLookup] = useState(prefs.topicSearch ?? true);
+  const connected = providers.filter(
+    (s) => !prefs.platforms || prefs.platforms.includes(s),
+  );
+  const canLookup = !samples && !prefs.paused && connected.length > 0;
   const parsed = addTopics([], input);
   const choice = firstAction(
     { ...mix, topics: [...(parsed.topics ?? [])] },
@@ -163,11 +170,17 @@ export function Landing({
     update(next);
     const action = firstAction(next, prefs);
     if (editor || action.kind === "editor")
-      return build(mixRule(next, platforms));
+      return build({
+        ...mixRule(
+          next,
+          prefs.platforms ?? [...new Set([...platforms, ...connected])],
+        ),
+        topicSearch: canLookup && lookup,
+      });
     if (action.kind === "browse") return navigate("Home");
     save(true);
     try {
-      await readTopics([...action.interests]);
+      await readTopics([...action.interests], canLookup ? lookup : undefined);
       storeView(key, undefined);
     } catch {
       showError(
@@ -333,9 +346,32 @@ export function Landing({
                 }}
               />
               <button disabled={saving} aria-busy={saving}>
-                {saving ? "Opening…" : choice.label} <ArrowRight />
+                {saving
+                  ? canLookup && lookup
+                    ? "Finding…"
+                    : "Opening…"
+                  : choice.label}{" "}
+                <ArrowRight />
               </button>
             </form>
+            {canLookup && choice.kind === "save" && (
+              <div className="publicLookup">
+                <label>
+                  <input
+                    disabled={saving}
+                    type="checkbox"
+                    checked={lookup}
+                    onChange={(e) => enableLookup(e.target.checked)}
+                  />{" "}
+                  Find new posts
+                </label>
+                <details>
+                  <summary>How it works</summary>On submit, Unfeed can send
+                  topic words to {connected.join(", ")}. Only public results are
+                  shared. Turn this off for private topics.
+                </details>
+              </div>
+            )}
             {error && (
               <p role="alert" id="topicError">
                 {error}
@@ -428,7 +464,15 @@ export function Landing({
         mix={mix}
         update={update}
         pool={starters}
-        submit={(value) => build(mixRule(value, platforms))}
+        submit={(value) =>
+          build({
+            ...mixRule(
+              value,
+              prefs.platforms ?? [...new Set([...platforms, ...connected])],
+            ),
+            topicSearch: canLookup && lookup,
+          })
+        }
       />
       <FeedMap
         day={day}

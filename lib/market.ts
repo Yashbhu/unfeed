@@ -1,3 +1,4 @@
+import { wordQuery } from "./topics";
 import { availableSources, type Coverage } from "./platforms";
 import { dailyOrder } from "./tour";
 import { signals, type Algo, type Config } from "./model";
@@ -14,11 +15,7 @@ export function marketFeeds(
   filter: string,
   order: MarketOrder,
 ) {
-  const words = query
-    .toLowerCase()
-    .trim()
-    .split(/\s+/)
-    .map((t) => t.replace(/^@/, ""));
+  const matches = wordQuery(query);
   return feeds
     .filter((feed) => {
       if (
@@ -43,7 +40,7 @@ export function marketFeeds(
       ]
         .join(" ")
         .toLowerCase();
-      return words.every((w) => hay.includes(w));
+      return matches(hay);
     })
     .sort((a, b) => {
       if (order === "A–Z")

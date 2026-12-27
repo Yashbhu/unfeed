@@ -9,7 +9,7 @@ import type { Feedback } from "./graph";
 import { encode, modelId, modelDir } from "./encoder";
 import type { History } from "./rank";
 import { windowCap } from "./reading-window";
-import { expand } from "./topics";
+import { expand, tokens } from "./topics";
 
 export type Match = { topic: string; cosine: number };
 export type Taste = {
@@ -105,12 +105,17 @@ export async function savedVectors(posts: Post[]) {
   return retained(posts.slice(0, 60).map((x) => x.id));
 }
 // Share eligibility checks and limits with the lexical fallback.
-const candidateSql = `with eligible as not materialized (select * from posts where source=any($1) and (run is null)=$2
+const candidateSql = (
+  picks: "$6" | "$13",
+) => `with eligible as not materialized (select * from posts where source=any($1) and (run is null)=$2
  and published >= $5::timestamptz and not exists(select from removed where target=id)),
  pool as (
  (select id from eligible where $3<>'' order by embedding operator(unfeed_vectors.<->) feed_embedding(to_tsvector('english',$3)),id limit 48)
  union
  (select id from eligible where document @@ to_tsquery('simple',nullif($3,'')) order by ts_rank(document,to_tsquery('simple',nullif($3,''))) desc,published desc,id limit 160)
+ union select hit.id from unnest(${picks}::text[]) q(value)
+   cross join lateral (select id from eligible where document @@ phraseto_tsquery('simple',q.value)
+     order by published desc,id limit 16) hit
  union (select id from eligible where data->>'creator'=any($4) order by published desc,id limit 40)
  union (select id from eligible order by published desc,id limit ${windowCap + 1})
  union select x.id from unnest($1::text[]) s cross join lateral (select id from eligible where source=s order by published desc,id limit 40) x)`;
@@ -118,7 +123,7 @@ const candidateSql = `with eligible as not materialized (select * from posts whe
 // Combine IDs before fetching JSON. Each candidate travels once even if
 // it matched multiple topics, history seeds and full-text search.
 // Feedback outside the selected channels supplies vectors only.
-const hybridSql = `${candidateSql},
+const hybridSql = `${candidateSql("$13")},
   hits as (
     select k.ord,h.post,h.distance
     from unnest($7::text[]) with ordinality k(v,ord)
@@ -175,6 +180,17 @@ export async function retrieve(
       .normalize("NFKC")
       .toLowerCase()
       .match(/[\p{L}\p{N}]+/gu) ?? [];
+  // Protect small interests from the combined full-text cutoff.
+  const picks =
+    c.topics.length > 1
+      ? [
+          ...new Set(
+            [...c.topics, ...(c.strict ? [] : expand(c.topics))]
+              .map((t) => tokens(t).join(" "))
+              .filter(Boolean),
+          ),
+        ].slice(0, 24)
+      : [];
   const params = [
     c.sources,
     samples,
@@ -191,8 +207,8 @@ export async function retrieve(
   ];
   const plain = async () => {
     const { rows } = await db.query<{ data: Post }>(
-      `${candidateSql} select data from pool join posts using(id)`,
-      params,
+      `${candidateSql("$6")} select data from pool join posts using(id)`,
+      [...params, picks],
     );
     return { posts: rows.map((r) => r.data), dense: undefined };
   };
@@ -255,6 +271,7 @@ export async function retrieve(
       [...events.keys()],
       [...cached.keys()],
       [...cached.values()].map((v) => v.version),
+      picks,
     ]);
     for (const {
       id,

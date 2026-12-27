@@ -42,14 +42,17 @@ export default function Privacy() {
           settings across devices.
         </p>
         <p>
-          When you save sources, interests or a feed while signed in, Unfeed
-          checks the shared library first. With “Find new posts for my topics”
-          enabled, Unfeed can send topic words to the selected search services
-          when you save or read your feed. Hacker News search uses Algolia. Turn
-          this off before saving sensitive topics. Unfeed sends no account
-          identifier, muted words or reactions with these searches. A separate
-          importer can request approved public topics from Mindcase when funds
-          are available. Imported public posts can appear in other feeds.
+          When you save sources, interests or a feed, including as a guest,
+          Unfeed checks the shared library first. With “Find new posts for my
+          topics” enabled, Unfeed can send topic words to the selected search
+          services on submit and during signed-in refreshes. Hacker News search
+          uses Algolia. Collection images from Wikimedia Commons and links to
+          works at the Art Institute of Chicago show when we found them. Opening
+          previews can connect your browser to the image host. Turn this off
+          before saving sensitive topics. Unfeed sends no account identifier,
+          muted words or reactions with these searches. A separate scheduled
+          importer can use Mindcase for approved public topics. This lookup uses
+          no Mindcase credits. Imported public posts can appear in other feeds.
         </p>
         <p>
           Publishing shares your feed rules and cover. Keep private details out

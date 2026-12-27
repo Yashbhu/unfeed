@@ -305,7 +305,9 @@ export async function service(
         ? await requestSources(
             person,
             id,
-            !!b.config.topicSearch && !!b.config.topics.length,
+            b.config.topicSearch === false
+              ? null
+              : !!b.config.topicSearch && !!b.config.topics.length,
           )
         : undefined,
     };
@@ -352,7 +354,9 @@ export async function service(
         ? await requestSources(
             person,
             undefined,
-            !!updated.topicSearch && !!updated.interests.length,
+            updated.topicSearch === false
+              ? null
+              : !!updated.topicSearch && !!updated.interests.length,
           )
         : undefined;
     // Save and rerank in a single browser request, using the same read path
@@ -384,7 +388,9 @@ export async function service(
       selection: await requestSources(
         person,
         undefined,
-        !!b.prefs.topicSearch && !!b.prefs.interests.length,
+        b.prefs.topicSearch === false
+          ? null
+          : !!b.prefs.topicSearch && !!b.prefs.interests.length,
       ),
     };
   }

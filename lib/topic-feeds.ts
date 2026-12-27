@@ -3,12 +3,14 @@ import { z } from "zod";
 import { normalize, type Source, type Post } from "./content";
 import { readMedia } from "./media";
 import { candidates } from "./publishers";
-import { tokens } from "./topics";
+import { topicEvidence } from "./topics";
+import { archiveItems, archiveURL } from "./open-images";
 
 export const publicLookups = [
-  "Google News",
+  "Wikimedia Commons",
   "Medium",
   "Hacker News",
+  "Art Institute of Chicago",
   "GitHub",
 ] as const;
 export const topicProviders = [
@@ -50,7 +52,7 @@ export function configuredLookups(): TopicProvider[] {
   });
 }
 // Never turn handles, URLs, arbitrary query operators, IDs or long pasted text
-// into upstream searches. Each term still needs a committed, signed-in selection.
+// into upstream searches. Only committed, opted-in choices qualify.
 export function safeKeyword(term: string) {
   const s = term.normalize("NFKC").toLowerCase().trim().replace(/\s+/g, " ");
   if (
@@ -63,6 +65,11 @@ export function safeKeyword(term: string) {
   return s;
 }
 
+export class SourceBackoff extends Error {
+  constructor(readonly until: Date) {
+    super("Source requested a pause");
+  }
+}
 const MAX = 1048576;
 function url(path: string, params: Record<string, string>) {
   const u = new URL(path);
@@ -83,6 +90,24 @@ async function get(
     redirect: "error",
     signal,
   });
+  if (
+    r.status === 429 ||
+    r.status === 403 ||
+    r.status === 503 ||
+    (!r.ok && r.headers.has("retry-after"))
+  ) {
+    await r.body?.cancel();
+    const hint = r.headers.get("retry-after") ?? "";
+    const until = /^\d+$/.test(hint)
+      ? Date.now() + Number(hint) * 1000
+      : Date.parse(hint);
+    const min = Date.now() + (r.status === 403 ? 86400000 : 900000);
+    throw new SourceBackoff(
+      new Date(
+        Number.isFinite(until) && until <= 8.64e15 ? Math.max(until, min) : min,
+      ),
+    );
+  }
   const type = r.headers.get("content-type") ?? "";
   if (
     !r.ok ||
@@ -122,15 +147,20 @@ async function download(
         ),
         signal,
       );
-    case "Google News":
+    case "Wikimedia Commons":
+    case "Art Institute of Chicago":
       return get(
-        url("https://news.google.com/rss/search", {
-          q: '"' + term + '" when:7d',
-          hl: "en-US",
-          gl: "US",
-          ceid: "US:en",
-        }),
+        archiveURL(source, term),
         signal,
+        source === "Art Institute of Chicago"
+          ? {
+              "AIC-User-Agent":
+                "Unfeed (" +
+                (process.env.AIC_CONTACT ||
+                  "https://github.com/Yashbhu/unfeed/issues") +
+                ")",
+            }
+          : {},
       );
     case "GitHub":
       return get(
@@ -390,7 +420,11 @@ export function topicItems(
   now = Date.now(),
 ) {
   const rows: Post[] = [];
-  if (source === "Medium" || source === "Google News" || source === "GitHub") {
+  if (source === "Wikimedia Commons" || source === "Art Institute of Chicago") {
+    const envelope = JSON.parse(body);
+    if (envelope?.error) throw new SourceBackoff(new Date(now + 900000));
+    rows.push(...archiveItems(source, envelope, now));
+  } else if (source === "Medium" || source === "GitHub") {
     rows.push(...candidates(source, body, now));
   } else {
     const parsed = JSON.parse(body);
@@ -413,17 +447,15 @@ export function topicItems(
     }
     if (raw.length && !rows.length) throw Error("No verified records");
   }
-  const key = tokens(term).join(" ");
+
   return rows.filter((p) => {
-    const words = " " + tokens(p.title + " " + p.body).join(" ") + " ";
     const age = now - Date.parse(p.date);
     return (
       age >= -300000 &&
       age <= 604800000 &&
       p.author.length <= 140 &&
       p.creator.length <= 150 &&
-      (words.includes(" " + key + " ") ||
-        words.includes(" " + key.replaceAll(" ", "") + " "))
+      topicEvidence(p, term)
     );
   });
 }

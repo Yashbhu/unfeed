@@ -47,10 +47,9 @@ type Props = {
 export function Setup({ data, userKey, look, skip, generate }: Props) {
   const key = "onboarding." + userKey;
   const imported = availableSources(data.coverage);
-  const canRequest = !!data.handle && !data.prefs.paused && !data.samples;
-  const [topicSearch, search] = useState(
-    data.prefs.topicSearch ?? !data.prefs.interests.length,
-  );
+  const canRequest =
+    !!data.topicProviders?.length && !data.prefs.paused && !data.samples;
+  const [topicSearch, search] = useState(data.prefs.topicSearch ?? true);
   const [selected, select] = useState(data.prefs.interests);
   const [platforms, sources] = useState<Source[]>(
     data.prefs.platforms ??
@@ -305,7 +304,7 @@ export function Setup({ data, userKey, look, skip, generate }: Props) {
           </button>
           <div id="firstOptions" hidden={!show}>
             <SourcePicker
-              canRequest={data.handle ? canRequest : undefined}
+              canRequest={canRequest}
               compact
               providers={data.topicProviders}
               value={platforms}
@@ -358,7 +357,11 @@ export function Setup({ data, userKey, look, skip, generate }: Props) {
             type="submit"
             disabled={!ready || busy || !canSave}
           >
-            {busy ? "Opening…" : "Show my feed"}
+            {busy
+              ? canRequest && topicSearch && interests.length
+                ? "Finding posts…"
+                : "Opening…"
+              : "Show my feed"}
             <ArrowRight />
           </button>
           <button

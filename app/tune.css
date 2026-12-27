@@ -431,3 +431,49 @@
 .shell .feedForm details.sourceFold .sourcePicker {
   padding-bottom: 0;
 }
+
+.front .manifesto .publicLookup,
+.shell .topicShortfall {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  font:
+    500 14px/1.5 Geist,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+.front .manifesto .publicLookup {
+  margin-top: 9px;
+}
+.front .publicLookup label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 30px;
+  cursor: pointer;
+}
+.front .publicLookup input {
+  width: 17px;
+  height: 17px;
+  accent-color: currentColor;
+  cursor: pointer;
+}
+.front .publicLookup details {
+  flex: 1;
+  min-width: 130px;
+}
+.front .publicLookup summary,
+.shell .topicShortfall button {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.shell .topicShortfall {
+  padding: 10px 0;
+}
+.shell .topicShortfall button {
+  font: inherit;
+  color: inherit;
+  min-height: 34px;
+}

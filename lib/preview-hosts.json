@@ -1,4 +1,9 @@
 {
+  "Wikimedia Commons": [
+    "upload.wikimedia.org",
+    "thumb.wikimedia.org",
+    "thumb.wikimedia.org"
+  ],
   "X": ["pbs.twimg.com"],
   "Reddit": ["i.redd.it", "preview.redd.it"],
   "YouTube": ["i.ytimg.com"],

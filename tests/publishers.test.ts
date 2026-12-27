@@ -125,14 +125,15 @@ test(
     try {
       await db.query("insert into removed(target) values('GitHub:123')");
       const both = await Promise.all([directPublishers(), directPublishers()]);
-      assert.equal(urls.length, 6);
+      assert.ok(!urls.includes("news.google.com"));
+      assert.equal(urls.length, 5);
       assert.deepEqual(
         both.flatMap((b) => b.failed),
         [],
       );
       assert.equal(
         both.reduce((n, r) => n + r.inserted, 0),
-        5,
+        4,
       );
       assert.equal(
         (
@@ -140,7 +141,7 @@ test(
             `select 1 from posts p join runs r on r.id=p.run where ${verifiedReceipt}`,
           )
         ).rowCount,
-        5,
+        4,
       );
       assert.equal(
         (
@@ -151,7 +152,7 @@ test(
         0,
       );
       await directPublishers();
-      assert.equal(urls.length, 6);
+      assert.equal(urls.length, 5);
       await age();
       const user = randomUUID();
       const state = (await service(user, {
@@ -161,9 +162,9 @@ test(
         refresh: true,
       })) as State;
       assert.equal(state.items?.[0]?.post.url, nasa);
-      assert.deepEqual(urls.slice(6), ["www.nasa.gov"]);
+      assert.deepEqual(urls.slice(5), ["www.nasa.gov"]);
       await directPublishers(publicSources);
-      assert.equal(urls.length, 7);
+      assert.equal(urls.length, 6);
       await age();
       const check = await directPublishers(["Medium", "Substack", "News"]);
       assert.equal(check.completed.length, 2);

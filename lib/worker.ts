@@ -1,6 +1,11 @@
 import { reuseMinutes, unclaimed, worklist, type Limits } from "./sync-plan";
 import { db } from "./db";
-import { endpoint, sources, defaultSources, type Source } from "./content";
+import {
+  endpoint,
+  paidSources as sources,
+  defaultSources,
+  type PaidSource as Source,
+} from "./platforms";
 import { platforms } from "./platforms";
 import { indexCatalog } from "./catalog";
 import { ingest } from "./import";

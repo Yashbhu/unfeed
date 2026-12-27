@@ -6,7 +6,7 @@ import {
 import type { PoolClient } from "pg";
 import { z } from "zod";
 import { db } from "./db";
-import { platforms, type Source } from "./platforms";
+import { paidConnector, type Source } from "./platforms";
 
 // Only operator-approved labels can become search terms. No reader input is
 // interpolated into SQL, written to a new queue, or forwarded to the provider.
@@ -25,7 +25,7 @@ export function approvedTopics(raw: string) {
 // Compare connectors at the same three-row target. A partially covered
 // request must not shorten the cooldown when reserving the remaining rows.
 function referenceCost(source: Source) {
-  const { price, fee } = platforms[source];
+  const { price, fee } = paidConnector(source);
   return fee + 3 * price;
 }
 export function reuseMinutes(source: Source) {
@@ -70,7 +70,11 @@ with choices as (${choices}
 )
 select topic_key,platform,count(*)::int as demand, true as selection_v1 from per_reader group by 1,2`;
 
-export type Pair = { topic: string; source: Source; rows: number };
+export type Pair = {
+  topic: string;
+  source: import("./platforms").PaidSource;
+  rows: number;
+};
 export type Work = Pair & {
   demand: number;
   recent: number;

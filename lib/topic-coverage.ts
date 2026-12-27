@@ -1,4 +1,4 @@
-import { sources } from "./platforms";
+import { paidSources as sources } from "./platforms";
 import { verifiedReceipt } from "./provenance";
 import { feedVisible } from "./visibility";
 

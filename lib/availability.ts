@@ -1,6 +1,6 @@
 import { channelMatch } from "./channels";
 import { formatOf } from "./media";
-import { tokens, expand } from "./topics";
+import { tokens, expand, subject } from "./topics";
 import type { Config, Pref } from "./model";
 import type { Entry } from "./discovery";
 
@@ -16,6 +16,7 @@ export function availability(entries: Entry[], prefs: Pref, now: number) {
       source: p.source,
       creator: p.creator,
       text: phrase([p.excerpt, p.community, p.author, p.creator].join(" ")),
+      content: subject([p.excerpt, p.community].join(" ")),
       date: Date.parse(p.date ?? ""),
       format: formatOf({
         source: p.source,
@@ -42,7 +43,7 @@ export function availability(entries: Entry[], prefs: Pref, now: number) {
         continue;
       if (
         !terms.length ||
-        terms.some((w) => w.length > 2 && p.text.includes(w)) ||
+        terms.some((w) => w.length > 2 && p.content.includes(w)) ||
         (!c.strict &&
           p.source === "YouTube" &&
           channelMatch(p.creator, c.topics))

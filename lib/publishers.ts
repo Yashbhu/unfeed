@@ -360,7 +360,8 @@ export async function directPublishers(eligible?: PublicSource[]) {
   const background = eligible === undefined;
   const { rows } = await db.query<Ticket>(
     "select * from unfeed_claim_public($1,$2)",
-    [eligible ?? publicSources, background],
+    // Keep existing links readable. Google's /rss path excludes crawlers.
+    [(eligible ?? publicSources).filter((s) => s !== "Google News"), background],
   );
   const results = await Promise.allSettled(
     rows.map((t) => check(t, background)),

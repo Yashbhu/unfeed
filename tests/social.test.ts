@@ -1,13 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { refresh, workerSources, cost } from "../lib/worker";
-import { sources, endpoint } from "../lib/content";
+import { paidSources, endpoint } from "../lib/platforms";
 import { db } from "../lib/db";
 import samples from "./samples.json";
 import contracts from "./contracts.json";
 
-test("worker includes all supported sources and honors explicit selection", () => {
-  assert.deepEqual(new Set(workerSources()), new Set(sources));
+test("paid worker includes only Mindcase sources and honors explicit selection", () => {
+  assert.deepEqual(new Set(workerSources()), new Set(paidSources));
   assert.deepEqual(workerSources("Instagram, TikTok,Instagram"), [
     "Instagram",
     "TikTok",

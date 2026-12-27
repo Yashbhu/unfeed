@@ -4,7 +4,7 @@ import { publicSources } from "./public-feeds";
 import { db } from "./db";
 import { directStories } from "./hn";
 import { directVideos } from "./youtube-feed";
-import { sources, type Source } from "./platforms";
+import { archives, sources, type Source } from "./platforms";
 import { feedVisible } from "./visibility";
 
 // Active checks use only free adapters. Resolve the recipe
@@ -49,7 +49,7 @@ export async function refreshLibrary(
       feed ?? null,
       channel ? [channel] : sources,
       manual,
-      ["Hacker News", ...publicSources],
+      ["Hacker News", ...publicSources, ...archives],
     ],
   );
   const selected = rows.map((r) => r.source);

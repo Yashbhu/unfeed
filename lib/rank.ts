@@ -1,3 +1,4 @@
+import { relatedTerms } from "./topic-context";
 import { channelMatch } from "./channels";
 import { compileRule, type Tuning } from "./tuning";
 import { formatOf } from "./media";
@@ -6,7 +7,7 @@ import type { Features } from "./retrieve";
 import type { Affinities } from "./graph";
 import type { Post } from "./content";
 import type { Config, Pref } from "./model";
-import { tokens, expand } from "./topics";
+import { tokens, expand, subject } from "./topics";
 export { expand, likedTopics, topicKeys } from "./topics";
 const compact = (t: string) => " " + tokens(t).join(" ") + " ";
 export type History = {
@@ -42,7 +43,7 @@ export function rank(
   if (tuning)
     c = { ...c, weights: tuning.weights, diversity: tuning.diversity };
   const custom = compileRule(tuning?.rule ?? "");
-  const related = expand(c.topics);
+
   // Normalize each reader term once, including terms used by custom rules.
   const normalized = new Map<string, string>();
   const matches = (text: string, list: string[]) =>
@@ -57,7 +58,7 @@ export function rank(
   const excludes = [...p.muted, ...c.exclude];
   const hidden = new Set(h.hidden);
   const personal = mode === "personal" && !p.paused && c.weights[2] > 0;
-  const candidates = posts.flatMap((post) => {
+  const eligiblePosts = posts.flatMap((post) => {
     const text = compact(
       [post.title, post.body, post.author, post.creator, post.community].join(
         " ",
@@ -70,8 +71,35 @@ export function rank(
       matches(text, excludes).length
     )
       return [];
-    const hits = matches(text, c.topics),
-      neighbors = matches(text, related);
+    if (c.windowHours && now - Date.parse(post.date) > c.windowHours * 36e5)
+      return [];
+    if (matches(text, c.required).length !== c.required.length) return [];
+    return [{ post, text }];
+  });
+  const contextual = c.strict
+    ? new Map<string, string[]>()
+    : relatedTerms(
+        eligiblePosts.map((x) => x.post),
+        c.topics,
+      );
+  const variants = c.topics.map(
+    (t) =>
+      [
+        t,
+        c.strict ? [] : [...expand([t]), ...(contextual.get(t) ?? [])],
+      ] as const,
+  );
+  const related = [...new Set(variants.flatMap(([, v]) => v))];
+  const candidates = eligiblePosts.flatMap(({ post, text }) => {
+    const content = subject([post.title, post.body, post.community].join(" "));
+    const hits = matches(content, c.topics),
+      neighbors = matches(content, related);
+    const linkedTerms = variants
+      .filter(
+        ([t, aliases]) =>
+          !hits.includes(t) && aliases.some((a) => neighbors.includes(a)),
+      )
+      .map(([t]) => t);
     const channelTopic =
       !c.strict &&
       post.source === "YouTube" &&
@@ -80,6 +108,15 @@ export function rank(
         ? channelMatch(post.creator, c.topics)
         : undefined;
     let semantic = c.strict ? undefined : dense?.topics.get(post.id);
+    if (
+      semantic &&
+      !hits.includes(semantic.topic) &&
+      semantic.cosine <
+        ((tuning?.similarity ?? 50) -
+          (tokens(semantic.topic).length === 1 ? 0 : 5)) /
+          100
+    )
+      semantic = undefined;
     const matchesMeaning =
       semantic &&
       semantic.cosine >=
@@ -95,9 +132,6 @@ export function rank(
       // Do not attribute weak semantic similarity to a matched interest.
       semantic = undefined;
     }
-    if (c.windowHours && now - Date.parse(post.date) > c.windowHours * 36e5)
-      return [];
-    if (matches(text, c.required).length !== c.required.length) return [];
     // Offer only languages with eligible posts. Apply the choice before
     // engagement normalization, deduplication, diversity, and the top-60 cap.
     if (matchesLanguage && !matchesLanguage(post)) return [];
@@ -113,7 +147,7 @@ export function rank(
     const evidence = personal ? (paths?.get(post.id) ?? []) : [];
     const learned = evidence.filter((e) => !e.topic.startsWith("creator:"));
     const authorEdge = evidence.find((e) => e.topic.startsWith("creator:"));
-    const interests = personal ? matches(text, p.interests) : [];
+    const interests = personal ? matches(content, p.interests) : [];
     const author =
       personal &&
       (paths
@@ -217,6 +251,20 @@ export function rank(
               ? tuning.explore
               : 0,
         },
+        linkedTerms,
+        topicSpot: undefined as string | undefined,
+        matchedTopics: discovery
+          ? []
+          : variants
+              .filter(
+                ([t, aliases]) =>
+                  hits.includes(t) ||
+                  (channelTopic &&
+                    channelMatch(post.creator, [t]) !== undefined) ||
+                  (matchesMeaning && semantic?.topic === t) ||
+                  aliases.some((a) => neighbors.includes(a)),
+              )
+              .map(([t]) => t),
         semantic,
         taste,
         hits,
@@ -303,6 +351,24 @@ export function rank(
         a.post.id.localeCompare(b.post.id),
     );
   const chosen: typeof items = [];
+  const visual = (x: (typeof items)[number]) =>
+    x.matchedTopics.length > 0 &&
+    !!x.post.media?.images?.length &&
+    formatOf(x.post) === "Photos & pins";
+  // Give one relevant visual a visible slot after topic coverage. Never
+  // introduce outside content or interfere with a reader's explicit ordering.
+  let showVisual =
+    mode === "personal" &&
+    c.topics.length > 0 &&
+    c.diversity > 0 &&
+    items.some(visual);
+
+  // Cover every supported choice early, retaining the ordinary scoring order
+  // within each round. Never override explicit chronology or eligibility.
+  const uncovered = new Set(
+    mode === "personal" && c.topics.length > 1 ? c.topics : [],
+  );
+
   // The selected prefix only grows. Check each pair once for duplicates,
   // retaining just the last four penalties in original summation order.
   const compared = new Map<
@@ -343,6 +409,8 @@ export function rank(
       ]),
     );
     const floor = Math.min(...counts.values());
+    const visualSlot = showVisual && chosen.length >= 1 && !uncovered.size;
+    let covering = false;
     let best = -Infinity,
       index = -1;
     for (let i = 0; i < items.length; i++) {
@@ -351,7 +419,16 @@ export function rank(
       // A tie cannot displace an earlier winner. Deferred pairs are checked
       // against the growing prefix the next time this item competes.
       if (index >= 0 && items[index].discovery !== a.discovery) break;
-      if (mode !== "latest" && a.score <= best) break;
+      if (
+        mode !== "latest" &&
+        (covering || (!uncovered.size && !visualSlot)) &&
+        a.score <= best
+      )
+        break;
+      const fresh = visualSlot
+        ? visual(a)
+        : a.matchedTopics.some((t) => uncovered.has(t));
+      if (covering && !fresh) continue;
       if (!eligible(a)) continue;
       let state = compared.get(a);
       if (!state) {
@@ -393,14 +470,27 @@ export function rank(
       penalty += sourceCost;
       if ((pageCreators.get(a.post.creator) ?? 0) >= 2) penalty += 55;
       a.penalty = (penalty * c.diversity) / 100;
-      if (mode === "latest" || a.score - a.penalty > best) {
+      if (
+        mode === "latest" ||
+        (fresh && !covering) ||
+        a.score - a.penalty > best
+      ) {
+        covering = fresh;
         best = a.score - a.penalty;
         index = i;
         if (mode === "latest") break;
       }
     }
     if (index < 0) break;
-    chosen.push(items.splice(index, 1)[0]);
+    const winner = items.splice(index, 1)[0];
+    if (covering)
+      winner.topicSpot = visualSlot
+        ? winner.matchedTopics[0]
+        : winner.matchedTopics.find((t) => uncovered.has(t));
+    if (visualSlot || visual(winner)) showVisual = false;
+    if (!covering) uncovered.clear();
+    for (const t of winner.matchedTopics) uncovered.delete(t);
+    chosen.push(winner);
   }
   return chosen.map(({ unique, raw, values, ...rest }) => rest);
 }

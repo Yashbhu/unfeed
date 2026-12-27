@@ -1,7 +1,7 @@
 // The connector catalog is independent of current coverage. UI and ingestion
 // use the same names. Only the explicit worker can initiate a paid run.
 export const defaultSources = ["X", "Reddit", "YouTube"] as const;
-export const sources = [
+export const paidSources = [
   ...defaultSources,
   "Instagram",
   "Substack",
@@ -29,6 +29,12 @@ export const sources = [
   "Xigua",
   "Youku",
 ] as const;
+export const archives = [
+  "Art Institute of Chicago",
+  "Wikimedia Commons",
+] as const;
+export const sources = [...paidSources, ...archives] as const;
+export type PaidSource = (typeof paidSources)[number];
 export type Source = (typeof sources)[number];
 
 interface Connector {
@@ -45,7 +51,7 @@ interface Connector {
   fee: number; // maximum flat fee, also reserved for empty results
   required: string[];
 }
-export const platforms: Record<Source, Connector> = {
+export const platforms: Record<PaidSource, Connector> = {
   X: {
     required: ["tweetId", "tweetUrl", "tweetText", "postedDate", "author"],
     endpoint: "twitter/tweets",
@@ -412,9 +418,18 @@ export const platforms: Record<Source, Connector> = {
     singleMode: true,
   },
 };
+export const branding = {
+  ...platforms,
+  "Art Institute of Chicago": { label: "A", color: "#96243b" },
+  "Wikimedia Commons": { label: "W", color: "#146984" },
+};
+export function paidConnector(s: Source) {
+  if (!Object.hasOwn(platforms, s)) throw Error("No paid connector");
+  return platforms[s as PaidSource];
+}
 export const endpoint = Object.fromEntries(
-  sources.map((s) => [s, platforms[s].endpoint]),
-) as Record<Source, string>;
+  paidSources.map((s) => [s, platforms[s].endpoint]),
+) as Record<PaidSource, string>;
 export function postImage(p: { source: Source; id: string }) {
   const id =
     p.source === "YouTube" && /^YouTube:([A-Za-z0-9_-]{11})$/.exec(p.id)?.[1];

@@ -4,7 +4,11 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SourcePicker } from "../app/source-picker";
 import { db } from "../lib/db";
-import { normalize, type Source, sources } from "../lib/content";
+import { normalize } from "../lib/content";
+import {
+  type PaidSource as Source,
+  paidSources as sources,
+} from "../lib/platforms";
 import { platforms } from "../lib/platforms";
 import {
   batches,

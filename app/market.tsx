@@ -336,7 +336,10 @@ export function Market(props: Props) {
   const hasIndex = !props.samples && (!!props.entries.length || props.loading);
   const section = hasIndex ? tab : "Feeds";
   const filtered = section !== "Feeds";
-  const other = sections.find((k) => k !== section && counts[k]);
+  const other =
+    section !== "Posts" && counts.Posts
+      ? "Posts"
+      : sections.find((k) => k !== section && counts[k]);
   const post = (entry: Entry) => (
     <a
       className="resultPost"
