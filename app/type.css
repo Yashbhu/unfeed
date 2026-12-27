@@ -33,7 +33,6 @@
   --section: clamp(21px, 1.7vw, 28px);
   --active: #ff865f;
   --selected: #191717;
-  background: #232222;
 }
 .shell[data-skin="Mixtape"] {
   --display: Lilita, sans-serif;

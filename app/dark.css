@@ -73,6 +73,9 @@ html:not([data-mode="pitch"]) .front .modeIcon .lucide-sun {
   }
 }
 
+html:not([data-mode="pitch"]) {
+  color-scheme: only light;
+}
 html[data-mode="pitch"] {
   color-scheme: dark;
   /* These two inline Studio colors remain intact for the return to light. */

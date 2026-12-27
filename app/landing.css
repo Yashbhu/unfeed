@@ -28,14 +28,11 @@ html[data-site-skin="Butter"][data-butter-accent="true"]:not(
   ):has(.folio) {
   --sheet: color-mix(in srgb, var(--site-paper) 52%, #faf7f4);
 }
-html:is([data-mode="pitch"], [data-site-skin="Carbon"]):has(.folio) {
-  --sheet: #101012;
+html[data-mode="pitch"]:has(.folio) {
+  --sheet: #09090a;
   --print: #fffaf0;
   --panel: #1c1b21;
   --rule: #b7b5b7;
-}
-html[data-mode="pitch"]:has(.folio) {
-  --sheet: #09090a;
 }
 html:has(.folio) body,
 html[data-site-skin] .front.folio {
@@ -1026,58 +1023,45 @@ html .front.folio .folioFAQ h2 {
   stroke: none;
 }
 
-html:is([data-mode="pitch"], [data-site-skin="Carbon"]) .front.folio .coverTop {
+html[data-mode="pitch"] .front.folio .coverTop {
   background: var(--sheet);
 }
-html:is([data-mode="pitch"], [data-site-skin="Carbon"])
-  .folio
-  .coverBar.frontNav {
+html[data-mode="pitch"] .folio .coverBar.frontNav {
   --nav-surface: var(--sheet);
   color: var(--print);
 }
-html:is([data-mode="pitch"], [data-site-skin="Carbon"]) .folio .topicFolder {
+html[data-mode="pitch"] .folio .topicFolder {
   --folder-fill: color-mix(in srgb, var(--folder-color) 4%, #131217);
   --paper-edge: var(--folder-color);
   --card-ink: var(--print);
 }
-html:is([data-mode="pitch"], [data-site-skin="Carbon"]) .folio .folderContent {
+html[data-mode="pitch"] .folio .folderContent {
   box-shadow: none;
 }
-html:is([data-mode="pitch"], [data-site-skin="Carbon"]) .folio .tabPaper {
+html[data-mode="pitch"] .folio .tabPaper {
   stroke: var(--sheet);
 }
-html:is([data-mode="pitch"], [data-site-skin="Carbon"])
+html[data-mode="pitch"]
   .folio
   .folderTabs
   button[aria-selected="true"]
   .tabPaper {
   stroke: var(--print);
 }
-html:is([data-mode="pitch"], [data-site-skin="Carbon"])
-  .folio
-  .folderTabs
-  button[aria-selected="true"]::after {
+html[data-mode="pitch"] .folio .folderTabs button[aria-selected="true"]::after {
   bottom: 0;
 }
-html:is([data-mode="pitch"], [data-site-skin="Carbon"]) .folio .topicForm {
+html[data-mode="pitch"] .folio .topicForm {
   box-shadow: none;
 }
-html:is([data-mode="pitch"], [data-site-skin="Carbon"])
-  .folio
-  :is(.mixBox, .previewList) {
+html[data-mode="pitch"] .folio :is(.mixBox, .previewList) {
   border-color: var(--lilac-ink);
 }
-html:is([data-mode="pitch"], [data-site-skin="Carbon"]) .folio .folderFace {
+html[data-mode="pitch"] .folio .folderFace {
   filter: drop-shadow(0 0 1.5px #ffffff7a);
 }
-html:is([data-mode="pitch"], [data-site-skin="Carbon"])
-  .folio
-  .folioDirectory
-  .directory {
+html[data-mode="pitch"] .folio .folioDirectory .directory {
   --ink: var(--print);
-}
-html[data-site-skin="Carbon"] .front.folio > :not(.frontTop) {
-  color: var(--print);
 }
 @media (max-width: 1150px) {
   html:has(.folio) {

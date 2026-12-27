@@ -49,6 +49,13 @@ test("public pages restore only the applied palette, including custom colors", (
     assert.equal(props.get("--site-paper"), choice.split(":")[2]);
     assert.ok(!choice.includes("Peek"));
   }
+  const carbon = appearance({ ...original, skin: "Carbon", paper: "white" });
+  const legacyCarbon = boot("Carbon:#ffef90:#ffffff:#232222");
+  assert.equal(carbon.split(":")[3], "#efeeec");
+  assert.equal(legacyCarbon.props.get("--page-canvas"), "#efeeec");
+  assert.equal(legacyCarbon.meta.content, "#efeeec");
+  assert.equal(legacyCarbon.props.get("--site-paper"), "#ffffff");
+  assert.equal(legacyCarbon.skin, "Carbon");
   assert.equal(boot("Butter:url(bad):#ffffff:#ffffff").props.size, 0);
   assert.equal(boot("").skin, "Butter");
 });

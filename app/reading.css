@@ -26,9 +26,6 @@
   text-transform: var(--case);
   padding: 0;
 }
-.shell.entryFlow[data-skin="Carbon"] .entryNav {
-  color: #fffdf4;
-}
 .shell.entryFlow.standalone main {
   padding: clamp(22px, 6vh, 90px) 18px 38px;
   display: block;

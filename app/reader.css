@@ -1490,8 +1490,8 @@ body:has(.post:hover) .sidepeek {
   font: 550 26px inherit;
 }
 .shell .skins button[data-look="Carbon"] {
-  background: #232222;
-  color: white;
+  background: #efeeec;
+  color: #191717;
 }
 .shell .skins button[data-look="Carbon"] span {
   font-family: monospace;
@@ -1546,16 +1546,16 @@ body:has(.post:hover) .sidepeek {
   border-radius: 15px;
 }
 .shell[data-skin="Carbon"] {
-  background: #1a1919;
-  --line: #484544;
+  background: var(--page-canvas, var(--paper));
+  --line: #d8d5d2;
 }
 .shell[data-skin="Carbon"] > header {
-  background: #1a1919;
-  border-bottom: 1px solid #ffffff25;
+  background: var(--page-canvas, var(--paper));
+  border-bottom: 1px solid var(--line);
 }
 .shell[data-skin="Carbon"] .bar > :is(a, button),
 .shell[data-skin="Carbon"] .bar > nav button {
-  color: #faf8f4;
+  color: var(--ink);
   background: transparent;
 }
 .shell[data-skin="Carbon"] .bar button.make {
@@ -2372,10 +2372,6 @@ body:has(.post:hover) .sidepeek {
 .shell[data-skin="Carbon"] .bar nav button.current {
   color: #181818;
   background: #ff875e;
-}
-.shell[data-skin="Carbon"] .bar .make {
-  color: white;
-  background: transparent;
 }
 @media (min-width: 741px) {
   .shell:not(.standalone) .bar .sidepeek[data-look] {

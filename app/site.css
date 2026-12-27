@@ -14,7 +14,7 @@ html:where([data-site-skin="Carbon"][data-butter-accent="true"]) {
 html[data-site-skin] .shell .buddyPicker .buddyArt:has(svg) {
   background: var(--page-canvas);
 }
-html:is([data-site-skin="Carbon"], [data-mode="pitch"])
+html[data-mode="pitch"]
   :is(.wallSprite, .littleRider, .friendsArt, .ufEyes, .fbListener svg) {
   --rim: color-mix(in srgb, var(--mascot-detail) 56%, transparent);
   filter: drop-shadow(1px 0 0 var(--rim)) drop-shadow(-1px 0 0 var(--rim))
@@ -75,49 +75,6 @@ html[data-site-skin] dialog.ufRoom {
   --paper: var(--site-paper);
   --sun: var(--site-highlight);
   --butter-yellow: var(--site-highlight);
-}
-html[data-site-skin="Carbon"] :is(.fbPage, .front, .guideBook) {
-  color: #faf8f4;
-}
-html[data-site-skin="Carbon"]
-  :is(
-    .fbPaper,
-    .fbLogin,
-    .fbInbox article,
-    .guideBook article,
-    .guideBook .guideList,
-    .front > :not(.frontTop)
-  ) {
-  color: #19171a;
-}
-html[data-site-skin="Carbon"] .fbPage > header a,
-html[data-site-skin="Carbon"] .fbIntro > p,
-html[data-site-skin="Carbon"] .shell .entryNav {
-  color: #faf8f4;
-}
-/* Carbon uses the same dark surround and light reading surfaces as the feed. */
-html[data-site-skin="Carbon"] .front {
-  background: var(--site-paper);
-}
-html[data-site-skin="Carbon"] .front .frontTop {
-  background: var(--page-canvas);
-}
-html[data-site-skin="Carbon"] .front .frontNav .frontLogin {
-  color: #19171a;
-  background: var(--site-highlight);
-}
-html[data-site-skin="Carbon"]
-  .front
-  .frontTop
-  :is(.startMix, .sampleKeys, .sampleSlip, .firstLook, .publicLookup .detail),
-html[data-site-skin="Carbon"] .front .frontTop input {
-  color: #19171a;
-}
-html[data-site-skin="Carbon"]
-  .front
-  .frontTop
-  :is(.manifesto > p, .launchRow .lightLink, .frontMark, .openReader) {
-  color: #faf8f4;
 }
 html[data-site-skin="Carbon"] .guideBook > article,
 html[data-site-skin="Carbon"] .guideBook .guideList,

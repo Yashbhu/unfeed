@@ -358,8 +358,8 @@ body:has(.pinShield) {
   font: 400 21px/1 Lilita;
 }
 .shell .studioPanel .lookTiles button[data-look="Carbon"] {
-  background: #232222;
-  color: #ff905e;
+  background: #efeeec;
+  color: #191717;
   font: 650 22px/1 var(--grotesk);
   letter-spacing: -0.055em;
 }
@@ -515,7 +515,6 @@ body:has(.pinShield) {
 .shell[data-skin="Carbon"][data-tinted="true"],
 .shell[data-skin="Carbon"]:not([data-accent="butter"]) {
   --active: var(--accent);
-  background: color-mix(in srgb, var(--accent) 20%, #0d0c0e);
 }
 .shell[data-skin="Carbon"] .bar button.make {
   background: var(--active);

@@ -14,6 +14,10 @@ export const papers = {
   rose: "#fff2f2",
 } as const;
 
+// Carbon used to cache a charcoal surround even with Dark mode off.
+// Normalize existing device palettes before the first paint as well as on apply.
+const carbonCanvas = "#efeeec";
+
 function tint(color: string, amount: number) {
   return (
     "#" +
@@ -38,7 +42,7 @@ export function appearance(theme?: Theme) {
     : papers[theme?.paper ?? "cream"];
   const canvas =
     skin === "Carbon"
-      ? "#232222"
+      ? carbonCanvas
       : skin === "Paper"
         ? "#f6f5f0"
         : skin === "Mixtape"
@@ -70,7 +74,8 @@ export function toggleDark() {
 
 export function applyAppearance(value: string) {
   if (!/^(Butter|Carbon|Mixtape|Paper)(:#[0-9a-f]{6}){3}$/i.test(value)) return;
-  const [skin, accent, paper, canvas] = value.split(":");
+  const [skin, accent, paper, storedCanvas] = value.split(":");
+  const canvas = skin === "Carbon" ? carbonCanvas : storedCanvas;
   const root = document.documentElement;
   root.dataset.siteSkin = skin;
   root.dataset.butterAccent = String(accent === accents.butter);
@@ -117,7 +122,7 @@ r.dataset.siteSkin=p[0];
 r.dataset.butterAccent=String(p[1]==="${accents.butter}");
 r.style.setProperty("--site-accent",p[1]);
 r.style.setProperty("--site-paper",p[2]);
-r.style.setProperty("--page-canvas",p[3]);
+r.style.setProperty("--page-canvas",p[0]==="Carbon"?"${carbonCanvas}":p[3]);
 }catch{}}
 mode();paint();bar();
 

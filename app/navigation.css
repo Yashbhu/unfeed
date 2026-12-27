@@ -603,9 +603,6 @@ html {
   text-transform: none;
   white-space: nowrap;
 }
-.shell[data-skin="Carbon"] > header {
-  --bar-ink: #faf8f4;
-}
 .shell[data-skin]
   > header
   .bar
