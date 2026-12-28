@@ -192,3 +192,18 @@ test("a category alone ranks below a clear topic in the headline or body", () =>
     rows.slice(0, 2).every((r) => !r.tagOnly && r.parts[0] > rows[2].parts[0]),
   );
 });
+test("joined topic names can retrieve spaced titles without expanding strict feeds", () => {
+  const post = {
+    ...posts[0],
+    community: "",
+    title: "A short guide to Claude Code",
+    body: "",
+  };
+  const rule = { ...base, topics: ["ClaudeCode"] };
+  assert.equal(rank([post], rule, p, h, 0).length, 1);
+  assert.equal(rank([post], { ...rule, strict: true }, p, h, 0).length, 0);
+  assert.equal(
+    rank([post], { ...rule, exclude: ["guide"] }, p, h, 0).length,
+    0,
+  );
+});

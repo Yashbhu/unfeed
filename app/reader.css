@@ -2565,7 +2565,7 @@ body:has(.post:hover) .sidepeek {
 .shell .archiveLabel { font-size: 0.9em; font-weight: 650; margin-right: 0.45em; }
 @media(max-width: 480px) { .shell .archiveLabel { display:block; margin:0; text-align:right; } }
 .shell .updateSlot {
-  height: 0;
+  height: auto;
   position: sticky;
   top: calc(76px + var(--pin-row, 0px));
   z-index: 2;

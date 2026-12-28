@@ -83,11 +83,7 @@ export function MyGraph({
     <>
       <div className="mapSection">
         <h3>
-          {own
-            ? "Your interests"
-            : worlds.length
-              ? "Feed topics"
-              : "Your graph"}
+          {own ? "Your interests" : worlds.length ? "Feed topics" : "Graph"}
         </h3>
         {canEdit && own && (
           <button

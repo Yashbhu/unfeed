@@ -58,3 +58,11 @@ A new visitor should be able to answer “Why use this?” by following a subjec
 Local browser checks cover choosing a topic, opening an invitation without changing interests, adjusting a draft, refreshing, reviewing publication and saving privately. The mobile layout check reserves a 156 × 28 frame without loading tracking. These checks cannot establish comprehension.
 
 For the next test, send a topic link to a small group that follows the subject. Give no instructions. Ask each person to describe what the link offers, find one useful post, and send a different topic to a friend. Record where they hesitate, what they think will be public and whether they need help. Compare with people who land on the homepage.
+
+## New feed preview
+
+- Read the shared index after a short typing pause. Reuse an identical result when the reader submits the topic. Guests can preview without connecting a social account.
+- When a new feed has no matches in the default week, check all dates once. Show the wider window and let the reader switch back. Keep explicit date limits, edited feeds and restored drafts intact.
+- For a single topic with zero matches, signed-in readers can request one search from the preview. Recheck cached posts, try direct adapters, then use the existing bounded Mindcase fallback. Typing never requests a provider.
+- Draw suggestions from varied interests with evidence in the shared library. Suggestions reflect available posts and can still miss after personal filters or strict matching.
+- Check the topic buttons, preview links, source controls and save actions at phone and desktop widths. The Graph menu item keeps its name across views.

@@ -61,7 +61,7 @@ async function finish(
   return result.added;
 }
 
-async function primary(
+async function paidLookup(
   person: string,
   scope: string,
   only?: Source[],
@@ -190,15 +190,18 @@ export async function searchTopics(
 ) {
   if (!explicit || advancing || !liveEnabled())
     return fillTopics(person, scope, only, advancing);
+  // A one-time search already missed the shared index. Try the free
+  // adapters before quoting a job, and stop on a verified import.
+  const once = scope.startsWith("once:");
+  const direct = once ? await fillTopics(person, scope, only) : undefined;
+  if (direct?.added) return direct;
   let first: SearchReport | undefined;
   try {
-    first = await primary(person, scope, only);
+    first = await paidLookup(person, scope, only);
   } catch {
     console.warn("Mindcase lookup unavailable");
   }
-  const once = scope.startsWith("once:");
-  if (once && first?.added) return first;
-  const next = await fillTopics(person, scope, only, false, once ? 25 : 3);
+  const next = direct ?? (await fillTopics(person, scope, only, false, 3));
   if (!first) return next;
   const checked = [...new Set([...first.checked, ...next.checked])];
   return {

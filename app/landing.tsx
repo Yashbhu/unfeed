@@ -1,6 +1,5 @@
 import { invitedTopics, inviteExamples } from "../lib/topic-invite";
 import { tagIndex } from "../lib/tag-ideas";
-import { knownTerms } from "../lib/twins";
 import { DarkMode } from "./dark-mode";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { answers } from "../lib/public-pages";
@@ -17,9 +16,8 @@ import {
   initialMix,
   mixRule,
   mixSchema,
-  orbitTopics,
+  libraryTopics,
   recentExamples,
-  starterTopics,
   type Mix,
 } from "../lib/tour";
 import type { Source } from "../lib/content";
@@ -102,10 +100,6 @@ export function Landing({
       ),
     [entries, asOf, prefs.homeHours, prefs.platforms],
   );
-  const suggestions = useMemo(
-    () => orbitTopics(pool, examples, day),
-    [pool, examples, day],
-  );
   const [mix, setMix] = useState(initialMix);
   const [topic, typeTopic] = useState<string>();
   const [error, showError] = useState("");
@@ -154,18 +148,8 @@ export function Landing({
     return true;
   }
   const starters = useMemo(
-    () =>
-      samples
-        ? []
-        : starterTopics(
-            [...suggestions, ...knownTerms],
-            examples,
-            prefs.muted,
-          ).filter(
-            (t) =>
-              !prefs.muted.some((m) => m.toLowerCase() === t.toLowerCase()),
-          ),
-    [samples, suggestions, examples, prefs.muted],
+    () => (samples ? [] : libraryTopics(examples, pool, day ?? 0, prefs.muted)),
+    [samples, pool, examples, day, prefs.muted],
   );
   const [startAt, rotate] = useState(0);
   const input = topic ?? mix.topics.join(", ");
@@ -364,9 +348,9 @@ export function Landing({
         </nav>
         <main className="coverIntro">
           <h1>
-            {subjectTitle ? "Follow" : shared ? "Try this" : "Stop switching"}{" "}
+            {subjectTitle ? "Follow" : shared ? "Try this" : "Your topics."}{" "}
             <span dir="auto">
-              {subjectTitle || (shared ? "feed." : "apps.")}
+              {subjectTitle || (shared ? "feed." : "One feed.")}
               <svg
                 viewBox="0 0 460 110"
                 preserveAspectRatio="none"
@@ -412,8 +396,8 @@ export function Landing({
               "Follow another interest across the web. Your other topics stay in your feed."
             ) : (
               <>
-                Pick a topic. Get posts, videos and articles from across the web
-                in one feed you control.
+                Follow what you love across apps. Pick a topic to see posts,
+                videos and articles together.
                 {!signed && (
                   <span className="joinNote"> No signup needed.</span>
                 )}
@@ -440,7 +424,7 @@ export function Landing({
               disabled={!ready || saving}
               enterKeyHint="go"
               placeholder={
-                prefs.interests.length ? "Add a topic…" : "Choose a topic…"
+                prefs.interests.length ? "Add a topic…" : "Type a topic…"
               }
               aria-describedby={
                 error ? "topicError" : instant ? "topics" : undefined
@@ -620,7 +604,6 @@ export function Landing({
               role="navigation"
               aria-label="More ways to use Unfeed"
             >
-              <a href="/twins">Play Scrollmates</a>
               <a href="/?view=My%20feeds">My feeds</a>
               <button
                 disabled={saving}

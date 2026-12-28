@@ -12,6 +12,7 @@ test(
   { skip: !process.env.TEST_DB },
   async () => {
     const original = global.fetch;
+    const env = process.env;
     const viewer = randomUUID(),
       other = randomUUID();
     const term = "Robin Example";
@@ -74,6 +75,13 @@ test(
         "unsupported",
       );
       assert.equal(calls.length, 0);
+      // A paid adapter also exists for this source. A direct hit must
+      // short-circuit before even checking the provider's balance.
+      process.env = {
+        ...env,
+        MINDCASE_API_KEY: "test-only",
+        UNFEED_LIVE_MICROS: "21200",
+      };
       const result = await search();
       assert.equal(result.state, "found");
       assert.equal(result.entries[0]?.id, "Hacker News:12345678");
@@ -95,11 +103,13 @@ test(
         ).rowCount,
         1,
       );
+      process.env = env;
       const miss = { term: "Someone Different" };
       assert.equal((await search(viewer, miss)).state, "empty");
       assert.equal((await search(viewer, miss)).state, "skipped");
       assert.equal(calls.length, 2);
     } finally {
+      process.env = env;
       global.fetch = original;
       await db.end();
     }

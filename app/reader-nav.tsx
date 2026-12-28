@@ -128,13 +128,7 @@ export function ReaderNav({
     ["Tune feed", SlidersHorizontal, preferences],
     ["Your algorithm", ChartNoAxesColumn, advanced ?? preferences],
     ["Studio", Palette, visit("Studio")],
-    [
-      editing || page === "Saved" || page === "Liked"
-        ? "Post connections"
-        : "Your graph",
-      Network,
-      graph,
-    ],
+    ["Graph", Network, graph],
     ["Liked posts", Heart, visit("Liked")],
     ["Curators", Users, visit("People")],
   ] as const;
@@ -185,11 +179,7 @@ export function ReaderNav({
         className="navGraph"
         {...graphTrigger(ready && interactive)}
         aria-label="Open graph"
-        title={
-          editing || page === "Saved" || page === "Liked"
-            ? "Explore post connections"
-            : "Explore your graph"
-        }
+        title="Graph"
         aria-haspopup="dialog"
         onClick={graph}
       >

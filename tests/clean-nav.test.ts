@@ -105,6 +105,8 @@ test("The reader keeps its action row across routes and puts sign-out only insid
           }),
         );
         const [bar, menu] = html.split("<dialog");
+        assert.doesNotMatch(html, /Post connections|Your graph/);
+        assert.match(menu, />Graph<\/button>/);
         const controls = [
           ...bar.split("</nav>")[1].matchAll(/<button class="([^"]+)"/g),
         ].map((m) => m[1]);

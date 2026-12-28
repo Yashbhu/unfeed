@@ -10,6 +10,7 @@ import { safeKeyword } from "./topics";
 import { isAccountViewer } from "./person";
 import { refreshLibrary } from "./refresh-library";
 import { verifiedReceipt } from "./provenance";
+import { libraryTopics, recentExamples } from "./tour";
 import { markAvailable, recentEntries } from "./directory-evidence";
 import { computeRanking, defaultHome, emptyHistory } from "./feed-ranking";
 import { neutralReader, publicRanks, rankingWindow } from "./public-ranks";
@@ -155,6 +156,7 @@ const request = z.discriminatedUnion("op", [
     home: z.boolean().optional(),
     featured: z.boolean().optional(),
     directory: z.boolean().optional(),
+    ideasOnly: z.boolean().optional(),
     likedOnly: z.boolean().optional(),
     order: z.enum(["latest", "relevance", "personal"]).optional(),
   }),
@@ -787,7 +789,8 @@ async function readFeed(
   const c = rawConfig ? { ...rawConfig } : undefined;
   if (c && !b.preview && prefs.platforms)
     c.sources = c.sources.filter((s) => prefs.platforms!.includes(s));
-  if (c && b.channel) c.sources = c.sources.filter((s) => s === b.channel);
+  if (c && !b.preview && b.channel)
+    c.sources = c.sources.filter((s) => s === b.channel);
   // A private change token, never a shared cache of ranked results. Evaluate
   // visibility before matching. Explicit windows outside the shared Home path recheck expiry.
   const syncVersion =
@@ -860,7 +863,7 @@ async function readFeed(
           entries: structuredClone(entries),
           expires: now + rankingWindow,
         };
-      if (warmHome && !handle && neutralReader(prefs)) {
+      if (!b.ideasOnly && warmHome && !handle && neutralReader(prefs)) {
         warmHome(async () => {
           try {
             await publicRanks(homeCorpus, now, undefined, true, vectors);
@@ -869,6 +872,15 @@ async function readFeed(
           }
         });
       }
+    }
+    if (b.ideasOnly) {
+      const eligible = recentExamples(entries, now, prefs.homeHours).filter(
+        (e) => !prefs.platforms || prefs.platforms.includes(e.source),
+      );
+      const ideas = samples
+        ? []
+        : libraryTopics(eligible, algos, empty.day, prefs.muted).slice(0, 48);
+      return { ...empty, entries: [], ideas, asOf: now };
     }
     if (!samples) {
       // A timeout checking older posts must not take down the landing page.

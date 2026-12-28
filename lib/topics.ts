@@ -50,6 +50,16 @@ export function expand(terms: string[]) {
     const words = tokens(t);
     const term = words.join(" ");
     if (words.length > 1) keys.add(words.join(""));
+    // Preserve word boundaries supplied in joined tags such as IndieGames
+    // and ClaudeCode. Never break ordinary lowercase words by guessing.
+    if (words.length === 1) {
+      const separated = t
+        .normalize("NFKC")
+        .replace(/(\p{Ll})(\p{Lu})/gu, "$1 $2");
+      const split = tokens(separated);
+      if (split.length > 1 && split.every((w) => w.length >= 2))
+        keys.add(split.join(" "));
+    }
     if (/^[a-z ]{3,}s$/.test(term) && !/(ss|us|is)$/.test(term))
       keys.add(term.slice(0, -1));
     else if (/^[a-z ]{3,}$/.test(term) && !term.endsWith("s")) {

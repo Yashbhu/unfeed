@@ -407,13 +407,13 @@ export default function NetworkPage({
     .filter((id) => groups.has(id))
     .at(-1);
   return (
-    <Room name="Your graph" close={close}>
+    <Room name="Graph" close={close}>
       <div className="ufBar">
         <button onClick={close} aria-label="Close graph">
           <ArrowLeft />
         </button>
         <Eyes />
-        <h1>Your graph</h1>
+        <h1>Graph</h1>
         <span className="ufBreadcrumb">{feedName}</span>
         <div className="ufActions">
           <button

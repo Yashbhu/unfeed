@@ -101,8 +101,8 @@ test("The illustrated guide, interactive scenes, directory and footer lead to pu
   assert.equal(page.match(/role="tab"/g)?.length, 3);
   assert.equal(page.match(/aria-selected="true"/g)?.length, 1);
   assert.match(page, /aria-label="Example feeds"/);
-  assert.match(page, /Stop switching/);
-  assert.match(page, /one feed you control/);
+  assert.match(page, /Your topics\./);
+  assert.match(page, /One feed\./);
   assert.match(page, /href="https:\/\/www.youtube.com\/watch/);
   assert.match(page, /href="https:\/\/medium.com/);
   assert.match(page, /Create feed/);
@@ -310,4 +310,50 @@ test("generic words never displace full topics and label matching respects Unico
     new Set(["open source", "C#", "今日の本", "guitar"]),
   );
   assert.deepEqual(addTopics([], "open").topics, ["open"]);
+});
+test("starters rotate independent subjects even in a tech-heavy directory", () => {
+  const rows = Array.from({ length: 75 }, (_, i) => ({
+    ...post(i),
+    community: "",
+    excerpt: "AI Software Programming Open source",
+  }));
+  for (const label of [
+    "Football",
+    "Makeup",
+    "Books",
+    "Photography",
+    "Cats",
+    "Music",
+    "Cooking",
+  ]) {
+    for (let i = 0; i < 4; i++)
+      rows.push({
+        ...post(rows.length, i % 2 ? "Reddit" : "YouTube"),
+        community: "",
+        excerpt: label + " from a new perspective",
+      });
+  }
+  const terms = [
+    "AI",
+    "Software",
+    "Programming",
+    "Open source",
+    "Makeup",
+    "Books",
+    "Photography",
+    "Cats",
+    "Music",
+    "Cooking",
+    "Football",
+    "Yoga",
+  ];
+  const run = (day: number) => starterTopics(terms, rows, ["Books"], day);
+  const first = run(6).slice(0, 6);
+  assert.equal(
+    first.filter((t) => terms.slice(0, 4).includes(t)).length <= 1,
+    true,
+  );
+  assert.ok(!run(6).includes("Books") && !run(6).includes("Yoga"));
+  assert.deepEqual(run(6), run(6));
+  assert.notDeepEqual(run(6).slice(0, 6), run(7).slice(0, 6));
 });

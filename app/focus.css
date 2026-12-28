@@ -3,10 +3,14 @@
 .shell .bar .appMenu button.focusSignIn {
   display: none;
 }
+.shell,
 .shell .focusSheet,
 .shell .feedOptions {
   --soft: color-mix(in srgb, var(--ink) 6%, var(--paper));
   --hairline: color-mix(in srgb, var(--ink) 15%, var(--paper));
+}
+.shell .focusSheet,
+.shell .feedOptions {
   font:
     500 15px/1.4 Geist,
     sans-serif;

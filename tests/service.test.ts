@@ -44,6 +44,18 @@ test(
           })
         ).items.length < result.items.length,
       );
+      const preview = { ...base, name: "New feed", sources: ["Reddit"] };
+      const draft = await b({ op: "read", channel: "X", preview });
+      assert.ok(draft.items.length > 0);
+      assert.ok(
+        draft.items.every(
+          (item: { post: { source: string } }) => item.post.source === "Reddit",
+        ),
+      );
+      assert.deepEqual(
+        (await b({ op: "read", directory: true, ideasOnly: true })).ideas,
+        [],
+      );
       assert.equal((await a(read)).versions[0].revision, 1);
       await assert.rejects(() => b({ op: "delete", id }));
       await a({ ...save, id, revision: 2 });

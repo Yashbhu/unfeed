@@ -76,9 +76,14 @@ export async function POST(req: NextRequest) {
             : after,
         );
     const payload =
-      body?.op === "read" || body?.op === "react"
-        ? compactResponse(result, body.postKeys)
-        : result;
+      body?.op === "read" &&
+      body.directory &&
+      body.ideasOnly &&
+      "ideas" in result
+        ? { ideas: result.ideas }
+        : body?.op === "read" || body?.op === "react"
+          ? compactResponse(result, body.postKeys)
+          : result;
     const res = NextResponse.json(
       body?.op === "read"
         ? { ...payload, viewerTag: viewerTag(person) }

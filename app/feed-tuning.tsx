@@ -51,12 +51,14 @@ export function AgePicker({
 }
 
 export function TuneTopics({
+  starters = [],
   data,
   prefs,
   change,
   raw,
   write,
 }: {
+  starters?: string[];
   data: State;
   prefs: Pref;
   change: (next: Pref) => void;
@@ -77,8 +79,16 @@ export function TuneTopics({
   const undoable = cleared && topics.length === 0 && !raw;
   const seed = raw.trim() || topics.at(-1) || "";
   const ideas = useMemo(
-    () => suggest(seed, topics, prefs.muted),
-    [suggest, seed, topics, prefs.muted],
+    () =>
+      !seed && starters.length
+        ? starters
+            .filter(
+              (t) =>
+                !prefs.muted.some((m) => m.toLowerCase() === t.toLowerCase()),
+            )
+            .slice(0, 4)
+        : suggest(seed, topics, prefs.muted),
+    [suggest, seed, topics, prefs.muted, starters],
   );
   function commit(text: string, remaining = "") {
     const result = addTopics(topics, text);

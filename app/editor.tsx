@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { ChevronDown, X, ArrowDown } from "lucide-react";
+import { defaultHomeHours } from "../lib/model";
 import { addTopics } from "../lib/tour";
 import { feedIssue } from "../lib/feed-issue";
 import { Recipe } from "./recipe";
@@ -83,6 +84,34 @@ export function Editor({
   );
   const [first, typeFirst] = useState("");
   const typed = addTopics([], first);
+  const [topicPage, flipTopics] = useState(0);
+  // Wait for a pause before reading. Never start an import or a build event
+  // while the visitor is typing in the initial topic picker.
+  const firstRule =
+    choosing && typed.topics?.length
+      ? { ...initial, topics: [...typed.topics] }
+      : undefined;
+  const firstKey = firstRule ? rankingKey(firstRule) : "";
+  const pickerRequest = useRef("");
+  const readyPreview =
+    !!firstKey && !!previewed && firstKey === rankingKey(previewed);
+  useEffect(() => {
+    if (!firstRule || readyPreview || first.trim().length < 2) return;
+    const timer = setTimeout(() => {
+      pickerRequest.current = firstKey;
+      onPreview(firstRule, true);
+    }, 420);
+    return () => clearTimeout(timer);
+  }, [firstKey, readyPreview]);
+  const [autoDates, setAutoDates] = useState(
+    choosing && initial.windowHours === defaultHomeHours,
+  );
+  const [widened, setWidened] = useState(false);
+  function chooseDates(windowHours: Config["windowHours"]) {
+    setAutoDates(false);
+    setWidened(false);
+    update({ windowHours });
+  }
   const automaticName = useRef(
     !restore.original && !restore.fork && initial.name === "My mix",
   );
@@ -122,21 +151,32 @@ export function Editor({
     save(c, makePublic, run);
   }
   const priorRules = useRef("");
+  const archiveRequest = useRef(false);
   useEffect(() => {
     if (!valid || choosing) return;
     const key = rankingKey(c);
     const rerank = key !== priorRules.current;
-    const timer = setTimeout(
-      () => {
-        // Default and restored previews are passive. A submitted mix,
-        // explicit remix or manual rule change begins a run.
-        if (rerank && !samples && (requested || key !== rankingKey(initial)))
-          run.begin(window.mindcase);
-        priorRules.current = key;
-        onPreview(c, rerank);
-      },
-      rerank && priorRules.current ? 155 : 0,
-    );
+    const refresh = () => {
+      // Only a submitted mix, explicit remix or manual rule change begins
+      // a run. A picker read can already be complete or still in flight.
+      if (rerank && !samples && (requested || key !== rankingKey(initial)))
+        run.begin(window.mindcase);
+      const reuse =
+        previewed &&
+        !previewError &&
+        (!pending || pickerRequest.current === key) &&
+        rankingKey(previewed) === key;
+      pickerRequest.current = "";
+      priorRules.current = key;
+      onPreview(c, rerank && !reuse);
+    };
+    // Commit the first selection before the result effect runs, even if
+    // the picker has already loaded it. Only debounce subsequent edits.
+    if (!priorRules.current || archiveRequest.current) {
+      archiveRequest.current = false;
+      return refresh();
+    }
+    const timer = setTimeout(refresh, rerank ? 320 : 0);
     return () => clearTimeout(timer);
   }, [c, valid, choosing]);
   const review = useRef<HTMLDialogElement>(null);
@@ -146,10 +186,25 @@ export function Editor({
     !pending &&
     !!previewed &&
     rankingKey(c) === rankingKey(previewed);
+  // Only a new, untouched default window may expand. A chosen date,
+  // existing recipe or restored draft always stays exactly as configured.
+  const tryArchive =
+    current &&
+    !previewError &&
+    samples === false &&
+    !items.length &&
+    autoDates &&
+    c.topics.length > 0 &&
+    c.windowHours === defaultHomeHours;
   useEffect(() => {
-    if (current && !previewError && samples === false)
+    if (tryArchive) {
+      archiveRequest.current = true;
+      setWidened(true);
+      update({ windowHours: 0 });
+    } else if (current && !previewError && samples === false) {
       run.result(samples, items.length);
-  }, [current, previewError, samples, items, run]);
+    }
+  }, [tryArchive, current, previewError, samples, items, run]);
   const changes = previous ? changedRules(previous, c) : [];
   const counts = c.sources
     .map((s) => [s, items.filter((r) => r.post.source === s).length] as const)
@@ -165,7 +220,9 @@ export function Editor({
       ? c.topics.slice(0, -1)
       : c.topics;
   function changeTopics(topics: string[]) {
+    if (widened) setWidened(false);
     update({
+      ...(widened ? { windowHours: defaultHomeHours } : {}),
       topics,
       strict: !!topics.length && c.strict,
       ...(automaticName.current
@@ -195,6 +252,7 @@ export function Editor({
       !c.topics.some((v) => v.toLowerCase() === t.toLowerCase()) &&
       !c.exclude.includes(t),
   );
+  const startAt = topicPage < choices.length ? topicPage : 0;
   const title = restore?.fork
     ? "Remix feed"
     : restore?.original
@@ -215,9 +273,7 @@ export function Editor({
           </button>
         </div>
         <h1 id="newTitle">What do you want to follow?</h1>
-        <p>
-          Bring posts, videos and articles from different apps into one feed.
-        </p>
+        <p>Type a topic or pick one below to see matching posts.</p>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -232,7 +288,7 @@ export function Editor({
             aria-label="Topics"
             value={first}
             onChange={(e) => typeFirst(e.target.value)}
-            placeholder={choices.length ? "Try " + choices[0] : "Type a topic"}
+            placeholder="Type a topic…"
             enterKeyHint="go"
             maxLength={414}
             aria-invalid={!!typed.error}
@@ -247,17 +303,58 @@ export function Editor({
             {typed.error}
           </p>
         )}
+        {firstRule && first.trim().length >= 2 && (
+          <div className="previewPeek" role="status">
+            {!readyPreview || pending ? (
+              "Checking the library…"
+            ) : previewError ? (
+              "Couldn’t load posts. Press Preview to retry."
+            ) : items.length ? (
+              <>
+                <strong>
+                  {items.length}
+                  {items.length === 60 ? "+" : ""}{" "}
+                  {items.length === 1 ? "match" : "matches"}
+                  {samples ? " · sample" : ""}
+                </strong>
+                {items.slice(0, 2).map(({ post }) => (
+                  <a
+                    key={post.id}
+                    href={post.url}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <Brand s={post.source} />
+                    <span dir="auto">{post.title || post.body}</span>
+                  </a>
+                ))}
+              </>
+            ) : (
+              "No recent matches. Preview to check older posts."
+            )}
+          </div>
+        )}
         {!first && !!choices.length && (
           <div
             className="topicExamples"
             role="group"
             aria-label="Suggested topics"
           >
-            {choices.slice(0, 3).map((t) => (
+            {choices.slice(startAt, startAt + 6).map((t) => (
               <button key={t} onClick={() => begin([t])}>
                 {t}
               </button>
             ))}
+            {choices.length > 6 && (
+              <button
+                className="nextTopics"
+                onClick={() =>
+                  flipTopics(startAt + 6 >= choices.length ? 0 : startAt + 6)
+                }
+              >
+                More topics
+              </button>
+            )}
           </div>
         )}
         <div className="chooseExisting">
@@ -366,6 +463,14 @@ export function Editor({
             />
           </div>
         </div>
+        {widened && (
+          <div className="archiveScope">
+            All dates{" "}
+            <button type="button" onClick={() => chooseDates(defaultHomeHours)}>
+              Use last 7 days
+            </button>
+          </div>
+        )}
         {!previous && !c.topics.length && interests.length > 0 && (
           <button
             type="button"
@@ -523,10 +628,7 @@ export function Editor({
               </span>
             </summary>
             <div className="manualRules">
-              <AgePicker
-                value={c.windowHours}
-                choose={(windowHours) => update({ windowHours })}
-              />
+              <AgePicker value={c.windowHours} choose={chooseDates} />
               <label>
                 Post format
                 <select
@@ -673,7 +775,7 @@ export function Editor({
                 !providers?.includes("YouTube") ? (
                   "We’ll check matching channels on save."
                 ) : (
-                  "No saved matches. We’ll search on save."
+                  "No matches in these sources."
                 )
               ) : (
                 "No matches in the library."
@@ -695,7 +797,7 @@ export function Editor({
             <button
               type="button"
               className="reviseRules"
-              onClick={() => update({ windowHours: 0 })}
+              onClick={() => chooseDates(0)}
             >
               Show older posts
             </button>

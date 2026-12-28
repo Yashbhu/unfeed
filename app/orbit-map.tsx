@@ -233,7 +233,7 @@ export function OrbitMap({
     >
       <div className="atlasHead">
         <h2 id="graphHeading">
-          Your graph
+          Graph
           <Sparkle fill="currentColor" aria-hidden />
         </h2>
         <span className="atlasSource">{feedName}</span>

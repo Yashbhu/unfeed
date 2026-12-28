@@ -1,3 +1,4 @@
+import { knownTerms, lane } from "./twins";
 import { freshness } from "./freshness";
 import { z } from "zod";
 import { subject, tokens, suggestible } from "./topics";
@@ -176,6 +177,7 @@ export function starterTopics(
   terms: string[],
   entries: Entry[],
   mutes: string[] = [],
+  day?: number,
 ) {
   const muted = mutes.map((m) => tokens(m).join(" ")).filter(Boolean);
   const docs = entries.flatMap(
@@ -188,7 +190,14 @@ export function starterTopics(
           " " + tokens([text, author, creator].join(" ")).join(" ") + " ";
         if (muted.some((m) => words.includes(" " + m + " "))) return [];
       }
-      return [{ text, content: subject(text), source }];
+      return [
+        {
+          text,
+          content: subject(text),
+          source,
+          author: source + ":" + (creator || author),
+        },
+      ];
     },
   );
   // Invert each document once. A topic only needs its first word's postings,
@@ -226,6 +235,53 @@ export function starterTopics(
   }
   const covered = new Set<number>();
   const out: string[] = [];
+  // Use a different well-supported subject from each interest area before
+  // repeating an area. Count independent creators, with diminishing returns
+  // so hundreds of posts on one subject cannot drown out smaller groups.
+  if (day !== undefined) {
+    const groups = new Map<
+      string,
+      { term: string; score: number; hits: number[] }[]
+    >();
+    const vocabulary = new Set(knownTerms.map((t) => t.toLowerCase()));
+    for (const { term, sources, hits } of rows) {
+      if (!vocabulary.has(term.toLowerCase())) continue;
+      const area = lane(term)?.label;
+      if (!area) continue;
+      const authors = new Set(hits.map((i) => docs[i].author)).size;
+      const score =
+        Math.min(5, authors) +
+        Math.min(4, sources) * 2 +
+        Math.min(10, hits.length) / 10;
+      if (!groups.has(area)) groups.set(area, []);
+      groups.get(area)!.push({ term, score, hits });
+    }
+    const candidates = dailyOrder([...groups.values()], day, 31)
+      .map(
+        (group) =>
+          dailyOrder(group, day, 32).sort((a, b) => b.score - a.score)[0],
+      )
+      .sort(
+        (a, b) =>
+          Math.min(9, Math.floor(b.score)) - Math.min(9, Math.floor(a.score)),
+      );
+    for (const { term, hits } of candidates) {
+      if (hits.length < 2 || !hits.some((i) => !covered.has(i))) continue;
+      out.push(term);
+      hits.forEach((i) => covered.add(i));
+    }
+    if (out.length) {
+      const promoted = new Set(out);
+      const rest = rows.filter((row) => !promoted.has(row.term));
+      return out.concat(
+        dailyOrder(rest, day, 33)
+          .sort(
+            (a, b) => Math.min(b.hits.length, 4) - Math.min(a.hits.length, 4),
+          )
+          .map((r) => r.term),
+      );
+    }
+  }
   // Pick a broad first row, then keep the deterministic rotation.
   for (let i = 0; i < 3 && rows.length; i++) {
     const score = (row: (typeof rows)[number]) =>
@@ -236,6 +292,25 @@ export function starterTopics(
     rows.splice(rows.indexOf(best), 1);
   }
   return out.concat(rows.map((r) => r.term));
+}
+
+// The same verified evidence drives the landing page, Tune and new drafts.
+export function libraryTopics(
+  entries: Entry[],
+  feeds: Algo[],
+  day: number,
+  muted: string[],
+) {
+  if (!entries.length) return [];
+  const terms = [
+    ...knownTerms,
+    ...orbitTopics(
+      feeds.filter((a) => a.public),
+      entries,
+      day,
+    ),
+  ];
+  return starterTopics(terms, entries, muted, day);
 }
 
 // A fixed, labeled example for visitors who haven't entered a topic.

@@ -341,8 +341,12 @@
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.shell.editing .chooseTopic .topicExamples button:hover {
+.shell.editing .chooseTopic .topicExamples button:not(.nextTopics) {
   background: var(--soft);
+}
+.shell.editing .chooseTopic .topicExamples button:not(.nextTopics):hover {
+  background: var(--active);
+  color: var(--selected);
 }
 .shell[data-skin].editing #content .split .editor.feedForm {
   grid-column: 1;
@@ -509,7 +513,7 @@
     display: none;
   }
 }
-/* On the landing page lead with a common frustration, then show the product. */
+/* Keep the topic input and example feeds in the first viewport. */
 html .front.folio .coverIntro h1 {
   font-size: clamp(40px, 5.05vw, 76px);
   max-width: 14em;
@@ -520,11 +524,11 @@ html .front.folio .coverIntro h1 {
   padding: 0;
 }
 .folio .coverIntro h1 span {
-  margin-left: 0.04em;
+  margin-left: 0.12em;
 }
 .folio .coverIntro h1 svg {
-  width: 120%;
-  left: -10%;
+  width: 110%;
+  left: -5%;
   height: 112%;
   top: 0;
 }
@@ -837,4 +841,143 @@ html .front.folio .coverIntro h1 {
   max-width: 95%;
   overflow-wrap: anywhere;
   white-space: normal;
+}
+
+/* Allow long topics and source names to wrap at every editor width. */
+.shell.editing #content .chooseTopic .previewPeek {
+  display: grid;
+  gap: 7px;
+  margin-top: 16px;
+  font:
+    480 14px/1.45 Geist,
+    sans-serif;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.shell.editing #content .chooseTopic .previewPeek a {
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  min-height: 42px;
+  line-height: 1.35;
+  border-top: 1px solid var(--hairline);
+  padding-block: 9px;
+  gap: 10px;
+  text-decoration: none;
+}
+.shell.editing #content .chooseTopic .previewPeek .brand {
+  width: 26px;
+  height: 26px;
+  flex: none;
+}
+.shell.editing #content .chooseTopic .previewPeek a span[dir] {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.shell.editing #content .chooseTopic .previewPeek a:hover span[dir] {
+  text-decoration: underline;
+}
+.shell.editing #content .chooseTopic .nextTopics {
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.shell.editing #content .feedForm .archiveScope {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  font:
+    500 14px/1.4 Geist,
+    sans-serif;
+  gap: 8px;
+}
+.shell.editing #content .feedForm .archiveScope button {
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  min-height: 36px;
+  background: none;
+  border: none;
+}
+.shell.editing #content .stream .softEmpty {
+  overflow-wrap: anywhere;
+}
+.shell.editing #content .stream .previewLookup {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  max-width: 36ch;
+  text-wrap: balance;
+  margin-inline: auto;
+}
+.shell.editing #content .stream .previewLookup:empty {
+  display: none;
+}
+.shell.editing #content .stream .previewLookup small {
+  color: var(--muted);
+  font:
+    460 14px/1.4 Geist,
+    sans-serif;
+}
+.shell.editing #content .stream .previewLookup button {
+  background: var(--active);
+  color: var(--selected);
+  padding: 10px 17px;
+  min-height: 43px;
+  border-radius: 22px;
+  font:
+    620 15px/1.25 Geist,
+    sans-serif;
+  text-decoration: none;
+}
+.shell.editing #content .split .editor.feedForm .editFields .termInput button {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  white-space: normal;
+  height: auto;
+  min-height: 34px;
+}
+.shell.editing
+  #content
+  .split
+  .editor.feedForm
+  .editFields
+  .termInput
+  button
+  svg {
+  flex-shrink: 0;
+}
+@media (max-width: 740px) {
+  .shell.editing .chooseTopic h1 {
+    font-size: clamp(26px, 7vw, 32px);
+    margin-top: 12px;
+  }
+  .shell.editing .chooseTopic form {
+    margin-top: 18px;
+  }
+  .shell.editing .chooseTopic form button {
+    padding-inline: 12px;
+  }
+  .shell.editing .chooseTopic form input {
+    padding-inline: 6px;
+  }
+  .shell.editing .chooseTopic .topicExamples button {
+    padding-inline: 11px;
+  }
+  .shell.editing .chooseTopic {
+    margin-top: 0;
+    margin-bottom: 48px;
+  }
+  .shell[data-reading] .stream .updateSlot {
+    position: static;
+  }
+  .shell[data-reading] .stream .freshPill {
+    margin: 10px auto;
+  }
+  .folio .coverIntro .topicForm input {
+    min-width: 0;
+  }
 }

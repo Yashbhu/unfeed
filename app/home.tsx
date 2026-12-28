@@ -15,7 +15,6 @@ import {
 import type { Card, MyCard } from "../lib/profile";
 import { useViewerGuard } from "./session";
 import { TopicLink } from "./topic-link";
-import { knownTerms } from "../lib/twins";
 import { ActiveFilters, FeedBoundary } from "./reader-refinements";
 import { graphTrigger, ReaderNav } from "./reader-nav";
 import { FeedRun, differentSelection } from "../lib/feed-run";
@@ -96,12 +95,7 @@ import { refreshGate } from "../lib/reader-refresh";
 import { appearance, applyAppearance, saveAppearance } from "../lib/appearance";
 import { readerStyle, original, type Theme } from "../lib/model";
 import { House, Palette, LayoutGrid, List } from "lucide-react";
-import {
-  addTopics,
-  orbitTopics,
-  recentExamples,
-  starterTopics,
-} from "../lib/tour";
+import { addTopics, libraryTopics, recentExamples } from "../lib/tour";
 import { Landing } from "./landing";
 import { Computer } from "./net-art";
 import { Edition } from "./edition";
@@ -225,7 +219,10 @@ export default function Home({
     }>(),
     [preview, show] = useState<Config>(),
     [prefs, personalize] = useState<Pref>();
-  const beforeEditor = useRef<string[]>([]);
+  const [suggestions, setSuggestions] = useState<{
+    key: string;
+    ideas: string[];
+  }>();
   const [rename, renameFeed] = useState<Algo>();
   const [sourcesFirst, setSourcesFirst] = useState(false);
   const [topicDraft, setTopicDraft] = useState("");
@@ -1686,24 +1683,43 @@ export default function Home({
     ) ?? [];
 
   const similar = page === "Similar";
-  const draftHours = preview?.windowHours ?? editor?.initial.windowHours;
-  const editorIdeas = useMemo(() => {
-    if (!editor || !data) return [];
-    const examples = data.entries?.length
-      ? recentExamples(data.entries, data.asOf, draftHours)
-      : data.items.map(({ post }) => ({
-          ...post,
-          excerpt: [post.title, post.body].join(" ").slice(0, 600),
-        }));
-    return starterTopics(
-      [
-        ...orbitTopics(data.algos, examples, data.day).slice(0, 96),
-        ...knownTerms,
-      ],
-      examples,
-      data.prefs.muted,
+  // Use the shared directory, independent of the current feed and its filters.
+  // Request only labels when the reader does not already have that directory.
+  const needsIdeas = !!(editor || prefs) && !!data && !data.samples;
+  const ideaKey = needsIdeas
+    ? JSON.stringify([
+        userKey,
+        data?.day,
+        data?.prefs.platforms,
+        data?.prefs.homeHours,
+        data?.prefs.muted,
+      ])
+    : "";
+  const localIdeas = useMemo(() => {
+    if (!ideaKey || !data?.entries?.length) return;
+    const pool = recentExamples(
+      data.entries,
+      data.asOf,
+      data.prefs.homeHours,
+    ).filter(
+      (post) =>
+        !data.prefs.platforms || data.prefs.platforms.includes(post.source),
     );
-  }, [!!editor, data, draftHours]);
+    return libraryTopics(pool, data.algos, data.day ?? 0, data.prefs.muted);
+  }, [ideaKey, data?.entries, data?.asOf]);
+  useEffect(() => {
+    if (!ideaKey || localIdeas || suggestions?.key === ideaKey) return;
+    const controller = new AbortController();
+    api({ op: "read", directory: true, ideasOnly: true }, controller.signal)
+      .then(({ ideas }) => {
+        if (!controller.signal.aborted && Array.isArray(ideas))
+          setSuggestions({ key: ideaKey, ideas });
+      })
+      .catch(() => {}); // Suggestions are optional. Typed topics still work.
+    return () => controller.abort();
+  }, [ideaKey, localIdeas, suggestions?.key]);
+  const editorIdeas =
+    localIdeas ?? (suggestions?.key === ideaKey ? suggestions.ideas : []);
   const age = data?.prefs.homeHours ?? (data?.samples ? 0 : defaultHomeHours);
   const ageControl = (
     <AgePicker
@@ -1842,20 +1858,6 @@ export default function Home({
           draftKey(userKey, fork ? undefined : a?.id, fork ? a?.id : undefined),
         undefined,
       );
-    if (data && !data.samples && !a && !draft) {
-      const posts = data.items.map(({ post }) => ({
-        ...post,
-        excerpt: [post.title, post.body].join(" ").slice(0, 600),
-      }));
-      beforeEditor.current = starterTopics(
-        [
-          ...orbitTopics(data.algos, posts, data.day).slice(0, 96),
-          ...knownTerms,
-        ],
-        posts,
-        data.prefs.muted,
-      );
-    } else beforeEditor.current = [];
     const initial =
       draft ??
       resume?.initial ??
@@ -2203,6 +2205,9 @@ export default function Home({
     findPosts,
     active?.config.sources,
   );
+  const previewTerm =
+    editor && preview?.topics.length === 1 ? preview.topics[0].trim() : "";
+  const previewLookup = usePostLookup(previewTerm, findPosts, preview?.sources);
   const landing = discover && !editor && !!data && !error;
   // Preview is scoped to Studio. Only applied settings reach public pages.
   const appliedPalette = data ? appearance(data.prefs.theme) : undefined;
@@ -2799,7 +2804,7 @@ export default function Home({
                         {...graphTrigger(ready)}
                         onClick={() => openMap("")}
                       >
-                        <Orbit /> Explore connections <ArrowUpRight />
+                        <Orbit /> Graph <ArrowUpRight />
                       </button>
                       {data.prefs.paused ? (
                         <p>Personalization paused.</p>
@@ -3005,6 +3010,7 @@ export default function Home({
               )}
               {data && (
                 <TuneTopics
+                  starters={editorIdeas}
                   data={data}
                   prefs={prefs}
                   change={personalize}
@@ -3319,9 +3325,7 @@ export default function Home({
           <div className={editor ? "split" : ""}>
             {editor && (
               <Editor
-                suggested={
-                  editorIdeas.length ? editorIdeas : beforeEditor.current
-                }
+                suggested={editorIdeas}
                 interests={data.prefs.paused ? [] : data.prefs.interests}
                 requested={editor.requested}
                 previewed={preview}
@@ -5066,7 +5070,11 @@ export default function Home({
                     )}
                     <p>
                       {editor
-                        ? "No matches. Try a longer date range or fewer filters."
+                        ? preview?.topics.length
+                          ? "No matching posts for “" +
+                            preview.topics.join(", ") +
+                            "” in these sources."
+                          : "No matches with these filters."
                         : active &&
                             !data.samples &&
                             data.handle &&
@@ -5091,6 +5099,32 @@ export default function Home({
                                   ? "Bookmark a post to read it here."
                                   : "No matching posts in the library. Try broader topics or more sources."}
                     </p>
+                    {editor && preview && previewTerm && (
+                      <div className="previewLookup">
+                        {previewLookup.label &&
+                          (!canRequest || preview.topicSearch) && (
+                            <button
+                              type="button"
+                              disabled={previewLookup.pending || busy}
+                              onClick={() =>
+                                previewLookup.run(() =>
+                                  read("Feed", "", preview),
+                                )
+                              }
+                            >
+                              {previewLookup.label}
+                            </button>
+                          )}
+                        {(previewLookup.status ||
+                          (canRequest &&
+                            preview.topicSearch &&
+                            previewLookup.hint)) && (
+                          <small role="status">
+                            {previewLookup.status || previewLookup.hint}
+                          </small>
+                        )}
+                      </div>
+                    )}
                     {remote && pendingSelection?.search?.continuing?.length ? (
                       <button
                         disabled={busy || extending}
