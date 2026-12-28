@@ -1,8 +1,7 @@
 import { channelSubscriptions } from "./channels";
-import { fillerTerm } from "./vectors";
 import { lowSignal } from "./post-quality";
 import { relatedTerms, type TopicEvidence } from "./topic-context";
-import { expand, subject, tokens } from "./topics";
+import { expand, subject, tokens, suggestible } from "./topics";
 import { knownTerms, laneTerms } from "./twins";
 
 const key = (s: string) =>
@@ -10,9 +9,6 @@ const key = (s: string) =>
 const vocabulary = new Map(knownTerms.map((t) => [key(t), t]));
 const label = (s: string) =>
   vocabulary.get(key(s)) ?? s.charAt(0).toUpperCase() + s.slice(1);
-const calendar =
-  /^(?:today|yesterday|january|february|march|april|may|june|july|august|september|october|november|december|open|show|new|first|update|post|video|watch|news|best|link|thread|more|learn|here|just)$/i;
-
 // Index the reader's current snapshot once. No query leaves the device.
 export function tagIndex(items: TopicEvidence[], recipes: string[][]) {
   const posts = items
@@ -34,7 +30,7 @@ export function tagIndex(items: TopicEvidence[], recipes: string[][]) {
     return { text, tags, author: p.source + ":" + p.creator };
   });
   const terms = [...labels]
-    .filter((t) => !calendar.test(t) && t.length <= 50 && /\p{L}/u.test(t))
+    .filter((t) => suggestible(t))
     .map((t) => ({ t, phrase: " " + tokens(t).join(" ") + " " }));
   const counts = new Map<string, Set<string>>();
   for (const { author, text, tags } of rows) {
@@ -56,15 +52,7 @@ export function tagIndex(items: TopicEvidence[], recipes: string[][]) {
     const scores = new Map<string, { term: string; score: number }>();
     const offer = (t: string, points: number) => {
       const k = key(t);
-      if (
-        !k ||
-        avoid.has(k) ||
-        k.length > 50 ||
-        fillerTerm(k) ||
-        calendar.test(k) ||
-        !/\p{L}/u.test(k)
-      )
-        return;
+      if (avoid.has(k) || !suggestible(k)) return;
       const prior = scores.get(k);
       if (!prior || prior.score < points)
         scores.set(k, { term: label(t), score: points });

@@ -1,5 +1,20 @@
 import type { Post } from "./content";
-import { features } from "./vectors";
+import { features, fillerTerm } from "./vectors";
+
+const genericLabel =
+  /^(?:today|yesterday|january|february|march|april|may|june|july|august|september|october|november|december|open|show|new|first|update|post|video|watch|news|best|link|thread|more|learn|here|just)$/i;
+
+// Automatic suggestions only. Readers may explicitly choose any valid topic,
+// including a general label like "open" or a month.
+export function suggestible(term: string) {
+  const t = term.normalize("NFKC").trim().replace(/^#/, "");
+  return (
+    t.length <= 50 &&
+    /\p{L}/u.test(t) &&
+    !genericLabel.test(t) &&
+    !fillerTerm(t)
+  );
+}
 
 // Never turn handles, URLs, arbitrary query operators, IDs or long pasted text
 // into upstream searches. Only committed, opted-in choices qualify.

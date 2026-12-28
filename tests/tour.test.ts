@@ -285,3 +285,32 @@ test("a connector alone never becomes a one-tap interest, but can still be typed
   );
   assert.deepEqual(addTopics([], "And").topics, ["And"]);
 });
+
+test("generic words never displace full topics and label matching respects Unicode and punctuation", () => {
+  const entries = [
+    {
+      ...post(7),
+      community: "",
+      excerpt: "An open source C# book, 今日の本 and C++17. 🎶Guitar.",
+    },
+  ];
+  assert.deepEqual(
+    new Set(
+      starterTopics(
+        [
+          "open",
+          "open source",
+          "C++",
+          "C#",
+          "今日",
+          "今日の本",
+          "guitar",
+          "video",
+        ],
+        entries,
+      ),
+    ),
+    new Set(["open source", "C#", "今日の本", "guitar"]),
+  );
+  assert.deepEqual(addTopics([], "open").topics, ["open"]);
+});

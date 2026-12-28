@@ -40,3 +40,9 @@ No participant sessions were conducted. Use [neutral task prompts](https://www.g
 4. “Try changing the topics. Now leave them the way you found them.”
 
 Record first tap, time to first relevant post, backtracking, accidental editor opens and whether help was needed. Ask which posts they expected and which they would remove. Revisit the dropdown and empty-state labels if readers miss the recovery action. Do not infer success from traffic or badge counts.
+
+## Follow-up after the live check
+
+The public page still offered “open” as a standalone subject. Landing and Tune now use the same suggestion policy. Full phrases such as “open source” still qualify. Manual topics are unaffected.
+
+On the same public snapshot, the median time for the local Node starter-topic function fell from 331 ms to 13 ms across three cold runs per implementation. The input contained 1,104 recent entries and 397 candidate terms. The new code indexes the words from each entry once and checks exact phrases and punctuation against matching entries. With the same eligibility rule applied to both implementations, the suggestion order matched across the one-day, seven-day and all-time windows. This is a function benchmark. Network and page rendering time are excluded.

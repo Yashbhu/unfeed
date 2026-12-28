@@ -1,7 +1,6 @@
-import { fillerTerm } from "./vectors";
 import { freshness } from "./freshness";
 import { z } from "zod";
-import { subject, tokens } from "./topics";
+import { subject, tokens, suggestible } from "./topics";
 import { defaultHomeHours, base, type Algo, type Config } from "./model";
 import type { Source } from "./platforms";
 import type { Entry } from "./discovery";
@@ -154,6 +153,23 @@ export function spreadPosts(entries: Entry[]) {
   return posts;
 }
 
+// Preserve punctuation (C++, C#) and Unicode word boundaries without
+// compiling a new Unicode regular expression per label on every page load.
+function containsLabel(text: string, term: string) {
+  for (
+    let at = text.indexOf(term);
+    at !== -1;
+    at = text.indexOf(term, at + 1)
+  ) {
+    if (
+      !/[\p{L}\p{N}]$/u.test(text.slice(0, at)) &&
+      !/^[\p{L}\p{N}]/u.test(text.slice(at + term.length))
+    )
+      return true;
+  }
+  return false;
+}
+
 // The topic picker uses only the public directory already on the page.
 // Match whole words so a short topic can't get credit for a substring.
 export function starterTopics(
@@ -175,30 +191,31 @@ export function starterTopics(
       return [{ text, content: subject(text), source }];
     },
   );
+  // Invert each document once. A topic only needs its first word's postings,
+  // and repeated words in one post must not inflate the match count.
+  const byWord = new Map<string, number[]>();
+  for (const [i, doc] of docs.entries()) {
+    for (const word of new Set(doc.content.split(" "))) {
+      if (!word) continue;
+      const ids = byWord.get(word);
+      if (ids) ids.push(i);
+      else byWord.set(word, [i]);
+    }
+  }
   const used = new Set<string>();
   const rows: { term: string; hits: number[]; sources: number }[] = [];
   for (const term of terms) {
     const key = term.trim().normalize("NFKC").toLowerCase();
-    if (
-      !key ||
-      fillerTerm(key) ||
-      used.has(key) ||
-      key.length > 50 ||
-      /[,，]/.test(key)
-    )
-      continue;
+    if (used.has(key) || !suggestible(key) || /[,，]/.test(key)) continue;
     used.add(key);
-    const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const re = new RegExp(
-      "(^|[^\\p{L}\\p{N}])" + escaped + "(?=$|[^\\p{L}\\p{N}])",
-      "u",
-    );
-    // Match the ranker's subject too. URL slugs and @handles alone do not
-    // give a first-time reader anything to read.
-    const phrase = " " + tokens(key).join(" ") + " ";
-    if (phrase.length <= 2) continue;
-    const hits = docs.flatMap((p, i) =>
-      p.content.includes(phrase) && re.test(p.text) ? [i] : [],
+    const words = tokens(key);
+    if (!words[0]) continue;
+    const candidates = byWord.get(words[0]);
+    if (!candidates) continue;
+    const phrase = " " + words.join(" ") + " ";
+    const hits = candidates.filter(
+      (i) =>
+        docs[i].content.includes(phrase) && containsLabel(docs[i].text, key),
     );
     if (hits.length)
       rows.push({
