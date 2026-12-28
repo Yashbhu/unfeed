@@ -833,3 +833,8 @@ html .front.folio .coverIntro h1 {
   font-size: 16px;
   line-height: 1.45;
 }
+.folio .coverIntro:has(.sharedPreview) h1 span {
+  max-width: 95%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}

@@ -1,4 +1,4 @@
-import { invitedTopics } from "../lib/topic-invite";
+import { invitedTopics, inviteExamples } from "../lib/topic-invite";
 import { tagIndex } from "../lib/tag-ideas";
 import { knownTerms } from "../lib/twins";
 import { DarkMode } from "./dark-mode";
@@ -286,32 +286,29 @@ export function Landing({
   const visiblePicks = picks.slice(0, 3);
   const shared = !!invitation && input === invitation;
   // The invitation stays read-only until the recipient explicitly submits.
-  // Use the public library, with at most one example from each source.
   const sharedPosts = useMemo(() => {
-    if (!shared || deferred !== input || samples || !example) return [];
-    const picks = [example];
-    for (let i = 1; i < 3; i++) {
-      const more = libraryExample(
-        examples,
-        invitation.split(", "),
-        platforms.filter((s) => !picks.some((p) => p.source === s)),
-        prefs.muted,
-      );
-      if (!more) break;
-      picks.push(more);
-    }
-    return picks;
+    if (!shared || deferred !== input || samples || prefs.paused) return [];
+    return inviteExamples(
+      examples,
+      invitation.split(", "),
+      platforms,
+      prefs.muted,
+    );
   }, [
     shared,
     invitation,
     deferred,
     input,
     samples,
-    example,
+    prefs.paused,
     examples,
     platforms,
     prefs.muted,
   ]);
+  const subjectTitle =
+    shared && current.length === 1 && current[0].length <= 12
+      ? current[0]
+      : undefined;
   const selected = (term: string) =>
     input
       .split(/[,，]/)
@@ -367,9 +364,9 @@ export function Landing({
         </nav>
         <main className="coverIntro">
           <h1>
-            {shared ? "Try this" : "Stop switching"}{" "}
-            <span>
-              {shared ? "feed." : "apps."}
+            {subjectTitle ? "Follow" : shared ? "Try this" : "Stop switching"}{" "}
+            <span dir="auto">
+              {subjectTitle || (shared ? "feed." : "apps.")}
               <svg
                 viewBox="0 0 460 110"
                 preserveAspectRatio="none"
@@ -406,7 +403,11 @@ export function Landing({
           </h1>
           <p>
             {shared ? (
-              "Someone shared these topics with you. Choose which ones to keep."
+              current.length === 1 ? (
+                "Posts, videos and articles from across the web in one feed. Change the topic any time."
+              ) : (
+                "Follow these topics across apps in one feed. Remove any you don’t want."
+              )
             ) : prefs.interests.length && !prefs.paused ? (
               "Follow another interest across the web. Your other topics stay in your feed."
             ) : (
@@ -464,21 +465,23 @@ export function Landing({
               className="sharedPreview"
               aria-label="Shared topic preview"
             >
-              <div className="sharedTopics">
-                {current.map((t) => (
-                  <button
-                    key={t}
-                    aria-label={"Remove " + t}
-                    onClick={() => {
-                      const rest = current.filter((v) => v !== t).join(", ");
-                      typeTopic(rest);
-                      setInvitation(rest);
-                    }}
-                  >
-                    {t} ×
-                  </button>
-                ))}
-              </div>
+              {current.length > 1 && (
+                <div className="sharedTopics">
+                  {current.map((t) => (
+                    <button
+                      key={t}
+                      aria-label={"Remove " + t}
+                      onClick={() => {
+                        const rest = current.filter((v) => v !== t).join(", ");
+                        typeTopic(rest);
+                        setInvitation(rest);
+                      }}
+                    >
+                      {t} ×
+                    </button>
+                  ))}
+                </div>
+              )}
               {sharedPosts.map((p) => (
                 <a key={p.id} href={p.url} target="_blank" rel="noreferrer">
                   <Brand s={p.source} />
@@ -486,8 +489,8 @@ export function Landing({
                   <ArrowUpRight aria-hidden />
                 </a>
               ))}
-              {!sharedPosts.length && deferred === input && (
-                <p>No recent matches in your library. Try another topic.</p>
+              {!sharedPosts.length && !prefs.paused && deferred === input && (
+                <p>No preview available. Open the feed to check for matches.</p>
               )}
             </section>
           )}
@@ -602,7 +605,7 @@ export function Landing({
               Personalization is paused. New topics open in the editor.
             </p>
           )}
-          {draft && (
+          {!shared && draft && (
             <button className="resumeMix" onClick={() => create("")}>
               Resume draft <b>{draft}</b>
               <ArrowRight />
@@ -610,19 +613,24 @@ export function Landing({
           )}
         </main>
         {!shared && <TopicFolder look={look} />}
-        <div className="topicExtras">
-          <div
-            className="extraLinks"
-            role="navigation"
-            aria-label="More ways to use Unfeed"
-          >
-            <a href="/twins">Play Scrollmates</a>
-            <a href="/?view=My%20feeds">My feeds</a>
-            <button disabled={saving} onClick={() => void submit(input, true)}>
-              Open feed editor
-            </button>
+        {!shared && (
+          <div className="topicExtras">
+            <div
+              className="extraLinks"
+              role="navigation"
+              aria-label="More ways to use Unfeed"
+            >
+              <a href="/twins">Play Scrollmates</a>
+              <a href="/?view=My%20feeds">My feeds</a>
+              <button
+                disabled={saving}
+                onClick={() => void submit(input, true)}
+              >
+                Open feed editor
+              </button>
+            </div>
           </div>
-        </div>
+        )}
       </div>
       <HowItWorks useTopics={commitInput} />
       <section

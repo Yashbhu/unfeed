@@ -155,7 +155,7 @@ export function spreadPosts(entries: Entry[]) {
 
 // Preserve punctuation (C++, C#) and Unicode word boundaries without
 // compiling a new Unicode regular expression per label on every page load.
-function containsLabel(text: string, term: string) {
+export function containsLabel(text: string, term: string) {
   for (
     let at = text.indexOf(term);
     at !== -1;
