@@ -117,7 +117,7 @@ export function FriendChat({
   const active = reader?.active ?? true;
   const inDialog = !!close;
   const [expanded, setExpanded] = useState(false);
-  const anchor = useRef<{ row: Element; offset: number } | null>(null);
+  const anchor = useRef<{ row: Element; fraction: number } | null>(null);
 
   // Keep the first visible message in place when lines reflow at the new width.
   function resizeChat(full: boolean) {
@@ -127,8 +127,14 @@ export function FriendChat({
       const row = Array.from(log.children).find(
         (node) => node.getBoundingClientRect().bottom > top,
       );
-      if (row)
-        anchor.current = { row, offset: row.getBoundingClientRect().top - top };
+      if (row) {
+        const rect = row.getBoundingClientRect();
+        // A long message can shrink below the previous pixel offset.
+        anchor.current = {
+          row,
+          fraction: (top - rect.top) / Math.max(rect.height, 1),
+        };
+      }
     }
     setExpanded(full);
   }
@@ -138,10 +144,9 @@ export function FriendChat({
     anchor.current = null;
     if (!log) return;
     if (prior && log.contains(prior.row)) {
+      const rect = prior.row.getBoundingClientRect();
       log.scrollTop +=
-        prior.row.getBoundingClientRect().top -
-        log.getBoundingClientRect().top -
-        prior.offset;
+        rect.top - log.getBoundingClientRect().top + prior.fraction * rect.height;
     } else if (following.current) {
       log.scrollTop = log.scrollHeight;
     }
