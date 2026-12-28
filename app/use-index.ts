@@ -10,13 +10,14 @@ export function useIndex(
   samples: boolean,
   lookup?: PostLookup,
   source?: Source,
+  allowEnterLookup = true,
 ) {
   const text = search.trim();
   const check = usePostLookup(
     text,
     samples ? undefined : lookup,
     source ? [source] : undefined,
-    true,
+    allowEnterLookup,
   );
   const key =
     !samples && text.length >= 2 && text.length <= 80
@@ -63,7 +64,7 @@ export function useIndex(
   }, [local, current, check.entries]);
   const pending = !!key && !current;
   const status = pending
-    ? "Searching all indexed posts…"
+    ? "Searching posts…"
     : current?.failed
       ? "Showing recent posts. Full search is unavailable."
       : "";

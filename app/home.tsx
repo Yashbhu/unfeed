@@ -29,7 +29,7 @@ import { branches, branchId } from "../lib/personal";
 import { LanguagePicker, languageName } from "./language-picker";
 import { FeedArt } from "./feed-art";
 import { rankingKey } from "../lib/market";
-import { Market, type PreviewSeed } from "./market";
+import { Market } from "./market";
 import { AgePicker, TuneTopics, ages } from "./feed-tuning";
 import { defaultHomeHours } from "../lib/model";
 import { Brand } from "./source-picker";
@@ -187,7 +187,6 @@ const short = (n: number) =>
   }).format(n);
 export default function Home({
   initialData,
-  initialPreview,
   initialPage,
   initialId,
   clerkEnabled,
@@ -198,7 +197,6 @@ export default function Home({
   googleEnabled: boolean;
   loginFailed: boolean;
   initialData?: State;
-  initialPreview?: PreviewSeed;
   initialPage: string;
   initialId: string;
 }) {
@@ -3167,7 +3165,6 @@ export default function Home({
         {data && explore && !editor && (
           <Market
             findPosts={findPosts}
-            seed={data === initialData ? initialPreview : undefined}
             entries={data.entries ?? []}
             day={data.day}
             interests={data.prefs.paused ? [] : data.prefs.interests}

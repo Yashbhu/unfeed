@@ -80,3 +80,11 @@ Use Geist for posts and the headline, the existing heavy wordmark for the brand,
 Center the invitation and align real post excerpts left. Repeating the same topics in a separate chip row would give two different actions the same label. Use folder tabs for previewing without saving, then one explicit action to open a feed. Keep sorting in Filters and Graph in the menu. Custom layouts keep their chosen Controls position.
 
 The daily guest query in scripts/metrics.sql separates visits with no first-feed request from requests without a confirmed result. A network interruption can look like a missing result. Use the percentage of requests with confirmed matches alongside the share of landing visitors who reached a match. Opening a topic preview tab never records a build or changes an interest. A confirmed match only means a result was displayed. It does not establish that the reader liked it.
+
+## Discover
+
+On the 390 px baseline, 15 platform choices and four tabs put the first feed near the middle of the screen. The revised list shows the first feed directly below search. Readers can follow it in place or tap its name for posts. Platform, sort, creators and communities live under Filters. The preview opens on request and returns focus to its row on close.
+
+Search groups matching feeds and posts. When both match, show up to three feeds above the posts with a link to all matching feeds. If there are no suggested feeds, show available posts within the selected platform. External checks still require an explicit action. Typing and Enter only use Unfeed's index.
+
+Suggestions favor feeds with recent matches and a clear topic name. Within equal scores, show different names before repeating one. Following a feed no longer reorders the list. Check the new flow with tests/discover-list.test.ts and the database-backed market tests. Verify follow, refresh, unfollow, filter reset and focus return on phone and desktop.

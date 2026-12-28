@@ -8,7 +8,6 @@ import { compactResponse } from "../lib/post-transfer";
 import { service } from "../lib/service";
 import { after } from "next/server";
 import { discoverOrder } from "../lib/market";
-import type { PreviewSeed, Sample } from "./market";
 import { validToken } from "../lib/person";
 import Home, { type State } from "./home";
 import { cache } from "react";
@@ -202,31 +201,6 @@ export default async function Page(props: Props) {
   const host = head.get("host");
   const { q, id, view, data } = resolved;
   if (!id && !q.view && data?.handle) redirect("/?view=Home");
-  // Start one public preview alongside the page stream. Only send its
-  // projection, never the viewer identifier or a personalized ranking.
-  let initialPreview: PreviewSeed | undefined;
-  if (
-    view === "Explore" &&
-    data &&
-    head.get("sec-ch-ua-mobile") !== "?1" &&
-    !/Mobile|Android|iPhone/i.test(head.get("user-agent") ?? "") &&
-    head.get("save-data") !== "on"
-  ) {
-    const first = discoverOrder(data)[0];
-    const person = await currentViewer();
-    if (first && person) {
-      const result = service(person, {
-        op: "read",
-        showcase: true,
-        id: first.id,
-      })
-        .then((value) =>
-          "picks" in value && value.picks ? (value as Sample) : null,
-        )
-        .catch(() => null);
-      initialPreview = { id: first.id, revision: first.revision, result };
-    }
-  }
   return (
     <>
       {view === "Discover" && (
@@ -241,7 +215,6 @@ export default async function Page(props: Props) {
       <JsonLd nodes={pageData(resolved)} />
       <Home
         initialData={data}
-        initialPreview={initialPreview}
         initialId={id ?? ""}
         initialPage={view}
         clerkEnabled={!!forHost(options(), host)}

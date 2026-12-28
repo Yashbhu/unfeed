@@ -1,7 +1,7 @@
 /* Discover uses the reader's paper and typography, including Studio overrides. */
 .shell.catalog.marketView:not(.editing) main {
   display: block;
-  width: min(97%, 1240px);
+  width: min(97%, 816px);
   max-width: none;
   margin: 0 auto;
   padding: 6px 12px 70px;
@@ -10,14 +10,10 @@
 .shell .market {
   --gutter: clamp(20px, 2.25vw, 34px);
   --quiet: color-mix(in srgb, var(--ink) 72%, var(--paper));
-  display: grid;
-  grid-template-columns: minmax(0, 1.28fr) minmax(340px, 1fr);
-  align-items: start;
-  gap: clamp(16px, 2vw, 32px);
+  display: block;
   color: var(--ink);
 }
 .marketList,
-.market > aside,
 .shell dialog:is(.marketSheet, .review) {
   background: var(--paper);
   border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
@@ -30,23 +26,7 @@
   padding: var(--gutter);
   padding-bottom: 14px;
 }
-.market > aside {
-  position: sticky;
-  top: calc(82px + var(--pin-row, 0px));
-  max-height: calc(100dvh - 100px);
-  overflow: auto;
-  scrollbar-width: thin;
-}
-.market
-  :is(
-    .marketTitle,
-    .marketFilters,
-    .mixRow,
-    .peekActions,
-    .peekTabs,
-    .postPick,
-    .findMix
-  ),
+.market :is(.marketTitle, .mixRow, .peekActions, .postPick, .findMix),
 .reviewName,
 .reviewActions,
 .matchSummary,
@@ -56,7 +36,6 @@
   gap: 10px;
 }
 .marketTitle,
-.marketFilters,
 .matchSummary,
 .publishNote {
   justify-content: space-between;
@@ -84,15 +63,8 @@
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.shell .market .marketTitle button {
-  font-size: 14px;
-  gap: 6px;
-  flex-shrink: 0;
-}
 .shell .market .findMix {
   padding: 0 14px;
-  margin: 21px 0 8px;
-  height: 47px;
   border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent);
   background: color-mix(in srgb, white 62%, var(--paper));
   border-radius: 9px;
@@ -101,7 +73,7 @@
   outline: 2px solid var(--ink);
   outline-offset: 1px;
 }
-.shell .market .findMix input {
+.shell .market .findBar .findMix input {
   background: none;
   width: 100%;
   min-width: 0;
@@ -112,37 +84,237 @@
   font: inherit;
   font-size: 16px;
 }
-.marketFilters {
-  flex-wrap: wrap;
-  row-gap: 4px;
-}
-.marketFilters > div {
+.shell .market .findBar {
   display: flex;
-  gap: 2px;
-  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 16px 0 10px;
 }
-.shell .market .marketFilters button {
-  padding: 0 10px;
-  height: 34px;
+.shell .market .findBar .findMix {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  min-height: 44px;
+  height: 46px;
+}
+.shell .market .findMix svg {
+  flex: none;
+  width: 18px;
+}
+.shell .market .findMix input::placeholder {
+  color: var(--quiet);
+}
+.shell .market .filterToggle,
+.shell .market .mixRow > button {
+  flex: none;
+  height: 40px;
+  gap: 5px;
+  padding: 0 14px;
+  border-radius: 30px;
+  background: color-mix(in srgb, var(--ink) 6%, var(--paper));
+}
+.shell .market .filterToggle {
+  height: 46px;
+  gap: 8px;
+}
+.shell .market .filterToggle svg,
+.shell .market .mixRow > button svg {
+  width: 16px;
+  height: 16px;
+}
+.shell .market .mixRow > button.selected {
+  color: var(--quiet);
+  background: none;
+  padding-inline: 6px;
+}
+.shell .market .filterToggle[aria-expanded="true"],
+.shell .market .filterDone {
+  color: var(--selected);
+  background: var(--active);
+}
+.shell .market .discoverFilters:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(178px, 100%), 1fr));
+  gap: 14px;
+  padding-block: 10px 12px;
+  border-bottom: 1px solid var(--surface-rule);
+}
+.shell .market .discoverFilters label {
+  margin: 0;
+  display: grid;
+  gap: 6px;
   font-size: 14px;
-  border-radius: 7px;
+  font-weight: 620;
+  min-width: 0;
 }
-.shell .market .marketFilters button[aria-pressed="true"],
+.shell .market .discoverFilters select {
+  width: 100%;
+  min-width: 0;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: 500;
+  border-radius: 10px;
+  border: 1px solid var(--surface-rule);
+  padding: 0 8px;
+  height: 44px;
+}
+.market :is(.filterActions, .currentFilters, .resultHeading) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  grid-column: 1 / -1;
+}
+.shell .market .filterActions button,
+.shell .market .currentFilters button,
+.shell .market .resultHeading button,
+.shell .market .previewOptions button,
+.shell .market .findCurators,
+.shell .market .searchMore button {
+  min-height: 42px;
+  gap: 6px;
+  flex: none;
+}
+.shell .market .filterActions button:nth-last-child(2) {
+  margin-left: auto;
+}
+.shell .market .filterDone {
+  padding: 0 19px;
+  border-radius: 40px;
+}
+.shell .market .currentFilters {
+  font-size: 14px;
+  color: var(--quiet);
+}
+.shell .market .resultHeading h2 {
+  text-transform: none;
+  font:
+    680 17px/1.4 Geist,
+    sans-serif;
+  letter-spacing: -0.02em;
+  margin: 14px 0 10px;
+}
+.market .searchMore,
+.market .searchNotice {
+  display: block;
+  margin: 14px 0 4px;
+  color: var(--quiet);
+  font-size: 14px;
+}
+.market .searchMore small {
+  display: block;
+  font-size: inherit;
+  line-height: 1.5;
+}
+.market .rowInfo > span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.shell .market .mixRow .rowInfo strong {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.shell .market .mixRow:last-child {
+  border: 0;
+}
+.market .previewHeading {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+.market .previewHeading .sleeve {
+  width: calc(var(--edge) * 1.2);
+  --edge: 46px;
+}
+.shell .market .previewHeading .closePeek {
+  background: color-mix(in srgb, var(--ink) 6%, var(--paper));
+}
+.shell[data-skin] .market .previewHeading h2 {
+  font-size: clamp(23px, 3vw, 30px);
+  margin: 0;
+}
+.market .previewHeading .peekCredit {
+  margin: 4px 0 0;
+}
+.shell .market .previewOptions {
+  display: flow-root;
+  margin-top: 12px;
+}
+.shell .market .previewOptions button {
+  float: right;
+  margin-left: 8px;
+}
+.shell .market .previewOptions details {
+  margin: 0;
+}
+.shell .market .previewOptions summary {
+  max-width: 100%;
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--quiet);
+  font-weight: 580;
+  padding: 12px 0;
+}
+.market .previewOptions .recipe {
+  clear: both;
+}
+.shell .market .marketSheet .marketPreview {
+  max-height: none;
+}
+.shell .market .marketSheet {
+  width: min(510px, calc(100vw - 24px));
+}
+@media (max-width: 740px) {
+  .shell.marketView[data-skin]
+    > header
+    .bar
+    :is(.sidepeek[data-look], .riderLane) {
+    display: none;
+  }
+  .shell.marketView[data-skin] > header .bar:not(:has(.readerBack)) {
+    padding-left: 18px;
+  }
+  .shell .market .filterToggle {
+    padding: 0 12px;
+  }
+  .shell .market .findBar .findMix {
+    padding-inline: 12px;
+    gap: 7px;
+  }
+  .shell .market .mixRow > button {
+    padding-inline: 12px;
+  }
+  .shell .market .mixRow .rowInfo span {
+    font-size: 13px;
+  }
+  .shell .market .findBar {
+    margin: 10px 0;
+  }
+  .shell .market .discoverFilters:not([hidden]) {
+    gap: 10px;
+  }
+}
+@media (max-width: 374px) {
+  .shell .market .findBar .findMix > svg,
+  .shell .market .filterToggle > svg {
+    display: none;
+  }
+  .shell .market .mixRow > button {
+    padding-inline: 9px;
+  }
+  .shell .market .mixRow > button svg {
+    display: none;
+  }
+}
 .shell .market button.readMix {
   background: var(--active);
   color: var(--selected);
-}
-.shell .market .marketFilters select {
-  background: transparent;
-  color: var(--ink);
-  border: 0;
-  cursor: pointer;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 550;
-  min-height: 38px;
-  max-width: 100%;
-  padding: 0;
 }
 .shell .market .makeQuery,
 .shell .market .marketNone button {
@@ -157,40 +329,11 @@
 .marketNone {
   padding: 45px 0;
 }
-.shell .market .groupName {
-  font: inherit;
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  font-weight: 700;
-  color: var(--quiet);
-  padding: 24px 0 11px;
-  border-bottom: 1px solid var(--surface-rule);
-}
 .shell .market .mixRow {
   position: relative;
   isolation: isolate;
   gap: 0;
   border-bottom: 1px solid var(--surface-rule);
-}
-.marketList > div:last-child > .mixRow {
-  border: 0;
-}
-.market .mixRow:before {
-  position: absolute;
-  z-index: -1;
-  content: "";
-  inset: 4px -12px;
-  border-radius: 10px;
-  pointer-events: none;
-}
-.market .mixRow:hover:before {
-  background: color-mix(in srgb, var(--accent) 28%, var(--paper));
-}
-@media (min-width: 821px) {
-  .market .mixRow[data-selected="true"]:before {
-    background: color-mix(in srgb, var(--accent) 68%, var(--paper));
-  }
 }
 .shell .market a.playMix {
   display: flex;
@@ -198,7 +341,7 @@
   color: inherit;
   height: auto;
   min-width: 0;
-  min-height: 88px;
+  min-height: 82px;
   flex: 1;
   padding: 12px 12px 12px 0;
   gap: 14px;
@@ -208,7 +351,7 @@
   text-decoration: none;
 }
 .market .sleeve {
-  --edge: 58px;
+  --edge: 50px;
   position: relative;
   flex: 0 0 calc(var(--edge) * 1.27);
   height: var(--edge);
@@ -246,7 +389,7 @@
     transition: transform 0.25s ease-out;
   }
 }
-.market .mixRow:is([data-selected="true"], :hover, :focus-within) i {
+.market .mixRow:is(:hover, :focus-within) i {
   transform: translateX(29%) rotate(40deg);
 }
 .market .rowInfo {
@@ -257,7 +400,7 @@
   overflow-wrap: anywhere;
 }
 .market .rowInfo strong {
-  font-size: clamp(17px, 1.44vw, 21px);
+  font-size: clamp(17px, 1.44vw, 19px);
   font-weight: 690;
   letter-spacing: -0.035em;
   line-height: 1.15;
@@ -322,22 +465,6 @@
 .peekActions svg {
   width: 16px;
   height: 16px;
-}
-.market .peekTabs {
-  gap: 26px;
-  border-bottom: 1px solid var(--surface-rule);
-}
-.shell .market .peekTabs button {
-  height: 42px;
-  border-radius: 0;
-  border-bottom: 3px solid transparent;
-  color: var(--quiet);
-  font-size: 15px;
-}
-.shell .market .peekTabs button[aria-pressed="true"] {
-  border-bottom-color: var(--ink);
-  color: var(--ink);
-  font-weight: 680;
 }
 .market .postPick {
   align-items: flex-start;
@@ -442,9 +569,6 @@
   backdrop-filter: blur(4px);
 }
 .shell .market button.closePeek {
-  position: absolute;
-  top: 12px;
-  right: 12px;
   width: 40px;
   height: 40px;
   border-radius: 50%;
@@ -600,20 +724,11 @@
     display: block;
     --gutter: clamp(16px, 4vw, 28px);
   }
-  .shell .market .findMix {
-    margin-top: 16px;
-  }
-  .shell .market .marketFilters button {
-    height: 38px;
-  }
   .shell .market a.playMix {
     min-height: 78px;
   }
   .shell .market .marketList {
     border-radius: 12px;
-  }
-  .market .mixRow:before {
-    inset: 3px -8px;
   }
   .market .sleeveArt img {
     height: 115px;
@@ -651,12 +766,6 @@
   .shell[data-skin] .market h1 {
     font-size: clamp(27px, 7.8vw, 34px);
   }
-  .shell .market .marketFilters select {
-    min-height: 30px;
-  }
-  .shell .market .groupName {
-    padding-top: 15px;
-  }
   .market .listen {
     font-size: 0;
   }
@@ -665,12 +774,6 @@
   }
   .market .sleeve {
     --edge: 43px;
-  }
-  .shell .market .marketTitle button {
-    font-size: 13px;
-  }
-  .shell .market .marketFilters button {
-    padding: 0 9px;
   }
   .market .peekActions {
     gap: 5px;
@@ -692,12 +795,6 @@
   .shell .reviewBody {
     padding: 19px;
   }
-}
-.shell .market > aside {
-  display: block;
-  margin: 0;
-  padding: 0;
-  top: calc(76px + var(--pin-row, 0px));
 }
 .shell .market .marketTitle {
   min-height: 52px;
@@ -755,9 +852,6 @@
 @media (min-width: 821px) and (max-width: 1050px) {
   .shell[data-skin] .market .marketTitle h1 {
     font-size: 29px;
-  }
-  .shell .market .marketTitle button {
-    font-size: 13px;
   }
 }
 .shell .feedForm .matchSummary small {
@@ -822,12 +916,5 @@
 @media (max-width: 740px) {
   .shell .feedTitle .collectionArt {
     width: 34px;
-  }
-}
-
-/* The desktop preview ships with the first paint. Phones open it on demand. */
-@media (max-width: 820px) {
-  .shell .market > aside {
-    display: none;
   }
 }

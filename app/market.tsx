@@ -1,19 +1,12 @@
 import type { PostLookup } from "./use-post-lookup";
 import { useIndex } from "./use-index";
-import {
-  Suspense,
-  use,
-  useEffect,
-  useState,
-  useRef,
-  type ReactNode,
-} from "react";
+import { useEffect, useState, useRef, type ReactNode } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
   ChevronRight,
+  SlidersHorizontal,
   Shuffle,
-  GitFork,
   Plus,
   Search,
   ExternalLink,
@@ -22,7 +15,7 @@ import {
 } from "lucide-react";
 import type { Algo, Theme } from "../lib/model";
 import { Mascot } from "./decals";
-import { discover, sections, type Section, type Entry } from "../lib/discovery";
+import { discover, sections, type Entry } from "../lib/discovery";
 import { FeedArt } from "./feed-art";
 import {
   marketOrders,
@@ -46,20 +39,14 @@ type Picked = {
   text: string;
   url: string;
 };
-export type Sample = {
+type Sample = {
   samples: boolean;
   total: number;
   picks: Picked[] | null;
   revision: number;
 };
-export type PreviewSeed = {
-  id: string;
-  revision: number;
-  result: Promise<Sample | null>;
-};
 type Props = {
   findPosts?: PostLookup;
-  seed?: PreviewSeed;
   interests?: string[];
   day?: number;
   character: Theme["character"];
@@ -79,11 +66,32 @@ type Props = {
   samples: boolean;
   loading: boolean;
 };
+const scopes = ["All", ...sections] as const;
+type Scope = (typeof scopes)[number];
 const prefs = z.object({
-  tab: z.enum(sections).default("Feeds"),
+  scope: z.enum(scopes).default("All"),
   order: z.enum(marketOrders),
-  selection: z.string(),
 });
+
+function subtitle(a: Algo) {
+  if (a.matchingSources?.length === 0) return "No recent posts";
+  if (a.mine) return "Your feed";
+  const title = a.config.name
+    .trim()
+    .toLowerCase()
+    .split(/\s*\+\s*/);
+  const topics = a.config.topics.filter(
+    (topic) => !title.includes(topic.toLowerCase()),
+  );
+  return (
+    (!a.collection && a.config.description.trim()) ||
+    topics.slice(0, 3).join(" · ") ||
+    (a.curator && !a.collection
+      ? "By @" + a.curator
+      : (a.matchingSources ?? a.config.sources).slice(0, 2).join(" · "))
+  );
+}
+
 function Sleeve({ a }: { a: Algo }) {
   return (
     <span className="sleeve" aria-hidden="true">
@@ -93,29 +101,20 @@ function Sleeve({ a }: { a: Algo }) {
   );
 }
 function Preview({
-  initial,
-  pending,
   a,
   go,
   follow,
   remix,
   edit,
   close,
-  rules,
-  show,
 }: {
-  initial?: Sample;
-  pending?: boolean;
   a: Algo;
-  rules: boolean;
-  show: (v: boolean) => void;
-  close?: () => void;
+  close: () => void;
 } & Pick<Props, "go" | "follow" | "remix" | "edit">) {
-  const [result, set] = useState<Sample | undefined>(initial);
+  const [result, set] = useState<Sample>();
   const [failure, fail] = useState(false);
   const [attempt, retry] = useState(0);
   useEffect(() => {
-    if (pending || initial) return;
     const controller = new AbortController();
     const timer = setTimeout(() => {
       api({ op: "read", showcase: true, id: a.id }, controller.signal)
@@ -130,13 +129,17 @@ function Preview({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [a.id, a.revision, attempt, initial, pending]);
+  }, [a.id, a.revision, attempt]);
   const stale = result && (!result.picks || result.revision !== a.revision);
   return (
     <div className="marketPreview">
-      <div className="sleeveArt" data-tile={a.config.art % 4}>
-        <FeedArt feed={a} />
-        {close && (
+      <div className="peekBody">
+        <div className="previewHeading">
+          <Sleeve a={a} />
+          <div>
+            <h2>{a.config.name}</h2>
+            <div className="peekCredit">{curatorName(a)}</div>
+          </div>
           <button
             className="closePeek"
             onClick={close}
@@ -144,111 +147,69 @@ function Preview({
           >
             <X />
           </button>
-        )}
-      </div>
-      <div className="peekBody">
-        <div className="peekCredit">
-          {curatorName(a)}
-          {a.parent ? " · Remix" : ""}
-          {a.followers > 0
-            ? " · " +
-              a.followers +
-              (a.followers === 1 ? " follower" : " followers")
-            : ""}
         </div>
-        <h2>{a.config.name}</h2>
         {a.config.description && !a.collection && <p>{a.config.description}</p>}
         <div className="peekActions">
           <button className="readMix" onClick={() => go("Feed", a.id)}>
             Open feed <ArrowRight />
           </button>
           {a.mine ? <button onClick={() => edit(a)}>Edit</button> : follow(a)}
-          <button onClick={() => remix(a)}>
-            <GitFork />
-            Remix
-          </button>
         </div>
-        <div className="peekTabs" role="group" aria-label="Feed preview">
-          <button aria-pressed={!rules} onClick={() => show(false)}>
-            Posts
-            {result?.picks && !stale
-              ? " (" + result.total + (result.total === 60 ? "+" : "") + ")"
-              : ""}
-          </button>
-          <button aria-pressed={rules} onClick={() => show(true)}>
-            Algorithm
-          </button>
-        </div>
-        {rules ? (
-          <Recipe c={a.config} />
-        ) : (
-          <div className="picksList" aria-live="polite">
-            {failure ? (
-              <p>
-                Preview unavailable.{" "}
-                <button
-                  onClick={() => {
-                    fail(false);
-                    retry((n) => n + 1);
-                  }}
+        <div className="picksList" aria-live="polite">
+          {failure ? (
+            <p>
+              Preview unavailable.{" "}
+              <button
+                onClick={() => {
+                  fail(false);
+                  retry((n) => n + 1);
+                }}
+              >
+                Retry
+              </button>
+            </p>
+          ) : stale ? (
+            <p>
+              This feed changed.{" "}
+              <button onClick={() => go("Feed", a.id)}>
+                View current feed
+              </button>
+            </p>
+          ) : !result ? (
+            <p>Loading posts…</p>
+          ) : (
+            <>
+              {result.samples && <small>Sample posts · Offline library</small>}
+              {result.picks?.map((p) => (
+                <a
+                  className="postPick"
+                  key={p.id}
+                  href={p.url}
+                  target="_blank"
+                  rel="noreferrer"
                 >
-                  Retry
-                </button>
-              </p>
-            ) : stale ? (
-              <p>
-                This feed changed.{" "}
-                <button onClick={() => go("Feed", a.id)}>
-                  View current feed
-                </button>
-              </p>
-            ) : !result ? (
-              <p>Loading posts…</p>
-            ) : (
-              <>
-                {result.samples && (
-                  <small>Sample posts · Offline library</small>
-                )}
-                {result.picks?.map((p) => (
-                  <a
-                    className="postPick"
-                    key={p.id}
-                    href={p.url}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    <Brand s={p.source} />
-                    <span>
-                      <b>{p.author}</b>
-                      <span>{p.text}</span>
-                    </span>
-                    <ArrowUpRight />
-                  </a>
-                ))}
-                {!result.total ? (
-                  <p>
-                    No matching posts yet. Remix this feed to broaden its rules.
-                  </p>
-                ) : (
-                  <small>
-                    Preview uses the creator’s rules. Your preferences apply
-                    when you open the feed.
-                  </small>
-                )}
-              </>
-            )}
-          </div>
-        )}
+                  <Brand s={p.source} />
+                  <span>
+                    <b>{p.author}</b>
+                    <span>{p.text}</span>
+                  </span>
+                  <ArrowUpRight />
+                </a>
+              ))}
+              {!result.total && <p>No posts in this feed yet.</p>}
+            </>
+          )}
+        </div>
+        <div className="previewOptions">
+          <button onClick={() => remix(a)}>Make a copy</button>
+          <details>
+            <summary>How this feed works</summary>
+            <Recipe c={a.config} />
+          </details>
+        </div>
       </div>
     </div>
   );
-}
-function StreamedPreview({
-  result,
-  ...props
-}: React.ComponentProps<typeof Preview> & { result: PreviewSeed["result"] }) {
-  const initial = use(result);
-  return <Preview {...props} initial={initial ?? undefined} />;
 }
 
 export function Market(props: Props) {
@@ -263,53 +224,31 @@ export function Market(props: Props) {
     go,
     memoryKey,
   } = props;
-  const [tab, switchTo] = useState<Section>("Feeds");
-  const [stayOnFeeds, keepFeeds] = useState(false);
+  const [scope, setScope] = useState<Scope>("All");
   const [limit, expand] = useState(24);
   const [order, orderBy] = useState<MarketOrder>("Suggested");
-  const [rules, show] = useState(false);
-  const [selection, select] = useState("");
+  const [selection, select] = useState<string>();
   const [ready, init] = useState(false);
-  const [sheet, openSheet] = useState(false);
-  const [narrow, resize] = useState<boolean>();
+  const [filters, setFilters] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
-  const title = useRef<HTMLDivElement>(null);
-  function replayPeek() {
-    // Reuse the mounted face so tracking and the hands stay put. Reduced
-    // motion removes the animation entirely, leaving nothing to replay.
-    for (const animation of title.current?.getAnimations?.({ subtree: true }) ??
-      []) {
-      if (
-        "animationName" in animation &&
-        animation.animationName === "discoverPeek"
-      ) {
-        animation.currentTime = 0;
-        animation.play();
-      }
-    }
+  const filterToggle = useRef<HTMLButtonElement>(null);
+  function closeFilters() {
+    setFilters(false);
+    filterToggle.current?.focus({ preventScroll: true });
   }
   useEffect(() => {
     const saved = loadView(memoryKey, prefs);
     if (saved) {
-      switchTo(saved.tab);
+      setScope(saved.scope);
       orderBy(saved.order);
-      select(saved.selection);
     }
     init(true);
-    const query = matchMedia("(max-width: 820px)");
-    function sync() {
-      resize(query.matches);
-      if (!query.matches) openSheet(false);
-    }
-    sync();
-    query.addEventListener("change", sync);
-    return () => query.removeEventListener("change", sync);
   }, [memoryKey]);
   useEffect(() => {
-    if (ready) storeView(memoryKey, { order, selection, tab });
-  }, [ready, memoryKey, order, selection, tab]);
-  const platforms = imported;
-  const source = platforms.find((s) => s === filter);
+    if (ready) storeView(memoryKey, { order, scope });
+  }, [ready, memoryKey, order, scope]);
+
+  const source = imported.find((s) => s === filter);
   const list = marketFeeds(algos, search, source ?? "All", order);
   const matches =
     order === "Suggested"
@@ -330,41 +269,80 @@ export function Market(props: Props) {
     !!props.samples,
     props.findPosts,
     source,
+    false, // External lookups require their own explicit action.
   );
+  const term = search.trim();
+  const browsing = props.samples ? "Feeds" : scope;
+  const showFeeds = browsing === "Feeds" || browsing === "All";
+  // A platform can have posts even if nobody has published a matching feed.
+  const showPosts =
+    browsing === "Posts" || (browsing === "All" && (!!term || !matches.length));
+  const group =
+    browsing === "Creators" || browsing === "Communities"
+      ? browsing
+      : undefined;
+  // Skip indexing the whole post library when only the feed list is visible.
   const directory = discover(
     [],
-    source ? entries.filter((p) => p.source === source) : entries,
+    !showPosts && !group
+      ? []
+      : source
+        ? entries.filter((p) => p.source === source)
+        : entries,
     search,
   );
-  const counts = {
-    Feeds: matches.length,
-    Creators: directory.Creators.length,
-    Communities: directory.Communities.length,
-    Posts: directory.Posts.length,
-  };
-  const term = search.trim();
-  const thin = !pending && counts.Posts > 0 && counts.Posts < 8 && check.review;
-  const lookup = !pending && !counts.Posts && check.label;
-  const checkSources = () =>
-    check.run(() => {
-      switchTo("Posts");
-      expand(24);
-      openSheet(false);
-    });
-  const hasIndex =
-    !props.samples && (!!entries.length || props.loading || !!term);
-  // Don't strand a search on an empty Feeds tab when the posts exist.
-  // A deliberate tab choice still wins, and clearing restores the saved tab.
-  const section = !hasIndex
-    ? "Feeds"
-    : tab === "Feeds" && !stayOnFeeds && term && !matches.length && counts.Posts
-      ? "Posts"
-      : tab;
-  const filtered = section !== "Feeds";
-  const other =
-    section !== "Posts" && counts.Posts
-      ? "Posts"
-      : sections.find((k) => k !== section && counts[k]);
+  const results = group ? directory[group] : directory.Posts;
+  const feedHits = showFeeds && matches.length > 0;
+  const postHits = (showPosts || !!group) && results.length > 0;
+  const mixed = feedHits && postHits;
+  const visibleFeeds = mixed ? matches.slice(0, 3) : matches;
+  const chosen = selection
+    ? matches.find((a) => a.id === selection)
+    : undefined;
+  useEffect(() => {
+    const d = dialog.current;
+    if (!d || !chosen) return;
+    d.showModal();
+    return () => d.close();
+  }, [chosen?.id]);
+  function closePreview() {
+    // Let the native dialog return focus before React unmounts the opener's target.
+    dialog.current?.close();
+    select(undefined);
+  }
+  function reset() {
+    setScope("All");
+    filterBy("All");
+    orderBy("Suggested");
+    expand(24);
+    closeFilters();
+  }
+  function browse(next: Scope) {
+    setScope(next);
+    expand(24);
+    closeFilters();
+  }
+  const active = [
+    browsing !== "All" && !props.samples && browsing,
+    source,
+    showFeeds && order !== "Suggested" && order,
+  ].filter(Boolean);
+  const thin =
+    !!term &&
+    showPosts &&
+    !pending &&
+    results.length > 0 &&
+    results.length < 8 &&
+    check.review;
+  const lookup =
+    !!term && showPosts && !pending && !results.length && check.label;
+  const title = term
+    ? "Discover"
+    : browsing === "All"
+      ? feedHits
+        ? "Discover feeds"
+        : "Discover"
+      : "Discover " + browsing.toLowerCase();
   const post = (entry: Entry) => (
     <a
       className="resultPost"
@@ -381,197 +359,180 @@ export function Market(props: Props) {
       <ExternalLink />
     </a>
   );
-  const chosen = matches.find((a) => a.id === selection) ?? matches[0];
-  useEffect(() => {
-    const d = dialog.current;
-    if (!sheet || !d || !chosen) return;
-    if (!d.open) d.showModal();
-    return () => d.close();
-  }, [sheet, chosen?.id]);
-  function closePreview() {
-    openSheet(false);
-    replayPeek();
-  }
-  // Discard the server seed permanently when the reader switches feeds.
-  const [seed, clearSeed] = useState(props.seed);
-  const seeded =
-    chosen &&
-    seed &&
-    props.seed === seed &&
-    seed.id === chosen.id &&
-    seed.revision === chosen.revision;
-  useEffect(() => {
-    if (seed && (!seeded || narrow || filtered)) clearSeed(undefined);
-  }, [seed, seeded, narrow, filtered]);
-  const previewProps = chosen && {
-    a: chosen,
-    rules,
-    show,
-    go,
-    follow: props.follow,
-    remix: props.remix,
-    edit: props.edit,
-    close: narrow ? closePreview : undefined,
-  };
-  const detail = previewProps && (
-    <Suspense
-      key={chosen.id + ":" + chosen.revision}
-      fallback={<Preview {...previewProps} pending />}
-    >
-      {seeded ? (
-        <StreamedPreview {...previewProps} result={seed.result} />
-      ) : (
-        <Preview {...previewProps} pending={!ready} />
-      )}
-    </Suspense>
-  );
   return (
-    <section className="market" data-results={filtered} aria-label="Discover">
+    <section className="market" aria-label="Discover">
       <div className="marketList">
-        <div className="marketTitle" ref={title}>
+        <div className="marketTitle">
           <Mascot look={props.character} mini />
-          <h1>
-            Discover<span> {section.toLowerCase()}</span>
-          </h1>
-          {section === "Feeds" && matches.length > 1 && (
-            <button
-              className="rollFeed"
-              onClick={() => {
-                const other = matches.filter((a) => a.id !== chosen?.id);
-                const feed = other[Math.floor(Math.random() * other.length)];
-                select(feed.id);
-                show(false);
-                if (narrow) openSheet(true);
-                else replayPeek();
+          <h1>{title}</h1>
+        </div>
+        <div className="findBar">
+          <label className="findMix">
+            <Search />
+            <input
+              type="search"
+              aria-label="Search Discover"
+              maxLength={80}
+              name="market"
+              autoComplete="off"
+              placeholder={
+                browsing === "All"
+                  ? "Search feeds and posts"
+                  : "Search " + browsing.toLowerCase()
+              }
+              value={search}
+              enterKeyHint="done"
+              onChange={(e) => {
+                expand(24);
+                searchFor(e.target.value);
               }}
-            >
-              <Shuffle />
-              Shuffle
+            />
+          </label>
+          <button
+            ref={filterToggle}
+            className="filterToggle"
+            aria-expanded={filters}
+            aria-controls="discoverFilters"
+            onClick={() => setFilters(!filters)}
+          >
+            <SlidersHorizontal />
+            Filters
+          </button>
+        </div>
+        <div className="discoverFilters" id="discoverFilters" hidden={!filters}>
+          {!props.samples && (
+            <label>
+              Show
+              <select
+                aria-label="Show"
+                value={scope}
+                onChange={(e) => {
+                  setScope(e.target.value as Scope);
+                  expand(24);
+                }}
+              >
+                {scopes.map((k) => (
+                  <option value={k} key={k}>
+                    {k === "All" ? "Feeds and posts" : k}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {imported.length > 0 && (
+            <label>
+              Platform
+              <select
+                aria-label="Platform"
+                value={source ?? "All"}
+                onChange={(e) => {
+                  filterBy(e.target.value);
+                  expand(24);
+                }}
+              >
+                <option value="All">All platforms</option>
+                {imported.map((s) => (
+                  <option key={s}>{s}</option>
+                ))}
+              </select>
+            </label>
+          )}
+          {showFeeds && (
+            <label>
+              Sort feeds
+              <select
+                aria-label="Sort feeds"
+                value={order}
+                onChange={(e) => orderBy(e.target.value as MarketOrder)}
+              >
+                {marketOrders.map((o) => (
+                  <option key={o}>{o}</option>
+                ))}
+              </select>
+            </label>
+          )}
+          <div className="filterActions">
+            {showFeeds && matches.length > 1 && (
+              <button
+                onClick={() =>
+                  select(matches[Math.floor(Math.random() * matches.length)].id)
+                }
+              >
+                <Shuffle />
+                Surprise me
+              </button>
+            )}
+            <button onClick={reset}>Reset</button>
+            <button className="filterDone" onClick={closeFilters}>
+              Done
             </button>
-          )}
+          </div>
         </div>
-        <label className="findMix">
-          <Search />
-          <input
-            type="search"
-            aria-label="Search Discover"
-            maxLength={80}
-            name="market"
-            autoComplete="off"
-            placeholder="Search Discover"
-            value={search}
-            onKeyDown={(e) => {
-              if (e.key !== "Enter" || e.nativeEvent.isComposing || e.repeat)
-                return;
-              if (!counts.Posts && check.enter) void checkSources();
-              else if (counts.Posts) switchTo("Posts");
-            }}
-            onChange={(e) => {
-              keepFeeds(false);
-              expand(24);
-              searchFor(e.target.value);
-            }}
-          />
-        </label>
-        {status && <small role="status">{status}</small>}
-        {!counts.Posts && (check.enter || !pending) && check.hint && (
-          <small>{check.hint}</small>
-        )}
-        {hasIndex && (
-          <div className="discoveryTabs" role="group" aria-label="Browse by">
-            {sections.map((key) => (
-              <button
-                key={key}
-                aria-pressed={section === key}
-                onClick={() => {
-                  keepFeeds(key === "Feeds");
-                  switchTo(key);
-                  expand(24);
-                  openSheet(false);
-                }}
-              >
-                {key}
-              </button>
-            ))}
+        {!filters && !!active.length && (
+          <div className="currentFilters">
+            <span>{active.join(" · ")}</span>
+            <button onClick={reset}>Clear filters</button>
           </div>
         )}
-        <div className="marketFilters">
-          <div role="group" aria-label="Source">
-            {["All", ...platforms].map((s) => (
-              <button
-                key={s}
-                aria-pressed={(source ?? "All") === s}
-                onClick={() => {
-                  keepFeeds(false);
-                  expand(24);
-                  filterBy(s);
-                }}
-              >
-                {s}
-              </button>
-            ))}
-          </div>
-          {!filtered && (
-            <select
-              aria-label="Sort feeds"
-              value={order}
-              onChange={(e) => orderBy(e.target.value as MarketOrder)}
-            >
-              {marketOrders.map((label) => (
-                <option key={label}>{label}</option>
-              ))}
-            </select>
-          )}
-        </div>
-        {!!term && !props.samples && !pending && (
-          <div className="topicShortfall">
-            {section !== "Posts" && counts.Posts > 0 ? (
-              <button
-                onClick={() => {
-                  switchTo("Posts");
-                  expand(24);
-                  openSheet(false);
-                }}
-              >
-                See {counts.Posts} matching{" "}
-                {counts.Posts === 1 ? "post" : "posts"}
-              </button>
-            ) : (
-              <span>
-                {counts.Posts} {counts.Posts === 1 ? "post" : "posts"} in the
-                shared library
-              </span>
-            )}
-            {thin && (
-              <button onClick={thin.open}>
-                {thin.label}
-                <ArrowRight />
-              </button>
-            )}
-            {lookup && (
-              <button onClick={checkSources}>
-                {lookup}
-                <ArrowRight />
-              </button>
-            )}
-            {section === "Posts" && source && !counts.Posts && (
-              <button onClick={() => create(term.slice(0, 50), source)}>
-                Make a {source} feed
+        {props.samples && <p>Sample library · No live data</p>}
+        {status && (
+          <small className="searchNotice" role="status">
+            {status}
+          </small>
+        )}
+        {mixed && (
+          <div className="resultHeading">
+            <h2>Feeds</h2>
+            {matches.length > visibleFeeds.length && (
+              <button onClick={() => browse("Feeds")}>
+                See all feeds <ArrowRight />
               </button>
             )}
           </div>
         )}
-        {filtered ? (
-          <div className="matchedPosts" key={section + source + search}>
-            {section === "Creators" && (
-              <button className="findCurators" onClick={() => go("People")}>
-                <Users />
-                View Unfeed curators <ArrowRight />
-              </button>
+        {feedHits &&
+          visibleFeeds.map((a) => (
+            <div className="mixRow" key={a.id}>
+              <a
+                className="playMix"
+                href={"/?feed=" + a.id}
+                aria-label={"Preview " + a.config.name}
+                aria-haspopup="dialog"
+                onClick={(e) => {
+                  if (
+                    e.button ||
+                    e.metaKey ||
+                    e.ctrlKey ||
+                    e.shiftKey ||
+                    e.altKey
+                  )
+                    return;
+                  e.preventDefault();
+                  select(a.id);
+                }}
+              >
+                <Sleeve a={a} />
+                <span className="rowInfo">
+                  <strong>{a.config.name}</strong>
+                  <span>{subtitle(a)}</span>
+                </span>
+              </a>
+              {a.mine ? (
+                <button onClick={() => props.edit(a)}>Edit</button>
+              ) : (
+                props.follow(a)
+              )}
+            </div>
+          ))}
+        {postHits && (
+          <div className="matchedPosts" key={browsing + source + search}>
+            {browsing === "All" && (
+              <div className="resultHeading">
+                <h2>Posts</h2>
+              </div>
             )}
-            {section === "Posts"
-              ? directory.Posts.slice(0, limit).map(post)
-              : directory[section].slice(0, limit).map((group) => (
+            {group
+              ? directory[group].slice(0, limit).map((group) => (
                   <details key={group.id}>
                     <summary>
                       <Brand s={group.source} />
@@ -584,8 +545,9 @@ export function Market(props: Props) {
                     </summary>
                     {group.posts.map(post)}
                   </details>
-                ))}
-            {counts[section] > limit && (
+                ))
+              : directory.Posts.slice(0, limit).map(post)}
+            {results.length > limit && (
               <button
                 className="moreResults"
                 onClick={() => expand((n) => n + 24)}
@@ -593,173 +555,82 @@ export function Market(props: Props) {
                 Show more
               </button>
             )}
-            {!pending && !counts[section] && (
-              <div className="marketNone">
-                <h2>
-                  {props.loading
-                    ? "Loading…"
-                    : "No matching " + section.toLowerCase()}
-                </h2>
-                {(!!search || !!source) && (
-                  <button
-                    onClick={() => {
-                      searchFor("");
-                      filterBy("All");
-                    }}
-                  >
-                    Clear filters
-                  </button>
-                )}
-                {other && other !== "Posts" && (
-                  <button onClick={() => switchTo(other)}>
-                    See {counts[other]} {other.toLowerCase()}
-                  </button>
-                )}
-              </div>
-            )}
           </div>
-        ) : (
-          <>
-            {order === "Suggested" && !search.trim() && matches.length > 0 && (
-              <div className="matchReason">
-                <b>
-                  {matches.length} {matches.length === 1 ? "feed" : "feeds"}
-                </b>
-                <span>
-                  {props.interests?.length
-                    ? "Your interests and available sources"
-                    : "Topics found in recent posts"}
-                </span>
-              </div>
+        )}
+        {!feedHits && !postHits && !pending && (
+          <div className="marketNone" role="status">
+            <h2>
+              {props.loading
+                ? "Loading…"
+                : term || active.length
+                  ? "No matches yet"
+                  : algos.some((a) => a.public)
+                    ? "No recent posts"
+                    : "No public feeds yet"}
+            </h2>
+            {!props.loading &&
+              !active.length &&
+              (term ? (
+                <button onClick={() => searchFor("")}>Browse all feeds</button>
+              ) : (
+                <button onClick={() => create("")}>Create a feed</button>
+              ))}
+          </div>
+        )}
+        {lookup && (
+          <div className="searchMore">
+            {props.findPosts?.signed && check.hint && (
+              <small>{check.hint}</small>
             )}
-            {props.samples && <p>Sample library · No live data</p>}
-            {search.trim() && (
-              <button
-                className="makeQuery"
-                onClick={() => create(search.trim().slice(0, 50), source)}
-              >
-                <Plus />
-                Create a feed for “{search.trim().slice(0, 50)}”
-              </button>
-            )}
-            {!pending && !matches.length && (
-              <div className="marketNone">
-                {other && other !== "Posts" && (
-                  <button onClick={() => switchTo(other)}>
-                    See {counts[other]} {other.toLowerCase()} instead{" "}
-                    <ArrowRight />
-                  </button>
-                )}
-                <h2>
-                  {props.loading
-                    ? "Loading feeds…"
-                    : search || source
-                      ? term && !counts.Posts
-                        ? "No matching posts or feeds"
-                        : "No feeds match these filters"
-                      : "No public feeds here yet"}
-                </h2>
-                {!props.loading &&
-                  (search || source ? (
-                    <button
-                      onClick={() => {
-                        searchFor("");
-                        filterBy("All");
-                      }}
-                    >
-                      Clear filters
-                    </button>
-                  ) : (
-                    <button onClick={() => create("")}>Create a feed</button>
-                  ))}
-              </div>
-            )}
-            {matches.map((a, i) => (
-              <div key={a.id}>
-                {order === "Community first" &&
-                  a.collection !== matches[i - 1]?.collection && (
-                    <h2 className="groupName">
-                      {a.collection ? "From Unfeed" : "Community feeds"}
-                    </h2>
-                  )}
-                <div className="mixRow" data-selected={a.id === chosen.id}>
-                  <a
-                    href={"/?feed=" + a.id}
-                    className="playMix"
-                    aria-label={"Open " + a.config.name}
-                  >
-                    <Sleeve a={a} />
-                    <span className="rowInfo">
-                      <strong>{a.config.name}</strong>
-                      <span>
-                        {a.collection ? (
-                          <span
-                            className="miniSources"
-                            title={a.config.sources.join(", ")}
-                          >
-                            {a.config.sources.slice(0, 4).map((s) => (
-                              <Brand s={s} key={s} />
-                            ))}
-                            {a.config.sources.length > 4 &&
-                              "+" + (a.config.sources.length - 4)}
-                          </span>
-                        ) : (
-                          curatorName(a) +
-                          (a.mine ? " · Yours" : "") +
-                          (a.parent ? " · Remix" : "")
-                        )}
-                      </span>
-                      {a.matchingSources?.length === 0 && (
-                        <small>No recent topic match</small>
-                      )}
-                      {!a.collection && a.config.topics.length > 0 && (
-                        <small className="topicExcerpt">
-                          {a.config.topics.slice(0, 3).join(" / ")}
-                        </small>
-                      )}
-                      {order === "Recently updated" && (
-                        <small>
-                          Updated{" "}
-                          {new Date(a.updatedAt).toISOString().slice(0, 10)}
-                        </small>
-                      )}
-                    </span>
-                  </a>
-                  <button
-                    className="peekFeed"
-                    aria-haspopup={narrow ? "dialog" : undefined}
-                    aria-pressed={narrow ? undefined : a.id === chosen.id}
-                    aria-label={"Preview " + a.config.name}
-                    onClick={() => {
-                      select(a.id);
-                      if (window.matchMedia("(max-width: 820px)").matches)
-                        openSheet(true);
-                    }}
-                  >
-                    Preview
-                  </button>
-                </div>
-              </div>
-            ))}
-            <a className="remixGuide" href="/guides/follow-or-remix">
-              Should I follow or remix a feed?
-            </a>
-          </>
+            <button onClick={() => check.run(() => browse("Posts"))}>
+              {lookup}
+              <ArrowRight />
+            </button>
+          </div>
+        )}
+        {thin && (
+          <div className="searchMore">
+            <button onClick={thin.open}>
+              {thin.label}
+              <ArrowRight />
+            </button>
+          </div>
+        )}
+        {term && !pending && (showFeeds || showPosts) && (
+          <button
+            className="makeQuery"
+            onClick={() => create(term.slice(0, 50), source)}
+          >
+            <Plus />
+            Create a feed for “{term.slice(0, 50)}”
+          </button>
+        )}
+        {group === "Creators" && (
+          <button className="findCurators" onClick={() => go("People")}>
+            <Users />
+            Find people on Unfeed <ArrowRight />
+          </button>
         )}
       </div>
-      {!filtered && chosen && narrow !== true && (
-        <aside key={chosen.id} aria-label="Selected feed">
-          {detail}
-        </aside>
-      )}
-      {!filtered && narrow && sheet && chosen && (
+      {chosen && (
         <dialog
           className="marketSheet"
           ref={dialog}
           aria-label={"Preview " + chosen.config.name}
           onCancel={closePreview}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) closePreview();
+          }}
         >
-          {detail}
+          <Preview
+            key={chosen.id + ":" + chosen.revision}
+            a={chosen}
+            go={go}
+            follow={props.follow}
+            edit={props.edit}
+            remix={props.remix}
+            close={closePreview}
+          />
         </dialog>
       )}
     </section>

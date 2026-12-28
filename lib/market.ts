@@ -123,26 +123,38 @@ export function suggestedFeeds(
 ) {
   const norm = (s: string) => s.trim().normalize("NFKC").toLowerCase();
   const liked = new Set(interests.map(norm));
-  return dailyOrder(feeds, day, 34)
+  const ranked = dailyOrder(feeds, day, 34)
     .map((feed) => {
       const topics = new Set(
         [...feed.config.topics, ...feed.config.required].map(norm),
       );
       const matches = [...topics].filter((t) => liked.has(t)).length;
-      const available = feed.config.sources.filter((s) =>
-        imported.includes(s),
+      const available = (feed.matchingSources ?? feed.config.sources).filter(
+        (s) => imported.includes(s),
       ).length;
       // Prefer useful, inspectable rules to empty catch-all feeds. Rotate ties daily.
       const score =
         (available ? 100 : 0) +
         Math.min(3, matches) * 12 +
         (topics.size ? 4 : 0) +
-        Math.min(3, available) +
-        (feed.following ? 1 : 0);
+        (topics.has(norm(feed.config.name)) ? 1 : 0) +
+        Math.min(3, available);
       return { feed, score };
     })
-    .sort((a, b) => b.score - a.score)
-    .map((row) => row.feed);
+    .sort((a, b) => b.score - a.score);
+
+  // Spread duplicate titles out within ties. Following a feed should leave
+  // its row in place while the reader is browsing.
+  const seen = new Set<string>();
+  return ranked
+    .map(({ feed, score }) => {
+      const name = norm(feed.config.name);
+      const repeat = seen.has(name);
+      seen.add(name);
+      return { feed, score, repeat };
+    })
+    .sort((a, b) => b.score - a.score || Number(a.repeat) - Number(b.repeat))
+    .map(({ feed }) => feed);
 }
 
 // Match the first render of the directory, before per-tab choices are restored.
