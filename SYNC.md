@@ -150,8 +150,8 @@ A statement changing posts, import runs, removals or indexed vectors replaces th
 - [x] Run the [official Hacker News API](https://github.com/HackerNews/API) adapter without Mindcase credentials. Share one rolling one-minute window with the reader. Inspect the first 20 top-story IDs, then request at most two previously unseen items. Retain only valid public discussions up to seven days old. Do not fetch linked sites. Write the receipt and posts atomically. Rejected IDs may be checked on a later run. Successful imports do not continuously refresh scores or detect subsequent upstream deletions. Local removals still apply.
 - [x] Check [YouTube channel feeds](https://developers.google.com/youtube/v3/guides/push_notifications) from completed public imports for reader-initiated checks. Each shared window rotates up to three channels, least recently checked first, from up to 300 channels. Wait at least five minutes per channel. Twenty-three channels take eight successful rounds to scan. Each channel ticket accepts the newest unseen public video up to seven days old. Duplicate IDs preserve the existing record. An upload check cannot discover a new channel. Missing metrics are not displayed. Limit XML bodies to 512 KiB and reject redirects, DTDs and mismatched channel or video IDs.
 - [x] The direct job has its own zero-cost ledger entries. Embedding failures can be repaired by rerunning the job. Neither an empty slot nor a failure initiates a paid fallback.
-- [x] The scheduled worker checks the shared library for X, Reddit and YouTube first. Public sources backfill on every run, including when the paid step fails.
-- [ ] Configure a rotated MINDCASE_API_KEY as an Actions secret. The pilot defaults to open source, AI research and indie games, $0.10 per UTC day and $0.25 cumulative including earlier jobs. Set UNFEED_PAID_SYNC to disabled to pause it. An empty setting uses the pilot defaults. No personal text is submitted automatically.
+- [x] The worker runs free imports first. A failed direct step blocks paid imports. After success, the scheduled pilot checks remaining shared library gaps for X, Reddit and YouTube.
+- [ ] Configure a rotated MINDCASE_API_KEY as an Actions secret. The pilot defaults to open source, AI research and indie games, $0.10 per UTC day and $0.25 cumulative including earlier jobs. Set the repository variable `UNFEED_PAID_SYNC` to `enabled` to opt in. Removing it or setting `disabled` pauses paid jobs. Lower `UNFEED_DAILY_MICROS` to reduce the daily budget. No personal text is submitted automatically.
 - [ ] For future deployment, provision an isolated login with the worker grants from scripts/grants.sql. Store its TLS-verified connection as the UNFEED_WORKER_DATABASE_URL repository secret. Never put the owner's URL in the worker.
 
 
@@ -177,7 +177,7 @@ News cycles through NASA, Global Voices, Mongabay, The Conversation and The Publ
 
 ### Shared Mindcase refresh
 
-Shared refresh defaults to enabled. Set `UNFEED_SHARED_REFRESH` to
+Once paid sync is enabled, shared refresh defaults to enabled. Set `UNFEED_SHARED_REFRESH` to
 `disabled` for demand-only imports. Reader requests take
 priority. With no eligible requests, one approved topic per invocation can
 refresh from X, Reddit and YouTube. Only entries in `UNFEED_TOPICS` matching

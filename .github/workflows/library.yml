@@ -28,8 +28,16 @@ jobs:
           package-manager-cache: false
       - run: npm ci --no-audit --no-fund --ignore-scripts
       - run: npm run model
+      - name: Check free sources and index new posts
+        env:
+          DATABASE_URL: ${{ secrets.UNFEED_WORKER_DATABASE_URL }}
+          UNFEED_TOPICS: ${{ vars.UNFEED_TOPICS }}
+          UNFEED_PUBLIC_COLLECTION: ${{ vars.UNFEED_PUBLIC_COLLECTION }}
+          UNFEED_PUBLIC_TOPICS: ${{ vars.UNFEED_PUBLIC_TOPICS }}
+          GH_PUBLIC_TOKEN: ${{ github.token }}
+        run: npm run direct
       - name: Refresh the shared Mindcase library
-        if: ${{ success() && (vars.UNFEED_PAID_SYNC == 'enabled' || vars.UNFEED_PAID_SYNC == '') }}
+        if: ${{ success() && vars.UNFEED_PAID_SYNC == 'enabled' }}
         env:
           DATABASE_URL: ${{ secrets.UNFEED_WORKER_DATABASE_URL }}
           MINDCASE_API_KEY: ${{ secrets.MINDCASE_API_KEY }}
@@ -40,16 +48,7 @@ jobs:
           UNFEED_DAILY_MICROS: ${{ vars.UNFEED_DAILY_MICROS || '100000' }}
         run: |
           if [ -z "$MINDCASE_API_KEY" ]; then
-            echo "::warning::Mindcase unavailable. Configure the worker API key."
-            exit 0
+            echo "::error::Paid sync needs the worker API key."
+            exit 1
           fi
           npm run refresh -- --scheduled
-      - name: Backfill from public sources and index new posts
-        if: ${{ !cancelled() }}
-        env:
-          DATABASE_URL: ${{ secrets.UNFEED_WORKER_DATABASE_URL }}
-          UNFEED_TOPICS: ${{ vars.UNFEED_TOPICS }}
-          UNFEED_PUBLIC_COLLECTION: ${{ vars.UNFEED_PUBLIC_COLLECTION }}
-          UNFEED_PUBLIC_TOPICS: ${{ vars.UNFEED_PUBLIC_TOPICS }}
-          GH_PUBLIC_TOKEN: ${{ github.token }}
-        run: npm run direct
