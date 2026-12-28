@@ -7,7 +7,14 @@ import { NextRequest } from "next/server";
 import { POST } from "../app/api/route";
 import { Duel } from "../app/twins/duel";
 import { deal, feedTopics } from "../lib/twin-deal";
-import { twinDeck, twinMix, type PickPost } from "../lib/twin-library";
+import { normalize } from "../lib/content";
+import {
+  postTopic,
+  pickDeck,
+  twinDeck,
+  twinMix,
+  type PickPost,
+} from "../lib/twin-library";
 import Twins from "../app/twins/twins";
 import { TasteCard } from "../app/twins/card";
 import {
@@ -148,6 +155,54 @@ test("deals adapt, avoid skipped posts and replay a friend's choices without bia
     if (i === 1)
       assert.equal(pair.find((c) => c.topic === "A niche")?.post, undefined);
   }
+});
+test("deal again favors unseen interests and skips do not revive old questions", () => {
+  const pool: PickPost[] = [
+    "Tea",
+    "Skating",
+    "Cars",
+    "Pasta",
+    "History",
+    "Drawing",
+  ].map((topic, i) => ({
+    topic,
+    title: topic,
+    source: "Reddit",
+    url: "https://example.org/" + i,
+    mindcase: false,
+    author: "A",
+    video: false,
+  }));
+  const first = deal(pool, [], [], 18)!.map((x) => x.topic);
+  const second = deal(pool, [], [], 18, undefined, first)!;
+  assert(second.every((c) => !first.includes(c.topic)));
+});
+test("titles, communities and niche hashtags support labels, unrelated body text and spam do not", () => {
+  const base = {
+    ...normalize("YouTube", samples.YouTube[0]),
+    community: "",
+    title: "A reminder before December ends",
+    body: "By the way, I enjoy anime.",
+  };
+  assert.equal(postTopic(base), undefined);
+  assert.equal(
+    postTopic({ ...base, title: "How I build my tables #Woodturning" }),
+    "Woodturning",
+  );
+  assert.equal(
+    postTopic({ ...base, source: "Reddit", community: "r/Bookbinding" }),
+    "Bookbinding",
+  );
+  assert.equal(
+    postTopic({ ...base, title: "My indie game is finally ready" }),
+    "Indie game",
+  );
+  const spam = {
+    ...base,
+    source: "GitHub" as const,
+    title: "user/roblox-auto-farm",
+  };
+  assert.deepEqual(pickDeck([{ data: spam, mindcase: false }], []), []);
 });
 test("profile titles use the full mix, stay stable on reorder and preserve custom interests", () => {
   assert.equal(suggestions.flat().length, 84);

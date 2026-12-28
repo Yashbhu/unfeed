@@ -27,7 +27,13 @@ import type { PickPost } from "../../lib/twin-library";
 import { TopicIcon } from "./topics";
 import { PickMachine } from "./machine";
 
-export function Thumb({ post }: { post: PickPost }) {
+export function Thumb({
+  post,
+  link = false,
+}: {
+  post: PickPost;
+  link?: boolean;
+}) {
   const [failed, fail] = useState(false);
   if (!post.image || failed) return null;
   return (
@@ -39,7 +45,7 @@ export function Thumb({ post }: { post: PickPost }) {
         referrerPolicy="no-referrer"
         onError={() => fail(true)}
       />
-      {post.video && (
+      {link && post.video && (
         <span>
           <Play fill="currentColor" />
         </span>
@@ -69,7 +75,8 @@ function Poster({
           title={"Open on " + post.source}
         >
           <b>{post.source}</b>
-          <span>{post.author}</span>
+          <span>{post.author === post.source ? "" : post.author}</span>
+          {post.video ? "Watch" : "Open"}
           <ArrowUpRight />
         </a>
       ) : (
@@ -200,6 +207,7 @@ type Props = {
   choices: Choice[];
   setChoices: (choices: Choice[]) => void;
   friend?: Taste;
+  previous?: string[];
   submit: () => void;
   solo: () => void;
   manual: boolean;
@@ -209,6 +217,7 @@ export function Duel({
   choices,
   setChoices,
   friend,
+  previous,
   submit,
   solo,
   manual,
@@ -251,8 +260,9 @@ export function Duel({
   }, [request]);
 
   const hand = useMemo(
-    () => (full ? undefined : deal(pool, choices, skips, seed, friend)),
-    [full, pool, choices, skips, seed, friend],
+    () =>
+      full ? undefined : deal(pool, choices, skips, seed, friend, previous),
+    [full, pool, choices, skips, seed, friend, previous],
   );
   function commit(next: Choice[], skipped = skips) {
     undo.current = [...undo.current.slice(-19), { choices, skips }];

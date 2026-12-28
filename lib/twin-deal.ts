@@ -20,6 +20,7 @@ export function deal(
   discarded: string[],
   seed: number,
   friend?: Taste,
+  previous: string[] = [],
 ): Hand | undefined {
   const picked = new Set(choices.map((c) => keyOf(c.topic)));
   const used = new Set([
@@ -47,6 +48,7 @@ export function deal(
     }
   }
   const candidates = pool.filter((p) => !used.has(keyOf(p.topic)));
+  const lastGame = new Set(previous.map(keyOf));
   const recent = choices
     .slice(-3)
     .map((c) => lane(c.topic)?.label)
@@ -55,7 +57,8 @@ export function deal(
     const label = lane(p.topic)?.label;
     const close = label && recent.includes(label);
     return (
-      tie(p.url, seed) +
+      tie(p.url, seed) -
+      (lastGame.has(keyOf(p.topic)) ? 3 : 0) +
       (p.image?.length ? 0.65 : 0) +
       (label?.length ? 0.55 : 0) +
       (first

@@ -148,6 +148,7 @@ export default function Twins() {
   const [shared, setShared] = useState(false);
   const [run, setRun] = useState<FeedRun>();
   const previous = useRef<string[]>([]);
+  const [lastGame, remember] = useState<string[]>([]);
   const help = useRef<HTMLDialogElement>(null);
   const deck = useRef<HTMLDivElement>(null);
   const resultTitle = useRef<HTMLDivElement>(null);
@@ -216,6 +217,9 @@ export default function Twins() {
   function generate() {
     const topics = choices.map((c) => c.topic);
     if (topics.length < (other?.picks.length ?? 3)) return;
+    remember(
+      choices.flatMap((c) => (c.rival ? [c.topic, c.rival] : [c.topic])),
+    );
     const chosen = [...topics, ...(other?.picks ?? [])];
     if (differentSelection(chosen, previous.current)) {
       const build = new FeedRun();
@@ -294,6 +298,7 @@ export default function Twins() {
         ready ? (
           <Duel
             key={other ? invite(other) : "solo"}
+            previous={lastGame}
             choices={choices}
             setChoices={setChoices}
             friend={other}

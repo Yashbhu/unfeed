@@ -247,7 +247,7 @@ export function ResultFeed({ mine, other, run }: Props) {
         <div className="tdStream">
           {data.posts.slice(0, take).map((p) => (
             <a key={p.url} href={p.url} target="_blank" rel="noreferrer">
-              <Thumb post={p} />
+              <Thumb post={p} link />
               <span className="tdByline">
                 {p.source} · {p.author} <ArrowUpRight />
               </span>

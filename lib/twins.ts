@@ -229,12 +229,12 @@ const lanes: [string, Kind, string][] = [
   [
     "Games",
     "play",
-    "Gaming|Chess|Indie games|Esports|Games|Game design|Speedrunning|RPGs|Minecraft|Roblox|Fortnite|Nintendo|Pokémon|PlayStation|Xbox|Steam|Video games",
+    "Gaming|Chess|Indie games|Esports|Games|Indie game|Puzzle game|Game design|Speedrunning|RPGs|Minecraft|Roblox|Fortnite|Nintendo|Pokémon|PlayStation|Xbox|Steam|Video games",
   ],
   [
     "Sport",
     "play",
-    "Football|Cricket|F1|Sports|Basketball|Tennis|Formula 1|Soccer|Badminton|Skating|Surfing|NBA|Baseball|Golf|Racing|MMA",
+    "Football|Cricket|F1|Sports|Basketball|Tennis|Formula 1|Soccer|Badminton|Skating|Surfing|NBA|Premier league|Basketball highlights|Baseball|Golf|Racing|MMA",
   ],
   [
     "Tech",

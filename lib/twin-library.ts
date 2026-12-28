@@ -10,7 +10,7 @@ import { rank } from "./rank";
 import { excerpt } from "./excerpt";
 import { lowSignal, postQuality } from "./post-quality";
 import { languageFilter } from "./language";
-import { topicGroups, subject, expand, topicEvidence } from "./topics";
+import { subject, expand, topicEvidence } from "./topics";
 import { knownTerms, mixPicks, mixTopic, keyOf, lane } from "./twins";
 import type { TwinPost } from "./twin-feed";
 
@@ -52,32 +52,50 @@ const catalogue = knownTerms.map((topic) => ({
   topic,
   needle: subject(topic),
 }));
-const generic =
-  /^(?:new|today|look|good|great|just|first|last|video|watch|free|here|right|really|best|full|more|daily|latest|top|shorts|viral|breaking|trending|news|world|update|big|live|show|someone|happy|makes?|post|people|off|back|down|does|anyone|go|went|another|every|work|time|years?|day|read|why|million|only|things?|watching|game|photo|image|story|using|help|check|want|love|biggest|better|stuff|try)( |$)/i;
-export function postTopic(p: Post, repeated: string[] = []) {
-  const headline = subject((p.title || p.body).slice(0, 220));
-  const text = subject([p.title, p.body.slice(0, 440), p.community].join(" "));
-  // Prefer an actual phrase on the post over a broad inference about its author.
-  const known =
-    catalogue.find((t) => headline.includes(t.needle)) ??
-    catalogue.find((t) => text.includes(t.needle));
+// Give the player the same evidence the classifier sees. Repository names
+// alone rarely tell a reader what a project does.
+function headline(p: Post) {
+  return excerpt(
+    p.source === "GitHub" && p.body
+      ? p.title + " — " + p.body
+      : p.title || p.body,
+  )
+    .replace(/\s+/gu, " ")
+    .trim()
+    .slice(0, 240);
+}
+function eligiblePost(p: Post) {
+  const text = p.title + " " + p.body;
+  if (lowSignal(p.source, text) || /\b(?:nsfw|porn|gore|xxx)\b/i.test(text))
+    return false;
+  if (
+    p.source === "GitHub" &&
+    /\b(?:auto[\s_-]?(?:farm|lockpick)|free[\s_-]?(?:pets|robux)|(?:roblox|script)[\s_-]?executor|aimbot|keyless[\s_-]?(?:script|executor)|stealth[\s_-]?bot)\b/i.test(
+      text,
+    )
+  )
+    return false;
+  const q = postQuality(p.title, p.body);
+  return !(q.promo || q.spam || q.repetitive);
+}
+
+// Hashtags and actual communities can introduce interests outside the
+// catalogue. Repetition alone is weak evidence ("before", dates, etc).
+const packaging =
+  /^(?:daily|shorts?|news|trending|viral|fyp|video|youtube|tiktok|twitter|reddit|official|highlights?|update|breaking|live|trailer|photos?|instagram|funny|explore|reels?|fy|foryou|forYouPage|subscribe|promo|sponsored|before|after)$/i;
+export function postTopic(p: Post) {
+  const shown = headline(p);
+  const text = subject(shown);
+  const known = catalogue.find((t) => text.includes(t.needle));
   if (known) return known.topic;
-  // Unfamiliar interests need an explicit tag, community or corroboration
-  // from other creators. A random word from the headline makes a poor choice.
-  const tagged = Array.from(
-    (p.title + " " + p.body.slice(0, 440)).matchAll(
-      /(?:^|\s)#([\p{L}\p{N}_]{3,32})/gu,
-    ),
+  const tags = Array.from(
+    shown.matchAll(/(?:^|\s)#([\p{L}\p{N}_]{3,32})(?![\p{L}\p{N}_])/gu),
     (m) => m[1],
   );
-  const community = p.community?.replace(/^r\//i, "");
-  return [...tagged, community, ...repeated].find(
-    (t) =>
-      t &&
-      mixTopic(t) &&
-      /\p{L}{3}/u.test(t) &&
-      !generic.test(t) &&
-      text.includes(subject(t)),
+  const community =
+    p.source === "Reddit" ? p.community?.replace(/^r\//i, "") : "";
+  return [...tags, community].find(
+    (t) => t && mixTopic(t) && /\p{L}{3}/u.test(t) && !packaging.test(t),
   );
 }
 function present(row: Row, topic: string): PickPost {
@@ -88,10 +106,7 @@ function present(row: Row, topic: string): PickPost {
     source: p.source,
     url: p.url,
     author: p.author.slice(0, 80),
-    title: excerpt(p.title || p.body)
-      .replace(/\s+/gu, " ")
-      .trim()
-      .slice(0, 240),
+    title: headline(p),
     topic,
     mindcase: row.mindcase,
     video:
@@ -105,27 +120,15 @@ function present(row: Row, topic: string): PickPost {
 export function pickDeck(rows: Row[], muted: string[]) {
   const mutedTerms = muted.map(subject).filter((t) => t.trim());
   const seen = new Set<string>();
-  const eligible = rows.filter(({ data: p }) => {
-    const text = p.title + " " + p.body;
-    if (lowSignal(p.source, text) || /\b(nsfw|porn|gore|xxx)\b/i.test(text))
-      return false;
-    const content = subject([text, p.community, p.author, p.creator].join(" "));
-    if (mutedTerms.some((t) => content.includes(t))) return false;
-    const q = postQuality(p.title, p.body);
-    return !(q.promo || q.spam || q.repetitive);
-  });
-  const repeated = new Map<string, string[]>();
-  for (const group of topicGroups(
-    eligible.map((r) => r.data),
-    48,
-  )) {
-    for (const id of group.ids)
-      repeated.set(id, [...(repeated.get(id) ?? []), group.label]);
-  }
-  const candidates = eligible
+  const candidates = rows
     .flatMap((row) => {
       const p = row.data;
-      const topic = postTopic(p, repeated.get(p.id));
+      if (!eligiblePost(p)) return [];
+      const content = subject(
+        [p.title, p.body, p.community, p.author, p.creator].join(" "),
+      );
+      if (mutedTerms.some((t) => content.includes(t))) return [];
+      const topic = postTopic(p);
       if (!topic) return [];
       const post = present(row, topic);
       const cleaned = post.title
@@ -162,6 +165,9 @@ export function pickDeck(rows: Row[], muted: string[]) {
   }
   return posts;
 }
+// Larger recent window lets a player get a fresh choice on replay without
+// loading additional pages or calling a provider.
+const windowSize = 36;
 export async function twinDeck(person: string, page: number) {
   const { platforms, muted, accepts } = await settings(person);
   const { rows } = await db.query<Row>(
@@ -170,14 +176,14 @@ export async function twinDeck(person: string, page: number) {
     cross join lateral (
       select p.data, r.provider='mindcase' as mindcase
       from (select id,run,source,data,published from posts where source=channels.platform
-        order by published desc,id limit 18 offset $3) p
+        order by published desc,id limit $4 offset $3) p
       join runs r on r.id=p.run where ${visible}
     ) hit`,
-    [person, platforms, page * 18],
+    [person, platforms, page * windowSize, windowSize],
   );
   return {
     posts: pickDeck(rows.filter(accepts), muted),
-    more: page < 3 && rows.length >= 18,
+    more: page < 3 && rows.length >= windowSize,
   };
 }
 
@@ -204,7 +210,9 @@ export async function twinMix(
     [person, platforms, topics, topics.map((t) => expand([t])[0] ?? "")],
   );
   const indexed = new Map(
-    rows.filter(accepts).map((row) => [row.data.id, row]),
+    rows
+      .filter((r) => accepts(r) && eligiblePost(r.data))
+      .map((row) => [row.data.id, row]),
   );
   const ranked = rank(
     [...indexed.values()].map((r) => r.data),
