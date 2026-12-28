@@ -22,6 +22,7 @@ import {
   SlidersHorizontal,
   UserRound,
   Users,
+  Blend,
   X,
   ArrowUpRight,
   Heart,
@@ -256,6 +257,9 @@ export function ReaderNav({
               {label}
             </button>
           ))}
+          <a className="menuFeedback" href="/twins">
+            <Blend /> Internet Twins
+          </a>
           <a
             className="menuFeedback"
             href="/feedback"

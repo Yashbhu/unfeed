@@ -34,6 +34,7 @@ export async function POST(req: NextRequest) {
     const reading =
       body?.op === "read" ||
       body?.op === "compare" ||
+      body?.op === "twinFeed" ||
       body?.op === "indexSearch";
     const person = reading
       ? (

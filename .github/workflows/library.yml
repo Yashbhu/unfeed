@@ -28,7 +28,24 @@ jobs:
           package-manager-cache: false
       - run: npm ci --no-audit --no-fund --ignore-scripts
       - run: npm run model
-      - name: Check free sources and index new posts
+      - name: Refresh the shared Mindcase library
+        if: ${{ success() && (vars.UNFEED_PAID_SYNC == 'enabled' || vars.UNFEED_PAID_SYNC == '') }}
+        env:
+          DATABASE_URL: ${{ secrets.UNFEED_WORKER_DATABASE_URL }}
+          MINDCASE_API_KEY: ${{ secrets.MINDCASE_API_KEY }}
+          UNFEED_TOPICS: ${{ vars.UNFEED_TOPICS || 'open source,AI research,indie games' }}
+          UNFEED_SHARED_REFRESH: ${{ vars.UNFEED_SHARED_REFRESH || 'enabled' }}
+          UNFEED_SOURCES: X,Reddit,YouTube
+          UNFEED_ROWS_PER_SOURCE: '3'
+          UNFEED_DAILY_MICROS: ${{ vars.UNFEED_DAILY_MICROS || '100000' }}
+        run: |
+          if [ -z "$MINDCASE_API_KEY" ]; then
+            echo "::warning::Mindcase unavailable. Configure the worker API key."
+            exit 0
+          fi
+          npm run refresh -- --scheduled
+      - name: Backfill from public sources and index new posts
+        if: ${{ !cancelled() }}
         env:
           DATABASE_URL: ${{ secrets.UNFEED_WORKER_DATABASE_URL }}
           UNFEED_TOPICS: ${{ vars.UNFEED_TOPICS }}
@@ -36,14 +53,3 @@ jobs:
           UNFEED_PUBLIC_TOPICS: ${{ vars.UNFEED_PUBLIC_TOPICS }}
           GH_PUBLIC_TOKEN: ${{ github.token }}
         run: npm run direct
-      - name: Fill only authorized gaps in the remaining sources
-        if: ${{ success() && vars.UNFEED_PAID_SYNC == 'enabled' }}
-        env:
-          DATABASE_URL: ${{ secrets.UNFEED_WORKER_DATABASE_URL }}
-          MINDCASE_API_KEY: ${{ secrets.MINDCASE_API_KEY }}
-          UNFEED_TOPICS: ${{ vars.UNFEED_TOPICS }}
-          UNFEED_SHARED_REFRESH: ${{ vars.UNFEED_SHARED_REFRESH }}
-          UNFEED_SOURCES: all
-          UNFEED_ROWS_PER_SOURCE: '3'
-          UNFEED_DAILY_MICROS: ${{ vars.UNFEED_DAILY_MICROS || '0' }}
-        run: npm run refresh -- --scheduled
