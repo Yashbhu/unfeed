@@ -20,7 +20,8 @@ test("chat inputs reject empty text, oversized picks and spoofed identity", () =
     [0, 0, 0, 0, 0],
     [10, 20, 30, 40],
     [101, -1, 0, 0, 0],
-    [60, 60, 0, 0, 0],
+    [1.5, 60, 0, 0, 0],
+    [101, 0, 0, 0, 0],
   ]) {
     assert.equal(
       conversationRequest.safeParse({
@@ -240,7 +241,7 @@ test(
       const unreadBefore = await unread(b);
       const tune = {
         ...picks(beforeTuning.revision, []),
-        weights: [0, 100, 0, 0, 0],
+        weights: [0, 64, 0, 0, 0],
       };
       const adjusted = await chat(a, b, { change: tune });
       assert.deepEqual(adjusted.weights, tune.weights);
@@ -271,7 +272,7 @@ test(
       const both = {
         ...picks(adjusted.revision, ["technology"]),
         note: "Check this out",
-        weights: [100, 0, 0, 0, 0],
+        weights: [47, 100, 15, 12, 8],
       };
       const mixed = await chat(a, b, { change: both });
       assert.deepEqual(mixed.mine, both.topics);

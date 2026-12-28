@@ -106,6 +106,16 @@ export const tuningSchema = z
   })
   .strict();
 export type Tuning = z.infer<typeof tuningSchema>;
+// The reader saves each control as entered. Only the ranker normalizes scores.
+export function withWeight(
+  weights: Tuning["weights"],
+  index: number,
+  value: number,
+) {
+  const next: Tuning["weights"] = [...weights];
+  next[index] = value;
+  return next;
+}
 export const defaults: Tuning = {
   weights: [38, 18, 29, 10, 5],
   diversity: 65,

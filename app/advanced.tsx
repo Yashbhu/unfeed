@@ -229,10 +229,6 @@ export function Advanced({
               )}
               {section === "Mix" && (
                 <>
-                  <p>
-                    Move one slider and the others adjust to keep the mix at
-                    100%.
-                  </p>
                   <div
                     className="algoPresets"
                     role="group"

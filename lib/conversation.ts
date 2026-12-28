@@ -31,12 +31,7 @@ export const conversationRequest = z
             nonce: z.uuid(),
             room: z.uuid(),
             topics: schema.shape.topics.max(4),
-            weights: schema.shape.weights
-              .refine(
-                (values) =>
-                  values.reduce((sum, value) => sum + value, 0) === 100,
-              )
-              .optional(),
+            weights: schema.shape.weights.optional(),
             note: z.string().trim().min(1).max(280).optional(),
             revision: z.number().int().nonnegative(),
           })

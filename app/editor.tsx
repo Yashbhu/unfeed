@@ -13,6 +13,7 @@ import { FeedIdentity } from "./feed-identity";
 import { Brand, SourcePicker, TopicSearch } from "./source-picker";
 import { AgePicker } from "./feed-tuning";
 import { Terms } from "./terms";
+import { withWeight } from "../lib/tuning";
 import { presets } from "./ranking-presets";
 export { Brand, Terms };
 export function Editor({
@@ -448,13 +449,9 @@ export function Editor({
                   max="100"
                   value={c.weights[i] ?? c.diversity}
                   onChange={(e) => {
-                    const w = [...c.weights] as Config["weights"];
-                    if (i === signals.length)
-                      update({ diversity: +e.target.value });
-                    else {
-                      w[i] = +e.target.value;
-                      update({ weights: w });
-                    }
+                    const value = e.currentTarget.valueAsNumber;
+                    if (i === signals.length) update({ diversity: value });
+                    else update({ weights: withWeight(c.weights, i, value) });
                   }}
                 />
                 {c.weights[i] ?? c.diversity}

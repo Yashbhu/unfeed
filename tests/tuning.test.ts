@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { db, runtimeUrl } from "../lib/db";
 import { service } from "../lib/service";
-import { sharesOf, withShare } from "../lib/mix-shares";
 import { base } from "../lib/model";
 import {
   compileRule,
+  withWeight,
   defaults,
   feedbackWeight,
   tuningSchema,
@@ -118,6 +118,7 @@ test(
       tuning: {
         ...defaults,
         diversity: 0,
+        weights: [38, 95, 29, 10, 5],
         sourceBias: { YouTube: 20, Reddit: -20 },
         rule: "15 * quality",
       },
@@ -176,25 +177,27 @@ test(
   },
 );
 
-test("Mix shows 100% and each slider can reach its exact share", () => {
+test("each slider keeps the other four settings and preserves raw values", () => {
   for (const weights of [
     defaults.weights,
     [45, 100, 10, 15, 5],
     [0, 0, 0, 0, 1],
+    [100, 100, 100, 100, 100],
   ] as Tuning["weights"][]) {
-    assert.equal(
-      sharesOf(weights).reduce((a, b) => a + b),
-      100,
-    );
-    for (let i = 0; i < 5; i++)
+    const original = [...weights];
+    for (let i = 0; i < weights.length; i++) {
       for (const v of [0, 1, 9, 57, 99, 100]) {
-        const next = withShare(weights, i, v);
-        assert.equal(next[i], v);
-        assert.equal(
-          next.reduce((a, b) => a + b),
-          100,
+        const next = withWeight(weights, i, v);
+        assert.deepEqual(
+          next,
+          original.map((w, j) => (j === i ? v : w)),
         );
-        assert.ok(next.every((n) => Number.isInteger(n) && n >= 0 && n <= 100));
+        assert.deepEqual(weights, original);
+        assert.equal(
+          tuningSchema.safeParse({ ...defaults, weights: next }).success,
+          next.some(Boolean),
+        );
       }
+    }
   }
 });

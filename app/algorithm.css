@@ -218,16 +218,6 @@ html[data-mode="pitch"] .ufRoom .algoWorkshop {
 .algoWorkshop .algoPresets button[aria-pressed="true"] {
   padding-inline: 17px;
 }
-.algoStrip {
-  display: flex;
-  border: 2px solid var(--black);
-  border-radius: 30px;
-  overflow: hidden;
-  height: 19px;
-  margin: 21px 0 25px;
-  gap: 2px;
-  background: var(--black);
-}
 .algoSignal {
   display: grid;
   grid-template-columns: 40px minmax(0, 1fr);
@@ -714,9 +704,6 @@ html[data-mode="pitch"] .ufRoom .algoWorkshop {
     font-size: 13px;
     padding-inline: 12px;
   }
-  .algoStrip {
-    margin: 16px 0;
-  }
   .algoSignal {
     padding: 4px 0;
     grid-template-columns: 34px minmax(0, 1fr);
@@ -793,9 +780,6 @@ html[data-mode="pitch"] .ufRoom .algoWorkshop {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .algoStrip span {
-    transition: flex-grow 0.16s ease;
-  }
   .algoRail nav button {
     transition: transform 0.15s;
   }

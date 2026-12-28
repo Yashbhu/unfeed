@@ -24,7 +24,7 @@ After acceptance, open **Chats** and pick a friend. Text messages have a 1,200-c
 
 **Start blend** lets either friend add up to four topics and an optional 280-character note. Each person edits only their own list. The server interleaves both lists and deduplicates terms before applying the regular reader ranking. Personal filters and reactions can produce different post orders. Expand **Why?** to see whose topics matched a post. Clearing both lists removes the feed. The feed is private, uses the local corpus and cannot be published or remixed.
 
-**Tune blend** sits next to the feed on desktop. On small screens or when Studio hides the rail, use **Tune** above the posts. Add or remove topics and adjust the five sliders. Moving one redistributes the other shares so they total 100%. **Save changes** applies the new ranking in Ranked order. Cancel discards edits. Reset restores the default shares.
+**Tune blend** sits next to the feed on desktop. On small screens or when Studio hides the rail, use **Tune** above the posts. Add or remove topics and adjust the five sliders. Each slider runs from 0 to 100 independently. Keep at least one above zero. **Save changes** applies the new ranking in Ranked order. Cancel discards edits. Reset restores the default weights.
 
 Ranking belongs to each reader within each friendship. The server selects only the signed-in reader’s weights. Saving just the sliders creates no message or unread notification. A combined edit shares only the topic change and optional note. Deleting the friendship also deletes its saved weights.
 

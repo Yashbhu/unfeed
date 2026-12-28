@@ -376,6 +376,12 @@ export function FriendChat({
   const weights = mix ?? room?.weights ?? base.weights;
   const rankingDirty = weights.some((v, i) => v !== room?.weights[i]);
   const dirty = topicsDirty || rankingDirty;
+  const canSave =
+    dirty &&
+    !busy &&
+    !invalid &&
+    weights.some(Boolean) &&
+    !!(room?.feed || topics.length);
   useEffect(() => {
     if (!saved) return;
     if (dirty) {
@@ -519,7 +525,7 @@ export function FriendChat({
           className="fpTuner"
           onSubmit={(e) => {
             e.preventDefault();
-            if (!invalid && dirty && !busy && (room.feed || topics.length))
+            if (canSave)
               submit({
                 kind: "topics",
                 room: room.room,
@@ -653,6 +659,11 @@ export function FriendChat({
                   change={setMix}
                   disabled={busy}
                 />
+                {!weights.some(Boolean) && (
+                  <small role="alert">
+                    Keep at least one slider above zero.
+                  </small>
+                )}
               </div>
             )}
           </div>
@@ -683,13 +694,7 @@ export function FriendChat({
                   Open blend <ArrowUpRight />
                 </button>
               ) : (
-                <button
-                  type="submit"
-                  className="fpSolid"
-                  disabled={
-                    busy || !dirty || invalid || (!room.feed && !topics.length)
-                  }
-                >
+                <button type="submit" className="fpSolid" disabled={!canSave}>
                   {busy ? (
                     "Saving…"
                   ) : saved && !dirty ? (

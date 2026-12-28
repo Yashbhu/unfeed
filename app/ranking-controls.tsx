@@ -1,4 +1,4 @@
-import { useRef, type CSSProperties, type ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import {
   Clock3,
   Heart,
@@ -9,9 +9,8 @@ import {
   TrendingUp,
   X,
 } from "lucide-react";
-import { sharesOf, withShare } from "../lib/mix-shares";
 import { signals } from "../lib/model";
-import type { Tuning } from "../lib/tuning";
+import { withWeight, type Tuning } from "../lib/tuning";
 import type { Source } from "../lib/platforms";
 import { Brand } from "./source-picker";
 
@@ -105,32 +104,11 @@ export function SignalMixer({
   compact?: boolean;
   disabled?: boolean;
 }) {
-  const shares = sharesOf(weights);
-  // Reuse the starting proportions throughout a drag. Rounding each frame
-  // independently would lose small signals when the thumb moves back.
-  const last = useRef<{
-    basis: typeof weights;
-    index: number;
-    output: typeof weights;
-  } | null>(null);
   return (
     <>
-      {!compact && (
-        <div className="algoStrip" aria-hidden>
-          {signalStyle.map(
-            ([, label, , color], i) =>
-              shares[i] > 0 && (
-                <span
-                  key={label}
-                  style={{ flex: shares[i], backgroundColor: color }}
-                />
-              ),
-          )}
-        </div>
-      )}
       {signalStyle.map(([Icon, name, hint, color], i) => {
         const label = compact ? signals[i] : name;
-        const share = shares[i] + "%";
+        const value = weights[i];
         return (
           <div
             key={label}
@@ -143,25 +121,15 @@ export function SignalMixer({
             <div>
               <div className="algoLine">
                 <b>{label}</b>
-                <output>{share}</output>
+                <output>{value}</output>
               </div>
               {!compact && <p>{hint}</p>}
               <Fader
                 label={label}
                 disabled={disabled}
                 color={color}
-                value={shares[i]}
-                description={share + " of the mix"}
-                set={(v) => {
-                  const prior = last.current;
-                  const basis =
-                    prior?.index === i && prior.output === weights
-                      ? prior.basis
-                      : weights;
-                  const output = withShare(basis, i, v);
-                  last.current = { basis, index: i, output };
-                  change(output);
-                }}
+                value={value}
+                set={(v) => change(withWeight(weights, i, v))}
               />
             </div>
           </div>
