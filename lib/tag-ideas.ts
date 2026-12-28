@@ -19,11 +19,9 @@ export function tagIndex(items: Post[], recipes: string[][]) {
     .slice(0, 80)
     .filter((p) => !lowSignal(p.source, p.title + " " + p.body))
     .map((p) => ({ ...p, body: p.body.slice(0, 600) }));
-  const families = [
-    ...recipes.slice(0, 64).map((row) => row.slice(0, 8)),
-    ...Object.values(channelSubscriptions),
-  ];
-  const labels = new Set([...knownTerms, ...families.flat()]);
+  const families = Object.values(channelSubscriptions);
+  const feeds = recipes.slice(0, 64).map((row) => row.slice(0, 8));
+  const labels = new Set([...knownTerms, ...families.flat(), ...feeds.flat()]);
   const rows = posts.map((p) => {
     const text = subject(p.title + " " + p.body + " " + p.community);
     const tags =
@@ -51,6 +49,7 @@ export function tagIndex(items: Post[], recipes: string[][]) {
   return (seed: string, picked: string[], muted: string[]) => {
     const q = key(seed);
     if (q.length > 50) return [];
+    const found = [q, ...expand([q])].find((s) => vocabulary.has(key(s)));
     const avoid = new Set(
       [seed, ...picked, ...muted].flatMap((s) => [key(s), ...expand([key(s)])]),
     );
@@ -93,10 +92,31 @@ export function tagIndex(items: Post[], recipes: string[][]) {
         for (const t of relatedTerms(posts, [q]).get(q) ?? []) offer(t, 40);
         for (const row of families)
           if (row.some((t) => key(t) === q)) for (const t of row) offer(t, 30);
-        const found = [q, ...expand([q])].find((s) => vocabulary.has(key(s)));
-        // Prefer observed neighbours. Use nearby editorial terms only
-        // when there is too little evidence to offer three suggestions.
-        if (found && scores.size < 3) {
+        // A public feed can mix unrelated interests. Require support
+        // across different topic sets, discount generic terms, and keep
+        // unverified co-selections behind established category matches.
+        const evidence = new Map<string, Set<string>>();
+        for (const row of feeds) {
+          if (!row.some((t) => key(t) === q)) continue;
+          const signature = JSON.stringify(row.map(key).sort());
+          for (const term of row) {
+            const k = key(term);
+            const support = evidence.get(k) ?? new Set<string>();
+            support.add(signature);
+            evidence.set(k, support);
+          }
+        }
+        for (const [k, sets] of evidence) {
+          if (sets.size < 2) continue;
+          const frequency = feeds.filter((row) =>
+            row.some((t) => key(t) === k),
+          ).length;
+          if (sets.size * 2 >= frequency) offer(k, 5 + sets.size / frequency);
+        }
+        if (
+          found &&
+          [...scores.values()].filter((v) => v.score >= 30).length < 3
+        ) {
           const siblings = laneTerms(found);
           const at = siblings.findIndex((t) => key(t) === key(found));
           siblings.forEach((term, i) => {
@@ -113,7 +133,18 @@ export function tagIndex(items: Post[], recipes: string[][]) {
     for (const { t } of terms) {
       const n = counts.get(key(t))?.size ?? 0;
       if (!q && n) offer(t, n + (key(t).endsWith("s") ? 0.1 : 0));
-      if (q && key(t).startsWith(q)) offer(t, 60 + n);
+      if (q && key(t).startsWith(q)) {
+        const candidate = key(t);
+        // A complete word such as "AI" should not autocomplete into "air".
+        if (
+          found &&
+          !candidate.startsWith(q + " ") &&
+          !candidate.startsWith(q + "-")
+        )
+          continue;
+        if (!vocabulary.has(candidate) && !n && found) continue;
+        offer(t, (vocabulary.has(candidate) ? 65 : 55) + Math.min(5, n));
+      }
     }
     const ideas: string[] = [];
     for (const { term } of [...scores.values()].sort(

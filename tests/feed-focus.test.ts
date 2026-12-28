@@ -112,11 +112,34 @@ test("tag suggestions complete prefixes, use the selected topic and respect excl
   const suggest = tagIndex([], [["Makeup", "Stage lighting"]]);
   assert.ok(suggest("mak", [], []).includes("Makeup"));
   const related = suggest("Makeup", ["makeup"], ["Nails"]);
-  assert.ok(related.includes("Stage lighting") && related.includes("Skincare"));
+  assert.ok(
+    !related.includes("Stage lighting") && related.includes("Skincare"),
+  );
   assert.ok(!related.includes("Sneakers"));
   assert.ok(!related.includes("Nails") && !related.includes("Makeup"));
   assert.ok(!suggest("cats", ["Cat"], ["Kittens"]).includes("Kitten"));
   assert.deepEqual(suggest("zzzzzzzz", [], []), []);
+});
+test("one mixed public feed and its forks cannot pollute category suggestions", () => {
+  const suggest = tagIndex(
+    [],
+    [
+      ["Makeup", "AI", "Gal", "Travel", "Makeupforbeginners", "Airplanes"],
+      ["Travel", "AI", "Gal", "Makeup", "Airplanes", "Makeupforbeginners"],
+      ["Aurora hunting", "Stargazing"],
+      ["Stargazing", "Aurora hunting", "Camping"],
+    ],
+  );
+  const tags = suggest("makeup", [], []);
+  assert.ok(tags.includes("Beauty") && tags.includes("Skincare"));
+  assert.ok(
+    !tags.some((t) =>
+      ["Gal", "Travel", "AI", "Makeupforbeginners"].includes(t),
+    ),
+  );
+  assert.ok(!suggest("AI", [], []).includes("Airplanes"));
+  assert.ok(!suggest("cats", [], []).includes("Aquariums"));
+  assert.deepEqual(suggest("Aurora hunting", [], []), ["Stargazing"]);
 });
 test("new topics learn associations from independent authors, not repeats", () => {
   const posts = [
