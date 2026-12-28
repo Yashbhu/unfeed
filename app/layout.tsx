@@ -32,6 +32,7 @@ import "./dark.css";
 import "./landing.css";
 import "./blend.css";
 import "./focus.css";
+import "./purpose.css";
 import { paintBeforeHydration } from "../lib/appearance";
 import { origin } from "../lib/indexing";
 import { homeTitle, about } from "../lib/public-pages";
@@ -87,9 +88,6 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <Measurement />
           </Suspense>
         )}
-        <footer className="mobilePrivacy">
-          <a href="/privacy">Privacy</a>
-        </footer>
       </body>
     </html>
   );

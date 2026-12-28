@@ -101,8 +101,8 @@ test("The illustrated guide, interactive scenes, directory and footer lead to pu
   assert.equal(page.match(/role="tab"/g)?.length, 3);
   assert.equal(page.match(/aria-selected="true"/g)?.length, 1);
   assert.match(page, /aria-label="Example feeds"/);
-  assert.match(page, /Build a feed for/);
-  assert.match(page, /any topic/);
+  assert.match(page, /Stop switching/);
+  assert.match(page, /one feed you control/);
   assert.match(page, /href="https:\/\/www.youtube.com\/watch/);
   assert.match(page, /href="https:\/\/medium.com/);
   assert.match(page, /Create feed/);
@@ -220,8 +220,8 @@ test("starter suggestions have real evidence, avoid partial words and prefer dis
 
 test("the primary action reflects how many topics have matching posts", () => {
   for (const [excerpt, label] of [
-    ["#Clay and #Ceramics", "Mix both"],
-    ["#Clay", "Try this topic"],
+    ["#Clay and #Ceramics", "Show posts"],
+    ["#Clay", "Show posts"],
     ["", "Browse feed"],
   ]) {
     const entries = excerpt ? [{ ...post(1), community: "", excerpt }] : [];
@@ -243,13 +243,10 @@ test("only fresh guests get direct topic builds and existing choices remain edit
     (m) => m[1],
   );
   assert.equal(terms.length, 3);
-  assert.ok(
-    page.includes('title="Build a feed with ' + terms.join(", ") + '"'),
-  );
+  assert.doesNotMatch(page, /Mix all 3|Mix both|Build a feed with/);
   const form = page.slice(page.indexOf('id="start"'), page.indexOf("</form>"));
   assert.match(form, /aria-describedby="topics"/);
-  assert.match(form, /Mix all 3/);
-  assert.equal(page.match(/Mix all 3/g)?.length, 1);
+  assert.match(form, /Show posts/);
   assert.ok(page.indexOf("Build my ") < page.indexOf('id="folderContent"'));
   assert.match(page, /Browse feed/);
   for (const html of [

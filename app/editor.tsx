@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { ChevronDown, X, ArrowDown } from "lucide-react";
+import { addTopics } from "../lib/tour";
 import { feedIssue } from "../lib/feed-issue";
 import { Recipe } from "./recipe";
 import { recordBuild } from "./client-api";
@@ -70,16 +71,48 @@ export function Editor({
   cancel: (discard: boolean) => void;
 }) {
   const [c, set] = useState(initial);
+  // A blank, new feed has no ranking evidence yet. Keep saved feeds, forks
+  // and explicitly configured all-topic feeds editable without a prerequisite.
+  const [choosing, choose] = useState(
+    !restore.original &&
+      !restore.fork &&
+      !initial.topics.length &&
+      initial.name === "My mix" &&
+      !requested &&
+      !restore.advanced,
+  );
+  const [first, typeFirst] = useState("");
+  const typed = addTopics([], first);
+  const automaticName = useRef(
+    !restore.original && !restore.fork && initial.name === "My mix",
+  );
+  function begin(topics: string[]) {
+    update({
+      topics,
+      name: topics.join(" + ").slice(0, 55).trim() || "All topics",
+    });
+    choose(false);
+    requestAnimationFrame(() =>
+      document
+        .querySelector<HTMLElement>("#editRules .formHead h1")
+        ?.focus({ preventScroll: true }),
+    );
+  }
   const live = availableSources(coverage);
   const [advanced, expand] = useState(restore.advanced ?? false);
   const [uploading, upload] = useState(false);
+  const [customize, setCustomize] = useState(
+    !!restore.original || !!restore.fork || !!restore.advanced,
+  );
+  const [identityOpen, setIdentityOpen] = useState(false);
   const update = (patch: Partial<Config>) =>
     set((prev) => ({ ...prev, ...patch }));
   const problem = feedIssue(c);
   const valid = !problem;
   useEffect(() => {
-    if (valid) storeView(memoryKey, { ...restore, initial: c, advanced });
-  }, [c, valid, advanced, memoryKey]);
+    if (valid && !choosing)
+      storeView(memoryKey, { ...restore, initial: c, advanced });
+  }, [c, valid, advanced, memoryKey, choosing]);
   const [run] = useState(() => new FeedRun(recordBuild));
   function submit(makePublic: boolean) {
     // A new feed or first publication may start from a restored draft.
@@ -90,7 +123,7 @@ export function Editor({
   }
   const priorRules = useRef("");
   useEffect(() => {
-    if (!valid) return;
+    if (!valid || choosing) return;
     const key = rankingKey(c);
     const rerank = key !== priorRules.current;
     const timer = setTimeout(
@@ -105,10 +138,14 @@ export function Editor({
       rerank && priorRules.current ? 155 : 0,
     );
     return () => clearTimeout(timer);
-  }, [c, valid]);
+  }, [c, valid, choosing]);
   const review = useRef<HTMLDialogElement>(null);
   const current =
-    valid && !pending && !!previewed && rankingKey(c) === rankingKey(previewed);
+    !choosing &&
+    valid &&
+    !pending &&
+    !!previewed &&
+    rankingKey(c) === rankingKey(previewed);
   useEffect(() => {
     if (current && !previewError && samples === false)
       run.result(samples, items.length);
@@ -128,7 +165,13 @@ export function Editor({
       ? c.topics.slice(0, -1)
       : c.topics;
   function changeTopics(topics: string[]) {
-    update({ topics, strict: !!topics.length && c.strict });
+    update({
+      topics,
+      strict: !!topics.length && c.strict,
+      ...(automaticName.current
+        ? { name: topics.join(" + ").slice(0, 55).trim() || "All topics" }
+        : {}),
+    });
   }
   function includeTopic(t: string) {
     write("");
@@ -156,12 +199,82 @@ export function Editor({
     ? "Remix feed"
     : restore?.original
       ? "Edit feed"
-      : "Make a feed";
+      : "New feed";
+  if (choosing)
+    return (
+      <section
+        id="editRules"
+        tabIndex={-1}
+        className="chooseTopic"
+        aria-labelledby="newTitle"
+      >
+        <div className="chooseHead">
+          <span>New feed</span>
+          <button aria-label="Close" onClick={() => cancel(false)}>
+            <X />
+          </button>
+        </div>
+        <h1 id="newTitle">What do you want to follow?</h1>
+        <p>
+          Bring posts, videos and articles from different apps into one feed.
+        </p>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (typed.topics?.length) begin([...typed.topics]);
+          }}
+        >
+          <input
+            name="topic"
+            id="ruleTopics"
+            autoFocus
+            autoComplete="off"
+            aria-label="Topics"
+            value={first}
+            onChange={(e) => typeFirst(e.target.value)}
+            placeholder={choices.length ? "Try " + choices[0] : "Type a topic"}
+            enterKeyHint="go"
+            maxLength={414}
+            aria-invalid={!!typed.error}
+            aria-describedby={typed.error ? "newIssue" : undefined}
+          />
+          <button type="submit" disabled={!typed.topics?.length}>
+            Preview
+          </button>
+        </form>
+        {typed.error && (
+          <p role="alert" id="newIssue">
+            {typed.error}
+          </p>
+        )}
+        {!first && !!choices.length && (
+          <div
+            className="topicExamples"
+            role="group"
+            aria-label="Suggested topics"
+          >
+            {choices.slice(0, 3).map((t) => (
+              <button key={t} onClick={() => begin([t])}>
+                {t}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="chooseExisting">
+          {!!interests.length && (
+            <button onClick={() => begin(interests.slice(0, 8))}>
+              Use my topics
+            </button>
+          )}
+          <button onClick={() => begin([])}>Start with all topics</button>
+        </div>
+      </section>
+    );
   return (
     <div className="editor feedForm" id="editRules" tabIndex={-1}>
       <div className="editFields">
         <div className="row formHead">
-          <h2>{title}</h2>
+          <h1 tabIndex={-1}>{title}</h1>
           <button
             onClick={() => {
               if (valid) cancel(false);
@@ -184,13 +297,6 @@ export function Editor({
             Based on <b>{previous.name}</b>. Your copy saves separately.
           </div>
         )}
-        <FeedIdentity
-          compact
-          config={c}
-          change={update}
-          uploading={uploading}
-          setUploading={upload}
-        />
         <div className="topicField">
           <label htmlFor="ruleTopics">
             Topics <span>{c.topics.length} / 8</span>
@@ -225,11 +331,7 @@ export function Editor({
               aria-label="Topics"
               autoComplete="off"
               name="Topics"
-              placeholder={
-                entered.length
-                  ? "Add another…"
-                  : "Type a topic, then press Enter"
-              }
+              placeholder={entered.length ? "Add another topic…" : "All topics"}
               value={writing}
               disabled={entered.length >= 8}
               onChange={(e) => {
@@ -354,152 +456,199 @@ export function Editor({
             onChange={(topicSearch) => update({ topicSearch })}
           />
         )}
-        <fieldset>
-          <legend>What comes first?</legend>
-          <div className="formOptions">
-            {presets.map(({ label, weights }) => (
-              <button
-                key={label}
-                aria-pressed={weights.every((w, i) => w === c.weights[i])}
-                onClick={() => update({ weights })}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <small className="rankHelp" aria-live="polite">
-            {rankHelp}
-          </small>
-        </fieldset>
-        <details className="sourceFold">
-          <summary>
-            Sources &amp; filters
-            <span>
-              {c.sources.length} {c.sources.length === 1 ? "source" : "sources"}{" "}
-              <ChevronDown aria-hidden />
-            </span>
-          </summary>
-          <div className="manualRules">
-            <AgePicker
-              value={c.windowHours}
-              choose={(windowHours) => update({ windowHours })}
-            />
-            <label>
-              Post format
-              <select
-                value={c.format ?? ""}
-                onChange={(e) =>
-                  update({
-                    format: (e.target.value || undefined) as Config["format"],
-                  })
-                }
-              >
-                <option value="">All formats</option>
-                {formats.map((f) => (
-                  <option key={f}>{f}</option>
-                ))}
-              </select>
-            </label>
-            <SourcePicker
+        <button
+          type="button"
+          className="customizeFeed"
+          onClick={() => setCustomize(!customize)}
+          aria-expanded={customize}
+          aria-controls="feedSettings"
+        >
+          Customize feed <ChevronDown aria-hidden />
+        </button>
+        <div id="feedSettings" hidden={!customize}>
+          <details
+            className="nameFold"
+            open={identityOpen}
+            onToggle={(e) => setIdentityOpen(e.currentTarget.open)}
+          >
+            <summary>
+              Name &amp; cover{" "}
+              <span>
+                {c.name || "Rename"} <ChevronDown aria-hidden />
+              </span>
+            </summary>
+            <FeedIdentity
               compact
-              canRequest={canRequest}
-              value={c.sources}
-              providers={providers}
-              imported={live}
-              change={(sources) => update({ sources })}
-              showIssue={false}
+              config={c}
+              change={(patch) => {
+                if (patch.name !== undefined) automaticName.current = false;
+                update(patch);
+              }}
+              uploading={uploading}
+              setUploading={upload}
             />
-          </div>
-        </details>
-        <details open={advanced} onToggle={(e) => expand(e.currentTarget.open)}>
-          <summary>
-            {c.exclude.length
-              ? "Advanced · " + c.exclude.length + " excluded"
-              : "Advanced settings"}{" "}
-            <ChevronDown aria-hidden="true" />
-          </summary>
-          <div className="manualRules">
-            {" "}
-            <Terms
-              name="Exclude"
-              values={c.exclude}
-              change={(exclude) => update({ exclude })}
-            />
-            <label>
-              Description
-              <textarea
-                rows={2}
-                value={c.description}
-                maxLength={160}
-                onChange={(e) => update({ description: e.target.value })}
+          </details>
+          <details className="orderFold">
+            <summary>
+              Post order{" "}
+              <span>
+                {preset?.label || "Custom"} <ChevronDown aria-hidden />
+              </span>
+            </summary>
+            <fieldset>
+              <legend>What comes first?</legend>
+              <div className="formOptions">
+                {presets.map(({ label, weights }) => (
+                  <button
+                    key={label}
+                    aria-pressed={weights.every((w, i) => w === c.weights[i])}
+                    onClick={() => update({ weights })}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <small className="rankHelp" aria-live="polite">
+                {rankHelp}
+              </small>
+            </fieldset>
+          </details>
+          <details className="sourceFold">
+            <summary>
+              Sources &amp; filters
+              <span>
+                {c.sources.length}{" "}
+                {c.sources.length === 1 ? "source" : "sources"}{" "}
+                <ChevronDown aria-hidden />
+              </span>
+            </summary>
+            <div className="manualRules">
+              <AgePicker
+                value={c.windowHours}
+                choose={(windowHours) => update({ windowHours })}
               />
-            </label>
-            <label className="check">
-              <input
-                type="checkbox"
-                disabled={!c.topics.length}
-                checked={c.strict}
-                onChange={(e) => update({ strict: e.target.checked })}
-              />
-              Exact topic phrases only
-            </label>
-            <Terms
-              name="Require every phrase"
-              values={c.required}
-              change={(required) => update({ required })}
-            />
-            {[...signals, "Diversity"].map((s, i) => (
-              <label className="range" key={s}>
-                {s}
-                <input
-                  type="range"
-                  min="0"
-                  max="100"
-                  value={c.weights[i] ?? c.diversity}
-                  onChange={(e) => {
-                    const value = e.currentTarget.valueAsNumber;
-                    if (i === signals.length) update({ diversity: value });
-                    else update({ weights: withWeight(c.weights, i, value) });
-                  }}
-                />
-                {c.weights[i] ?? c.diversity}
+              <label>
+                Post format
+                <select
+                  value={c.format ?? ""}
+                  onChange={(e) =>
+                    update({
+                      format: (e.target.value || undefined) as Config["format"],
+                    })
+                  }
+                >
+                  <option value="">All formats</option>
+                  {formats.map((f) => (
+                    <option key={f}>{f}</option>
+                  ))}
+                </select>
               </label>
-            ))}
-            {!restore?.fork && (
+              <SourcePicker
+                compact
+                canRequest={canRequest}
+                value={c.sources}
+                providers={providers}
+                imported={live}
+                change={(sources) => update({ sources })}
+                showIssue={false}
+              />
+            </div>
+          </details>
+          <details
+            open={advanced}
+            onToggle={(e) => expand(e.currentTarget.open)}
+          >
+            <summary>
+              {c.exclude.length
+                ? "Advanced · " + c.exclude.length + " excluded"
+                : "Advanced settings"}{" "}
+              <ChevronDown aria-hidden="true" />
+            </summary>
+            <div className="manualRules">
+              {" "}
+              <Terms
+                name="Exclude"
+                values={c.exclude}
+                change={(exclude) => update({ exclude })}
+              />
+              <label>
+                Description
+                <textarea
+                  rows={2}
+                  value={c.description}
+                  maxLength={160}
+                  onChange={(e) => update({ description: e.target.value })}
+                />
+              </label>
               <label className="check">
                 <input
                   type="checkbox"
-                  checked={!!c.theme}
-                  onChange={(e) =>
-                    update({ theme: e.target.checked ? style : undefined })
-                  }
-                />{" "}
-                Publish with my Studio style
+                  disabled={!c.topics.length}
+                  checked={c.strict}
+                  onChange={(e) => update({ strict: e.target.checked })}
+                />
+                Exact topic phrases only
               </label>
-            )}
+              <Terms
+                name="Require every phrase"
+                values={c.required}
+                change={(required) => update({ required })}
+              />
+              {[...signals, "Diversity"].map((s, i) => (
+                <label className="range" key={s}>
+                  {s}
+                  <input
+                    type="range"
+                    min="0"
+                    max="100"
+                    value={c.weights[i] ?? c.diversity}
+                    onChange={(e) => {
+                      const value = e.currentTarget.valueAsNumber;
+                      if (i === signals.length) update({ diversity: value });
+                      else update({ weights: withWeight(c.weights, i, value) });
+                    }}
+                  />
+                  {c.weights[i] ?? c.diversity}
+                </label>
+              ))}
+              {!restore?.fork && (
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={!!c.theme}
+                    onChange={(e) =>
+                      update({ theme: e.target.checked ? style : undefined })
+                    }
+                  />{" "}
+                  Publish with my Studio style
+                </label>
+              )}
+            </div>
+          </details>
+          {changes.length > 0 && (
+            <div className="mixOrigin">
+              <b>Changed</b> · {changes.join(" · ")}
+            </div>
+          )}
+          <div className="draftChoice">
+            <span>
+              {valid
+                ? "Draft saved in this tab"
+                : "Complete the fields to save this draft"}
+            </span>
+            <button
+              onClick={() => {
+                if (
+                  confirm(
+                    "Discard this draft and return to your previous view?",
+                  )
+                )
+                  cancel(true);
+              }}
+            >
+              Discard
+            </button>
           </div>
-        </details>
-        {changes.length > 0 && (
-          <div className="mixOrigin">
-            <b>Changed</b> · {changes.join(" · ")}
-          </div>
-        )}
-        <div className="draftChoice">
-          <span>
-            {valid
-              ? "Draft saved in this tab"
-              : "Complete the fields to save this draft"}
-          </span>
-          <button
-            onClick={() => {
-              if (
-                confirm("Discard this draft and return to your previous view?")
-              )
-                cancel(true);
-            }}
-          >
-            Discard
-          </button>
         </div>
       </div>
       <div className="saveRules">
@@ -591,6 +740,7 @@ export function Editor({
         </div>
         <div className="tools">
           <button
+            className={!published ? "primary" : undefined}
             disabled={!valid || uploading || busy}
             onClick={() => submit(false)}
           >
@@ -601,14 +751,14 @@ export function Editor({
                 : "Save privately"}
           </button>
           <button
-            className="primary"
+            className={published ? "primary" : undefined}
             disabled={!valid || uploading || busy || previewError}
             onClick={() => {
               review.current?.showModal();
               review.current?.scrollTo(0, 0);
             }}
           >
-            {published ? "Save changes" : "Publish"}
+            {published ? "Save changes" : "Publish & share"}
           </button>
         </div>
       </div>

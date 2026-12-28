@@ -1,3 +1,4 @@
+import { invitedTopics } from "../lib/topic-invite";
 import { tagIndex } from "../lib/tag-ideas";
 import { knownTerms } from "../lib/twins";
 import { DarkMode } from "./dark-mode";
@@ -111,9 +112,26 @@ export function Landing({
   const [draft, recover] = useState<string>();
   const [tip, explain] = useState<"freshness" | "quality" | "variety">();
   const key = "tour." + userKey;
+  const [ready, setReady] = useState(false);
+  const [invitation, setInvitation] = useState("");
+  useEffect(() => {
+    const openShared = () => {
+      const text = invitedTopics(location.hash);
+      if (!text) return;
+      setInvitation(text);
+      setMix(initialMix);
+      typeTopic(text);
+      showError("");
+    };
+    openShared();
+    setReady(true);
+    window.addEventListener("hashchange", openShared);
+    return () => window.removeEventListener("hashchange", openShared);
+  }, [key]);
   useEffect(() => {
     recover(loadView(draftKey(userKey), builder)?.initial.name);
-    setMix(loadView(key, mixSchema) ?? initialMix);
+    if (!invitedTopics(location.hash))
+      setMix(loadView(key, mixSchema) ?? initialMix);
   }, [key]);
   function update(value: Mix) {
     setMix(value);
@@ -202,8 +220,14 @@ export function Landing({
       document.querySelector<HTMLInputElement>("#start input")?.focus();
       return;
     }
-    if (!editor && !result.topics.length && choice.kind !== "editor")
+    if (!editor && !result.topics.length && choice.kind !== "editor") {
+      if (instant) {
+        showError("Type a topic or tap one below.");
+        document.querySelector<HTMLInputElement>("#start input")?.focus();
+        return;
+      }
       return navigate("Home");
+    }
     const next = { ...mix, topics: [...result.topics] };
     update(next);
     const action = firstAction(next, prefs);
@@ -259,16 +283,35 @@ export function Landing({
   const picks = adding
     ? suggest(seed, current, prefs.muted)
     : [...starters.slice(startAt), ...starters.slice(0, startAt)];
-  // The mix action and the topic shortcuts must use the same visible
-  // selection, even immediately after shuffling. Never infer a saved interest.
   const visiblePicks = picks.slice(0, 3);
-  const starterMix = instant ? visiblePicks.join(", ") : "";
-  const starterLabel =
-    visiblePicks.length === 3
-      ? "Mix all 3"
-      : visiblePicks.length === 2
-        ? "Mix both"
-        : "Try this topic";
+  const shared = !!invitation && input === invitation;
+  // The invitation stays read-only until the recipient explicitly submits.
+  // Use the public library, with at most one example from each source.
+  const sharedPosts = useMemo(() => {
+    if (!shared || deferred !== input || samples || !example) return [];
+    const picks = [example];
+    for (let i = 1; i < 3; i++) {
+      const more = libraryExample(
+        examples,
+        invitation.split(", "),
+        platforms.filter((s) => !picks.some((p) => p.source === s)),
+        prefs.muted,
+      );
+      if (!more) break;
+      picks.push(more);
+    }
+    return picks;
+  }, [
+    shared,
+    invitation,
+    deferred,
+    input,
+    samples,
+    example,
+    examples,
+    platforms,
+    prefs.muted,
+  ]);
   const selected = (term: string) =>
     input
       .split(/[,，]/)
@@ -292,8 +335,8 @@ export function Landing({
     ? canLookup && lookup
       ? "Finding…"
       : "Opening…"
-    : starterMix
-      ? starterLabel
+    : instant
+      ? "Show posts"
       : choice.kind === "editor"
         ? "Preview feed"
         : choice.kind === "browse" &&
@@ -317,9 +360,6 @@ export function Landing({
           </a>
           <NavbarPins items={theme.decals} />
           <a href="#how">How it works</a>
-          <a className="coverExplore" href="#explore">
-            Explore
-          </a>
           <DarkMode compact />
           <a className="myFeeds" href="/?view=Home">
             {prefs.interests.length || signed ? "My feed" : "Browse feed"}
@@ -327,9 +367,9 @@ export function Landing({
         </nav>
         <main className="coverIntro">
           <h1>
-            Build a feed for{" "}
+            {shared ? "Try this" : "Stop switching"}{" "}
             <span>
-              any topic.
+              {shared ? "feed." : "apps."}
               <svg
                 viewBox="0 0 460 110"
                 preserveAspectRatio="none"
@@ -365,11 +405,19 @@ export function Landing({
             </span>
           </h1>
           <p>
-            {prefs.interests.length && !prefs.paused
-              ? "Add a topic to your feed or open the editor to make a separate one."
-              : signed
-                ? "Choose what you want to see from across the web."
-                : "Videos, posts and articles from across the web. No signup needed."}
+            {shared ? (
+              "Someone shared these topics with you. Choose which ones to keep."
+            ) : prefs.interests.length && !prefs.paused ? (
+              "Follow another interest across the web. Your other topics stay in your feed."
+            ) : (
+              <>
+                Pick a topic. Get posts, videos and articles from across the web
+                in one feed you control.
+                {!signed && (
+                  <span className="joinNote"> No signup needed.</span>
+                )}
+              </>
+            )}
           </p>
           <form
             className="topicForm"
@@ -379,7 +427,7 @@ export function Landing({
               const typed = String(
                 new FormData(e.currentTarget).get("topics") ?? "",
               ).trim();
-              void submit(typed || starterMix);
+              void submit(typed);
             }}
           >
             <Search aria-hidden />
@@ -388,12 +436,14 @@ export function Landing({
               name="topics"
               autoComplete="off"
               maxLength={414}
-              disabled={saving}
+              disabled={!ready || saving}
               enterKeyHint="go"
               placeholder={
-                prefs.interests.length ? "Add a topic…" : "Type a topic…"
+                prefs.interests.length ? "Add a topic…" : "Choose a topic…"
               }
-              aria-describedby={error ? "topicError" : undefined}
+              aria-describedby={
+                error ? "topicError" : instant ? "topics" : undefined
+              }
               aria-invalid={!!error}
               value={input}
               onChange={(e) => {
@@ -403,16 +453,47 @@ export function Landing({
             />
             <button
               type="submit"
-              disabled={saving}
+              disabled={!ready || saving}
               aria-busy={saving}
-              title={starterMix ? "Build a feed with " + starterMix : undefined}
-              aria-describedby={starterMix ? "topics" : undefined}
             >
               {label}
             </button>
           </form>
-          {!!picks.length &&
-            !error &&
+          {shared && (
+            <section
+              className="sharedPreview"
+              aria-label="Shared topic preview"
+            >
+              <div className="sharedTopics">
+                {current.map((t) => (
+                  <button
+                    key={t}
+                    aria-label={"Remove " + t}
+                    onClick={() => {
+                      const rest = current.filter((v) => v !== t).join(", ");
+                      typeTopic(rest);
+                      setInvitation(rest);
+                    }}
+                  >
+                    {t} ×
+                  </button>
+                ))}
+              </div>
+              {sharedPosts.map((p) => (
+                <a key={p.id} href={p.url} target="_blank" rel="noreferrer">
+                  <Brand s={p.source} />
+                  <span dir="auto">{p.excerpt}</span>
+                  <ArrowUpRight aria-hidden />
+                </a>
+              ))}
+              {!sharedPosts.length && deferred === input && (
+                <p>No recent matches in your library. Try another topic.</p>
+              )}
+            </section>
+          )}
+          {!shared &&
+            !!picks.length &&
+            (!error || instant) &&
             !!parsed.topics &&
             current.length < 8 && (
               <div
@@ -494,7 +575,7 @@ export function Landing({
             </p>
           )}
 
-          {example && deferred === input && !error && (
+          {!shared && example && deferred === input && !error && (
             <a
               className="libraryHit"
               href={example.url}
@@ -528,7 +609,7 @@ export function Landing({
             </button>
           )}
         </main>
-        <TopicFolder look={look} />
+        {!shared && <TopicFolder look={look} />}
         <div className="topicExtras">
           <div
             className="extraLinks"

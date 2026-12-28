@@ -46,3 +46,15 @@ Record first tap, time to first relevant post, backtracking, accidental editor o
 The public page still offered “open” as a standalone subject. Landing and Tune now use the same suggestion policy. Full phrases such as “open source” still qualify. Manual topics are unaffected.
 
 On the same public snapshot, the median time for the local Node starter-topic function fell from 331 ms to 13 ms across three cold runs per implementation. The input contained 1,104 recent entries and 397 candidate terms. The new code indexes the words from each entry once and checks exact phrases and punctuation against matching entries. With the same eligibility rule applied to both implementations, the suggestion order matched across the one-day, seven-day and all-time windows. This is a function benchmark. Network and page rendering time are excluded.
+
+## One topic across apps
+
+A new visitor should be able to answer “Why use this?” by following a subject they already check in several apps. The first action is picking that subject. Show real matching posts before asking the reader to name a feed or learn about ranking.
+
+- Home keeps the feed, topic picker and filters together. The menu holds secondary tools and privacy. The official Mindcase badge retains its own space.
+- A new feed waits for a topic or a deliberate choice to see all topics. Preview and save work with default settings. Naming, sources and ranking sit inside Customize feed. Editing or remixing an existing feed preserves its rules.
+- Copy topic link in Tune shares just the visible terms. Anyone with the link can read those terms. The preview uses the recipient’s available posts and filters. Opening it leaves their interests intact. Publishing a feed shares the actual configuration through the existing public feed flow.
+
+Local browser checks cover choosing a topic, opening an invitation without changing interests, adjusting a draft, refreshing, reviewing publication and saving privately. The mobile layout check reserves a 156 × 28 frame without loading tracking. These checks cannot establish comprehension.
+
+For the next test, send a topic link to a small group that follows the subject. Give no instructions. Ask each person to describe what the link offers, find one useful post, and send a different topic to a friend. Record where they hesitate, what they think will be public and whether they need help. Compare with people who land on the homepage.

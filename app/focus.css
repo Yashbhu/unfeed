@@ -406,6 +406,7 @@
     box-shadow: none;
     border: 0;
   }
+}
   .shell[data-skin] dialog.feedOptions[open] {
     overflow: auto;
     overscroll-behavior: contain;
@@ -557,7 +558,6 @@
     width: 100%;
     margin: 10px 0 20px;
   }
-}
 @media (max-width: 364px) {
   .shell[data-reading="home"] > header .bar > .word {
     font-size: 25px;
@@ -792,12 +792,6 @@
 }
 .shell .focusSheet .fieldTitle .editList:hover {
   color: var(--ink);
-}
-.mobilePrivacy a {
-  color: inherit;
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
 }
 @media (min-width: 741px) {
   .mobileReaderTitle {

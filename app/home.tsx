@@ -14,6 +14,8 @@ import {
 } from "../lib/reading-window";
 import type { Card, MyCard } from "../lib/profile";
 import { useViewerGuard } from "./session";
+import { TopicLink } from "./topic-link";
+import { knownTerms } from "../lib/twins";
 import { ActiveFilters, FeedBoundary } from "./reader-refinements";
 import { graphTrigger, ReaderNav } from "./reader-nav";
 import { FeedRun, differentSelection } from "../lib/feed-run";
@@ -134,14 +136,7 @@ import {
   Network,
   Pencil,
 } from "lucide-react";
-import {
-  base,
-  coverUrl,
-  signals,
-  type Algo,
-  type Config,
-  type Pref,
-} from "../lib/model";
+import { base, signals, type Algo, type Config, type Pref } from "../lib/model";
 import { availableSources, sources, type Source } from "../lib/platforms";
 import { pageTitle, feedSummary } from "../lib/public-pages";
 import type { Ranked, History } from "../lib/rank";
@@ -230,6 +225,7 @@ export default function Home({
     }>(),
     [preview, show] = useState<Config>(),
     [prefs, personalize] = useState<Pref>();
+  const beforeEditor = useRef<string[]>([]);
   const [rename, renameFeed] = useState<Algo>();
   const [sourcesFirst, setSourcesFirst] = useState(false);
   const [topicDraft, setTopicDraft] = useState("");
@@ -893,7 +889,7 @@ export default function Home({
       )
         return false;
     } else if (
-      (page === "Discover" && !history.state?.unfeedEditor) ||
+      !history.state?.unfeedEditor ||
       loadView("route." + userKey, readerRoute) !== route
     )
       return false;
@@ -1700,8 +1696,12 @@ export default function Home({
           excerpt: [post.title, post.body].join(" ").slice(0, 600),
         }));
     return starterTopics(
-      orbitTopics(data.algos, examples, data.day).slice(0, 96),
+      [
+        ...orbitTopics(data.algos, examples, data.day).slice(0, 96),
+        ...knownTerms,
+      ],
       examples,
+      data.prefs.muted,
     );
   }, [!!editor, data, draftHours]);
   const age = data?.prefs.homeHours ?? (data?.samples ? 0 : defaultHomeHours);
@@ -1761,6 +1761,8 @@ export default function Home({
     : !special && !editor && !catalog
       ? theme.canvas
       : undefined;
+  const simpleHome =
+    focusHome && !canvas && !theme.panels && theme.layout !== "wide";
   usePositions(
     editor
       ? draftKey(userKey, editor.original?.id, editor.fork)
@@ -1840,6 +1842,20 @@ export default function Home({
           draftKey(userKey, fork ? undefined : a?.id, fork ? a?.id : undefined),
         undefined,
       );
+    if (data && !data.samples && !a && !draft) {
+      const posts = data.items.map(({ post }) => ({
+        ...post,
+        excerpt: [post.title, post.body].join(" ").slice(0, 600),
+      }));
+      beforeEditor.current = starterTopics(
+        [
+          ...orbitTopics(data.algos, posts, data.day).slice(0, 96),
+          ...knownTerms,
+        ],
+        posts,
+        data.prefs.muted,
+      );
+    } else beforeEditor.current = [];
     const initial =
       draft ??
       resume?.initial ??
@@ -2270,11 +2286,14 @@ export default function Home({
       }
       onClick={localLink}
       data-reading={focusHome ? "home" : undefined}
+      data-simple={simpleHome || undefined}
       data-skin={theme.skin ?? "Butter"}
       data-tinted={!!theme.tint}
       data-canvas={!!canvas}
       data-design={designing}
-      data-resize={!canvas && (studio || (!editor && !catalog && !special))}
+      data-resize={
+        !simpleHome && !canvas && (studio || (!editor && !catalog && !special))
+      }
       data-flip={panels.flip}
       style={
         {
@@ -2321,65 +2340,82 @@ export default function Home({
             <a href="#content" className="skipPage">
               Skip to content
             </a>
-            <ReaderNav
-              focus={
-                focusHome ? (
-                  <div className="focusBar">
-                    <button
-                      className="focusViews"
-                      disabled={!data || !ready}
-                      aria-haspopup="dialog"
-                      aria-expanded={showOptions}
-                      aria-label={viewLabel + extraTopics + ", feed options"}
-                      onClick={() => setOptions(true)}
-                    >
-                      <span dir="auto">{viewLabel}</span>
-                      {extraTopics && <b>{extraTopics}</b>}
-                      <ChevronDown />
-                    </button>
-                    <button
-                      className="focusTune"
-                      disabled={!data || !ready}
-                      aria-label="Tune feed"
-                      aria-haspopup="dialog"
-                      onClick={() => preferences()}
-                    >
-                      <SlidersHorizontal /> Tune
-                    </button>
-                  </div>
-                ) : undefined
-              }
-              pins={theme.decals}
-              friends={friendsButton}
-              openFriends={() =>
-                data?.handle ? openSocialPanel({}) : navigate("Login")
-              }
-              page={page}
-              canBack={canBack}
-              origin={tab}
-              editing={!!editor}
-              card={data?.card}
-              handle={data?.handle}
-              ready={!!data}
-              interactive={ready}
-              go={navigate}
-              create={() => start()}
-              preferences={() => preferences()}
-              advanced={() => openAdvanced({})}
-              graph={() => {
-                if (
-                  !editor &&
-                  !studio &&
-                  page !== "Home" &&
-                  !active &&
-                  !similar &&
-                  !collection
-                )
-                  navigate("Home");
-                openMap("");
-              }}
-            />
-            <Mascot look={character} />
+            {editor ? (
+              <a href="/?view=Home" className="word" aria-label="Unfeed home">
+                unfeed.
+              </a>
+            ) : (
+              <>
+                <ReaderNav
+                  focus={
+                    focusHome ? (
+                      <div className="focusBar">
+                        <button
+                          className="focusViews"
+                          disabled={!data || !ready}
+                          aria-haspopup="dialog"
+                          aria-expanded={showOptions}
+                          aria-label={
+                            viewLabel + extraTopics + ", feed options"
+                          }
+                          onClick={() => setOptions(true)}
+                        >
+                          <span dir="auto">{viewLabel}</span>
+                          {extraTopics && <b>{extraTopics}</b>}
+                          <ChevronDown />
+                        </button>
+                        <button
+                          className="focusTune"
+                          disabled={!data || !ready}
+                          aria-label={
+                            interests.length || data?.prefs.paused
+                              ? "Tune feed"
+                              : "Pick topics"
+                          }
+                          aria-haspopup="dialog"
+                          onClick={() => preferences()}
+                        >
+                          <SlidersHorizontal />{" "}
+                          {interests.length || data?.prefs.paused
+                            ? "Tune"
+                            : "Pick topics"}
+                        </button>
+                      </div>
+                    ) : undefined
+                  }
+                  pins={theme.decals}
+                  friends={friendsButton}
+                  openFriends={() =>
+                    data?.handle ? openSocialPanel({}) : navigate("Login")
+                  }
+                  page={page}
+                  canBack={canBack}
+                  origin={tab}
+                  editing={!!editor}
+                  card={data?.card}
+                  handle={data?.handle}
+                  ready={!!data}
+                  interactive={ready}
+                  go={navigate}
+                  create={() => start()}
+                  preferences={() => preferences()}
+                  advanced={() => openAdvanced({})}
+                  graph={() => {
+                    if (
+                      !editor &&
+                      !studio &&
+                      page !== "Home" &&
+                      !active &&
+                      !similar &&
+                      !collection
+                    )
+                      navigate("Home");
+                    openMap("");
+                  }}
+                />
+                <Mascot look={character} />
+              </>
+            )}
           </div>
         </header>
       )}
@@ -2505,7 +2541,7 @@ export default function Home({
             {designing && character === "Off" && "Mascot off"}
           </div>
         )}
-        {(!special || studio || editor) && (!explore || editor) && (
+        {!editor && (!special || studio) && !explore && (
           <div className={canvas ? "freeLibrary" : "libraryRail"}>
             {!special || studio || editor ? (
               <div
@@ -2578,211 +2614,229 @@ export default function Home({
             ) : null}
           </div>
         )}{" "}
-        {data && !editor && (!special || designing) && !catalog && (
-          <div className="railPanel" style={layoutStyle(canvas, "Controls")}>
-            {grip("Controls")}
-            {active?.blendWith ? (
-              <BlendRoom
-                key={JSON.stringify([data.handle, active.id, active.blendWith])}
-                handle={active.blendWith}
-                room={active.id.slice("blend-".length)}
-                intent={
-                  blendIntent?.feed === id ? blendIntent.action : undefined
-                }
-                consume={() => requestBlend(undefined)}
-                suggestions={data.prefs.paused ? [] : data.prefs.interests}
-                changed={refreshBlend}
-                read={(count) =>
-                  set((prev) =>
-                    prev && prev.handle === data.handle
-                      ? {
-                          ...prev,
-                          friendUnread: Math.max(
-                            0,
-                            (prev.friendUnread ?? 0) - count,
-                          ),
-                        }
-                      : prev,
-                  )
-                }
-              />
-            ) : collection ? (
-              <div className="savedGuide">
-                <h2>
-                  {data.items.length
-                    ? "Sources"
-                    : likes
-                      ? "Your likes"
-                      : "Your bookmarks"}
-                </h2>
-                {data.items.length ? (
-                  <>
-                    <div className="savedSources">
-                      {Array.from(
-                        new Set(data.items.map((r) => r.post.source)),
-                      ).map((source) => (
-                        <button
-                          key={source}
-                          onClick={() => {
-                            pinSource(
-                              selectedSource === source ? undefined : source,
-                            );
-                            more(20);
-                          }}
-                          aria-pressed={selectedSource === source}
-                        >
-                          <Brand s={source} />
-                          {source}
-                          <b>
-                            {
-                              data.items.filter((r) => r.post.source === source)
-                                .length
-                            }
-                          </b>
-                        </button>
-                      ))}
-                    </div>
-                  </>
-                ) : (
-                  <p>
-                    {likes
-                      ? "Tap a heart to keep a post here."
-                      : "Tap a bookmark to read it later."}
-                  </p>
-                )}
-                <button
-                  className="mixSources"
-                  onClick={() => navigate("Explore")}
-                >
-                  <Compass />
-                  Discover feeds <ArrowRight />
-                </button>
-              </div>
-            ) : (
-              <>
-                <h2>
-                  {similar
-                    ? "Similar to likes"
-                    : active
-                      ? "Tune this feed"
-                      : "Your feed"}
-                </h2>
-                {data.handle && page === "Home" && (
-                  <span className="ownerLine">@{data.handle}</span>
-                )}
-                {similar ? (
-                  <p>Recommendations from posts you liked.</p>
-                ) : active?.config.description ? (
-                  <p>{active.config.description}</p>
-                ) : !imported.length ? (
-                  <p>No posts imported yet.</p>
-                ) : page === "Home" && data.prefs.paused ? (
-                  <p>Personalization paused.</p>
-                ) : null}
-                <div className="topicStack">
-                  {(active?.config.topics ?? data.prefs.interests)
-                    .slice(0, 5)
-                    .map((t, i) => (
-                      <span key={i}>{t}</span>
-                    ))}
-                </div>
-                {active && (
-                  <div className="weights">
-                    {signals.map((name, i) => (
-                      <label key={name}>
-                        <span>
-                          {name}
-                          <b>{active.config.weights[i]}</b>
-                        </span>
-                        <meter
-                          min="0"
-                          max="100"
-                          value={active.config.weights[i]}
-                        />
-                      </label>
-                    ))}
-                  </div>
-                )}
-                <button
-                  className="primary"
-                  onClick={() =>
-                    active ? start(active, !active.mine) : preferences()
+        {data &&
+          !simpleHome &&
+          !editor &&
+          (!special || designing) &&
+          !catalog && (
+            <div className="railPanel" style={layoutStyle(canvas, "Controls")}>
+              {grip("Controls")}
+              {active?.blendWith ? (
+                <BlendRoom
+                  key={JSON.stringify([
+                    data.handle,
+                    active.id,
+                    active.blendWith,
+                  ])}
+                  handle={active.blendWith}
+                  room={active.id.slice("blend-".length)}
+                  intent={
+                    blendIntent?.feed === id ? blendIntent.action : undefined
                   }
-                >
-                  {active ? (
-                    active.mine ? (
-                      "Edit feed"
-                    ) : (
-                      "Remix feed"
+                  consume={() => requestBlend(undefined)}
+                  suggestions={data.prefs.paused ? [] : data.prefs.interests}
+                  changed={refreshBlend}
+                  read={(count) =>
+                    set((prev) =>
+                      prev && prev.handle === data.handle
+                        ? {
+                            ...prev,
+                            friendUnread: Math.max(
+                              0,
+                              (prev.friendUnread ?? 0) - count,
+                            ),
+                          }
+                        : prev,
                     )
-                  ) : (
+                  }
+                />
+              ) : collection ? (
+                <div className="savedGuide">
+                  <h2>
+                    {data.items.length
+                      ? "Sources"
+                      : likes
+                        ? "Your likes"
+                        : "Your bookmarks"}
+                  </h2>
+                  {data.items.length ? (
                     <>
-                      <SlidersHorizontal /> Tune feed
+                      <div className="savedSources">
+                        {Array.from(
+                          new Set(data.items.map((r) => r.post.source)),
+                        ).map((source) => (
+                          <button
+                            key={source}
+                            onClick={() => {
+                              pinSource(
+                                selectedSource === source ? undefined : source,
+                              );
+                              more(20);
+                            }}
+                            aria-pressed={selectedSource === source}
+                          >
+                            <Brand s={source} />
+                            {source}
+                            <b>
+                              {
+                                data.items.filter(
+                                  (r) => r.post.source === source,
+                                ).length
+                              }
+                            </b>
+                          </button>
+                        ))}
+                      </div>
                     </>
+                  ) : (
+                    <p>
+                      {likes
+                        ? "Tap a heart to keep a post here."
+                        : "Tap a bookmark to read it later."}
+                    </p>
                   )}
-                  <ArrowRight />
-                </button>
-                {page === "Home" && (
-                  <div className="orderDeck">
-                    <h3>Feed order</h3>
-                    <div role="group" aria-label="Feed order">
-                      {sorts.map(([key, label]) => (
-                        <button
-                          key={key}
-                          aria-pressed={sort === key}
-                          onClick={() => chooseOrder(key)}
-                        >
-                          {label}
-                        </button>
+                  <button
+                    className="mixSources"
+                    onClick={() => navigate("Explore")}
+                  >
+                    <Compass />
+                    Discover feeds <ArrowRight />
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <h2>
+                    {similar
+                      ? "Similar to likes"
+                      : active
+                        ? "Tune this feed"
+                        : "Your feed"}
+                  </h2>
+                  {data.handle && page === "Home" && (
+                    <span className="ownerLine">@{data.handle}</span>
+                  )}
+                  {similar ? (
+                    <p>Recommendations from posts you liked.</p>
+                  ) : active?.config.description ? (
+                    <p>{active.config.description}</p>
+                  ) : !imported.length ? (
+                    <p>No posts imported yet.</p>
+                  ) : page === "Home" && data.prefs.paused ? (
+                    <p>Personalization paused.</p>
+                  ) : null}
+                  {focusHome && !interests.length && !data.prefs.paused && (
+                    <p className="whyTune">
+                      Choose a topic to follow across apps. See new posts and
+                      videos together here.
+                    </p>
+                  )}
+                  <div className="topicStack">
+                    {(active?.config.topics ?? data.prefs.interests)
+                      .slice(0, 5)
+                      .map((t, i) => (
+                        <span key={i}>{t}</span>
+                      ))}
+                  </div>
+                  {active && (
+                    <div className="weights">
+                      {signals.map((name, i) => (
+                        <label key={name}>
+                          <span>
+                            {name}
+                            <b>{active.config.weights[i]}</b>
+                          </span>
+                          <meter
+                            min="0"
+                            max="100"
+                            value={active.config.weights[i]}
+                          />
+                        </label>
                       ))}
                     </div>
-                  </div>
-                )}
-                {!designing && (
-                  <div className="mixNote">
-                    <button
-                      className="graphAction"
-                      {...graphTrigger(ready)}
-                      onClick={() => openMap("")}
-                    >
-                      <Orbit /> Explore connections <ArrowUpRight />
-                    </button>
-                    {data.prefs.paused ? (
-                      <p>Personalization paused.</p>
-                    ) : sort !== "personal" ? (
-                      <p>Switch to Ranked to use feedback.</p>
-                    ) : activeNodes.length ? (
-                      <div className="branchTease">
-                        {activeNodes
-                          .filter(
-                            (n) =>
-                              n.kind === "interest" ||
-                              n.kind === "saved" ||
-                              n.kind === "less" ||
-                              n.kind === "liked" ||
-                              n.posts.length > 1,
-                          )
-                          .slice(0, 4)
-                          .map((n) => (
-                            <button
-                              key={n.kind + n.label}
-                              {...graphTrigger(ready)}
-                              onClick={() => openMap({ branch: branchId(n) })}
-                              aria-haspopup="dialog"
-                              title={"See matches for " + n.label}
-                            >
-                              <span dir="auto">{n.label}</span>
-                              <b>{n.posts.length}</b>
-                            </button>
-                          ))}
+                  )}
+                  <button
+                    className="primary"
+                    onClick={() =>
+                      active ? start(active, !active.mine) : preferences()
+                    }
+                  >
+                    {active ? (
+                      active.mine ? (
+                        "Edit feed"
+                      ) : (
+                        "Remix feed"
+                      )
+                    ) : (
+                      <>
+                        <SlidersHorizontal />{" "}
+                        {interests.length || data.prefs.paused
+                          ? "Tune feed"
+                          : "Pick topics"}
+                      </>
+                    )}
+                    <ArrowRight />
+                  </button>
+                  {page === "Home" && (
+                    <div className="orderDeck">
+                      <h3>Feed order</h3>
+                      <div role="group" aria-label="Feed order">
+                        {sorts.map(([key, label]) => (
+                          <button
+                            key={key}
+                            aria-pressed={sort === key}
+                            onClick={() => chooseOrder(key)}
+                          >
+                            {label}
+                          </button>
+                        ))}
                       </div>
-                    ) : null}
-                  </div>
-                )}
-              </>
-            )}
-          </div>
-        )}
+                    </div>
+                  )}
+                  {!designing && (
+                    <div className="mixNote">
+                      <button
+                        className="graphAction"
+                        {...graphTrigger(ready)}
+                        onClick={() => openMap("")}
+                      >
+                        <Orbit /> Explore connections <ArrowUpRight />
+                      </button>
+                      {data.prefs.paused ? (
+                        <p>Personalization paused.</p>
+                      ) : sort !== "personal" ? (
+                        <p>Switch to Ranked to use feedback.</p>
+                      ) : activeNodes.length ? (
+                        <div className="branchTease">
+                          {activeNodes
+                            .filter(
+                              (n) =>
+                                n.kind === "interest" ||
+                                n.kind === "saved" ||
+                                n.kind === "less" ||
+                                n.kind === "liked" ||
+                                n.posts.length > 1,
+                            )
+                            .slice(0, 4)
+                            .map((n) => (
+                              <button
+                                key={n.kind + n.label}
+                                {...graphTrigger(ready)}
+                                onClick={() => openMap({ branch: branchId(n) })}
+                                aria-haspopup="dialog"
+                                title={"See matches for " + n.label}
+                              >
+                                <span dir="auto">{n.label}</span>
+                                <b>{n.posts.length}</b>
+                              </button>
+                            ))}
+                        </div>
+                      ) : null}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          )}
         {data && catalog && !explore && !editor && (
           <div className="railPanel">
             <h2>Start a feed</h2>
@@ -2935,12 +2989,20 @@ export default function Home({
             onCancel={() => personalize(undefined)}
           >
             <div className="row">
-              <h2>Tune feed</h2>
+              <h2>
+                {interests.length || prefs.paused ? "Tune feed" : "Pick topics"}
+              </h2>
               <button aria-label="Close" onClick={() => personalize(undefined)}>
                 <X />
               </button>
             </div>
             <div className="preferenceFields">
+              {!interests.length && !prefs.paused && (
+                <p className="whyTune">
+                  Follow a topic across apps. See new posts, videos and articles
+                  together here.
+                </p>
+              )}
               {data && (
                 <TuneTopics
                   data={data}
@@ -2949,6 +3011,9 @@ export default function Home({
                   raw={topicDraft}
                   write={setTopicDraft}
                 />
+              )}
+              {!prefs.paused && !preferenceIssue && !!appliedTopics.length && (
+                <TopicLink topics={appliedTopics} />
               )}
               <button
                 type="button"
@@ -3254,7 +3319,9 @@ export default function Home({
           <div className={editor ? "split" : ""}>
             {editor && (
               <Editor
-                suggested={editorIdeas}
+                suggested={
+                  editorIdeas.length ? editorIdeas : beforeEditor.current
+                }
                 interests={data.prefs.paused ? [] : data.prefs.interests}
                 requested={editor.requested}
                 previewed={preview}
@@ -3295,7 +3362,14 @@ export default function Home({
                   if (history.state?.unfeedEditor && history.state?.unfeedFrom)
                     history.back();
                   else navigate(page, id, false);
-                  if (!discard) say("Draft kept in this tab");
+                  if (
+                    !discard &&
+                    loadView(
+                      draftKey(userKey, editor.original?.id, editor.fork),
+                      builder,
+                    )
+                  )
+                    say("Draft kept in this tab");
                 }}
                 save={(config, publish, run) =>
                   act(
@@ -3331,6 +3405,31 @@ export default function Home({
                 <Dividers theme={theme} change={previewTheme} />
               )}
 
+              {focusHome && (
+                <div className="readerLine">
+                  <h1 dir="auto">
+                    {viewLabel}
+                    {extraTopics}
+                  </h1>
+                  <button
+                    onClick={() => setOptions(true)}
+                    aria-haspopup="dialog"
+                    aria-expanded={showOptions}
+                  >
+                    Filters <ChevronDown />
+                  </button>
+                  <button
+                    className="pickAction"
+                    onClick={() => preferences()}
+                    aria-haspopup="dialog"
+                  >
+                    <SlidersHorizontal />
+                    {interests.length || data.prefs.paused
+                      ? "Tune feed"
+                      : "Pick topics"}
+                  </button>
+                </div>
+              )}
               <FeedControls
                 home={focusHome}
                 opened={showOptions}
@@ -3338,7 +3437,7 @@ export default function Home({
               >
                 {editor ? (
                   <div className="liveHead">
-                    <h2>Live preview</h2>
+                    <h2>Preview</h2>
                     <button
                       className="backToRules"
                       onClick={() => {
@@ -3349,19 +3448,9 @@ export default function Home({
                     >
                       Edit rules
                     </button>
-                    {preview && (
-                      <img
-                        width={42}
-                        height={42}
-                        className="liveCover"
-                        src={coverUrl(preview)}
-                        alt=""
-                      />
-                    )}
-                    <em>{preview?.name}</em>
-                    <small aria-live="polite">
-                      {waiting ? "Updating…" : data.items.length + " posts"}
-                    </small>
+                    <em dir="auto">
+                      {preview?.topics.join(", ") || "All topics"}
+                    </em>
                   </div>
                 ) : studio ? (
                   <div className="previewTools">
@@ -3866,7 +3955,7 @@ export default function Home({
                     />
                   </div>
                 )}
-                {!studio && (!collection || editor) && (
+                {!studio && !editor && !collection && (
                   <details className="feedInfo" {...disclosure("insights")}>
                     <summary
                       aria-label={editor ? "Sources & dates" : "Feed details"}
@@ -4847,36 +4936,38 @@ export default function Home({
                   </button>
                 </div>
               )}
-              {shownItems.length > 0 && !shortFeed && (
-                <Continue
-                  key={viewKey}
-                  limit={limit}
-                  total={shownItems.length}
-                  pending={extending}
-                  disabled={busy || loading || waiting}
-                  retry={pageError}
-                  remote={remote}
-                  hasMore={!editor && !collection && data.hasMore}
-                  capped={!editor && data.windowFull}
-                  next={() => {
-                    if (loading || extending || busy || waiting) return;
-                    if (limit < shownItems.length) more((v) => v + pageStep);
-                    else if ((data.hasMore || remote) && !editor)
-                      read(
-                        page,
-                        id,
-                        null,
-                        sort,
-                        false,
-                        true,
-                        false,
-                        undefined,
-                        remote ? "scroll" : true,
-                      );
-                  }}
-                  explore={() => navigate("Explore")}
-                />
-              )}
+              {shownItems.length > 0 &&
+                !shortFeed &&
+                (!editor || limit < shownItems.length) && (
+                  <Continue
+                    key={viewKey}
+                    limit={limit}
+                    total={shownItems.length}
+                    pending={extending}
+                    disabled={busy || loading || waiting}
+                    retry={pageError}
+                    remote={remote}
+                    hasMore={!editor && !collection && data.hasMore}
+                    capped={!editor && data.windowFull}
+                    next={() => {
+                      if (loading || extending || busy || waiting) return;
+                      if (limit < shownItems.length) more((v) => v + pageStep);
+                      else if ((data.hasMore || remote) && !editor)
+                        read(
+                          page,
+                          id,
+                          null,
+                          sort,
+                          false,
+                          true,
+                          false,
+                          undefined,
+                          remote ? "scroll" : true,
+                        );
+                    }}
+                    explore={() => navigate("Explore")}
+                  />
+                )}
               {loading && !data.items.length && (
                 <div className="readingIn" role="status">
                   <span className="screenReader">Loading posts…</span>

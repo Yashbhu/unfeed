@@ -41,7 +41,8 @@ test("Landing prioritizes reading and still links directly to the feed library",
         'href="/?view=Home">' + (signed ? "My feed" : "Browse feed") + "</a>",
       ),
     );
-    assert.match(top, /href="#explore"/);
+    assert.match(top, /href="#how"/);
+    assert.match(html, /href="\/\?view=Explore"/);
     assert.match(html.split("<footer")[1], /Studio/);
   }
 });

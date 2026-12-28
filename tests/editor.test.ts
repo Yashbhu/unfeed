@@ -68,3 +68,28 @@ test("new, edit, remix and account draft keys are independent", () => {
     5,
   );
 });
+
+test("a fresh feed needs an explicit topic or an intentional all-topics preview", () => {
+  const html = renderToStaticMarkup(
+    createElement(Editor, {
+      initial: { ...base, name: "My mix", topics: [] },
+      suggested: ["Photography"],
+      coverage: [],
+      restore: {},
+      busy: false,
+      published: false,
+      memoryKey: "test",
+      style: original,
+      save: () => {},
+      cancel: () => {},
+      onPreview: () => {},
+    }),
+  );
+  assert.match(html, /What do you want to follow/);
+  assert.match(html, /Photography/);
+  assert.match(html, /Start with all topics/);
+  assert.doesNotMatch(
+    html,
+    /Draft saved|Save privately|Publish|Feed name|Advanced settings/,
+  );
+});

@@ -160,8 +160,7 @@ html[data-mode="pitch"]
     .canvasBar,
     .canvasBar details > div
   ),
-html[data-mode="pitch"] .shell.entryFlow[data-skin] .entryStage .space,
-html[data-mode="pitch"] .shell ~ .mobilePrivacy {
+html[data-mode="pitch"] .shell.entryFlow[data-skin] .entryStage .space {
   background: #000;
   color: var(--type-bright);
   border-color: var(--edge);

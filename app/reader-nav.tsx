@@ -179,7 +179,7 @@ export function ReaderNav({
         onClick={create}
       >
         <Plus aria-hidden />
-        <span>Create</span>
+        <span>New feed</span>
       </button>
       <button
         className="navGraph"
@@ -239,6 +239,22 @@ export function ReaderNav({
               <X />
             </button>
           </div>
+          <div className="menuDestinations">
+            {destinations
+              .filter(([route]) => route === "Saved" || route === "My feeds")
+              .map(([route, label, Icon]) => (
+                <button
+                  key={route}
+                  onClick={() => {
+                    dialog.current?.close();
+                    go(route);
+                  }}
+                >
+                  <Icon />
+                  {route === "My feeds" ? "My feeds" : label}
+                </button>
+              ))}
+          </div>
           {!handle && focus && (
             <button
               className="focusSignIn"
@@ -275,6 +291,7 @@ export function ReaderNav({
             <button
               key={label}
               className={Icon === Palette ? "menuStudio" : undefined}
+              disabled={Icon === Network && !(ready && interactive)}
               onClick={() => {
                 dialog.current?.close();
                 action();

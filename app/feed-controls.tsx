@@ -1,8 +1,7 @@
-import { useEffect, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { X } from "lucide-react";
 
-// On phones, the same controls open above the current reading position.
-// Desktop keeps them inline. The reader and post media stay mounted.
+// Filters open above the current reading position at any width. The reader and post media stay mounted.
 export function FeedControls({
   home,
   opened,
@@ -14,15 +13,6 @@ export function FeedControls({
   close: () => void;
   children: ReactNode;
 }) {
-  useEffect(() => {
-    if (!home || !opened) return;
-    const wide = matchMedia("(min-width:741px)");
-    const leave = () => {
-      if (wide.matches) close();
-    };
-    wide.addEventListener("change", leave);
-    return () => wide.removeEventListener("change", leave);
-  }, [home, opened, close]);
   if (!home || !opened) return <>{children}</>;
   return (
     <dialog

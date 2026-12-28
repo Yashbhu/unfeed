@@ -58,7 +58,6 @@ html[data-site-skin] .front .frontTop {
   background-color: transparent;
 }
 html[data-site-skin] .privacyPage article,
-html[data-site-skin] .shell ~ .mobilePrivacy,
 html[data-site-skin] #viewerCheck {
   background: var(--site-paper);
 }
