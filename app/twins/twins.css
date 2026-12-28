@@ -642,6 +642,9 @@ html[data-mode="pitch"] .ttResult h1 span::before {
   text-underline-offset: 3px;
 }
 .ttDialog {
+  inset: 0;
+  margin: auto;
+  max-height: calc(100dvh - 32px);
   max-width: min(92%, 475px);
   border: 2px solid var(--tt-ink);
   padding: 0;
@@ -654,8 +657,9 @@ html[data-mode="pitch"] .ttResult h1 span::before {
   padding: 30px;
 }
 .ttDialog .ttQuiet {
-  float: right;
-  width: 36px;
+  align-self: flex-end;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   background: var(--tt-tag);
 }
@@ -954,6 +958,11 @@ html[data-mode="pitch"] .ttResult h1 span::before {
   display: flex;
   align-items: center;
   justify-content: center;
+}
+/* The feed's article link normally covers the entire card. Keep the PNG
+   download target inside its button so the preview and Close stay usable. */
+.ttExport .ttMain::after {
+  content: none;
 }
 .ttExport article p {
   font-size: 14px;
