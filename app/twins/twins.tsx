@@ -18,7 +18,10 @@ import {
   clean,
   invite,
   cardIdentity,
-  match,
+  compareTaste,
+  personality,
+  type Habits,
+  type Answer,
   parseInvite,
   validName,
   type Taste,
@@ -30,11 +33,12 @@ import { DarkMode } from "../dark-mode";
 import { TasteCard, cardPNG } from "./card";
 import { SparkSticker } from "./art";
 
+import { Instinct } from "./habits";
 import { Launch } from "./launch";
 import { Duel } from "./duel";
 
 function Score({ mine, other }: { mine: Taste; other: Taste }) {
-  const { score, pairs } = match(mine.picks, other.picks, mine.v === 2);
+  const { score, pairs } = compareTaste(mine, other);
   const [shown, setShown] = useState(score);
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -58,7 +62,7 @@ function Score({ mine, other }: { mine: Taste; other: Taste }) {
       </h1>
       <p className="ttIntro">
         {score === 100
-          ? "Internet twins. Every pick matched."
+          ? "Scrollmates. Every pick matched."
           : score >= 66
             ? "You share most of your interests."
             : score >= 33
@@ -70,12 +74,22 @@ function Score({ mine, other }: { mine: Taste; other: Taste }) {
       </div>
       <div className="ttPairs">
         <div>
-          <b>{mine.name || cardIdentity(mine).title}</b>
+          <b>
+            {mine.name || cardIdentity(mine).title}
+            {mine.name && mine.habits && (
+              <small>{cardIdentity(mine).title}</small>
+            )}
+          </b>
           <Heart />
-          <b>{other.name || cardIdentity(other).title}</b>
+          <b>
+            {other.name || cardIdentity(other).title}
+            {other.name && other.habits && (
+              <small>{cardIdentity(other).title}</small>
+            )}
+          </b>
         </div>
-        {pairs.map(({ left, right, points }) => (
-          <div key={left || right}>
+        {pairs.map(({ left, right, points }, i) => (
+          <div key={i}>
             <span>{left || "—"}</span>
             <em data-pts={points}>
               {["Different", "Related", "Same"][points]}
@@ -108,6 +122,11 @@ function Help({ pop }: { pop: React.RefObject<HTMLDialogElement | null> }) {
         </button>
         <h2 id="ttHow">How it works</h2>
         <p>
+          <b>Find your scroll style.</b> Two questions shape your character.
+          Choose a deep dive for a tighter feed or a surprise for more variety.
+          You can also skip straight to posts.
+        </p>
+        <p>
           <b>Keep the one you’d read.</b> Each button names the interest you’ll
           keep. Press 1 or 2, or tap Neither for another pair. The next round
           looks for something related and something new.
@@ -119,13 +138,15 @@ function Help({ pop }: { pop: React.RefObject<HTMLDialogElement | null> }) {
         <p>
           <b>Send a challenge.</b> Friends get your topic matchups where
           possible. Posts can change. Each identical pick scores two points, a
-          related category scores one. Each pick counts once. Your score is the
-          percentage of all available points. Unknown interests match exactly.
+          related category scores one. Each pick counts once. If you both answer
+          the two opening questions, each matching answer also earns two points.
+          Your score is the percentage of all available points. Unknown
+          interests match exactly.
         </p>
         <p>
-          <b>Keep control.</b> Links contain your picks and any nickname. An
-          invite also includes the alternative topics. Only you decide whether
-          to save a private feed.
+          <b>Keep control.</b> Links contain your picks, scroll style answers
+          and any nickname. An invite also includes the alternative topics. Only
+          you decide whether to save a private feed.
         </p>
       </article>
     </dialog>
@@ -133,6 +154,11 @@ function Help({ pop }: { pop: React.RefObject<HTMLDialogElement | null> }) {
 }
 
 export default function Twins() {
+  const [answers, setAnswers] = useState<Answer[]>([]);
+  const [postsOnly, skipHabits] = useState(false);
+  const [replays, replay] = useState(0);
+  const habits: Habits | undefined =
+    answers.length === 2 ? [answers[0], answers[1]] : undefined;
   const [manualMode, setMode] = useState(false);
   const [choices, setChoices] = useState<Choice[]>([]);
   const [ready, hydrated] = useState(false);
@@ -155,6 +181,8 @@ export default function Twins() {
   const name = clean(nickname);
   const mine = done && { ...done, name: validName(name) ? name : "" };
   const identity = mine && cardIdentity(mine);
+  const type = mine && personality(mine);
+  const canPlay = !other || !!other.habits;
   const pair = !!mine && !!other;
   // A result only exists after hydration, so SSR never needs a request host.
   const url =
@@ -164,6 +192,8 @@ export default function Twins() {
         (other ? invite(other, mine) : invite(mine))
       : "";
   function reset() {
+    setAnswers([]);
+    skipHabits(false);
     setMode(false);
     openFeed(false);
     setChoices([]);
@@ -237,6 +267,7 @@ export default function Twins() {
             v: 2,
             name: "",
             picks: topics,
+            ...(habits ? { habits } : {}),
             rivals: choices.map((c) => c.rival ?? ""),
           },
     );
@@ -244,12 +275,12 @@ export default function Twins() {
   async function send(copyOnly: boolean) {
     if (!mine || !validName(name)) return;
     const text = other
-      ? `We matched ${match(mine.picks, other.picks, mine.v === 2).score}% on Unfeed. Can you beat us?`
-      : "We send each other posts all day. How much of our feed would we actually share?";
+      ? `We matched ${compareTaste(mine, other).score}% on Scrollmates. Can you beat us?`
+      : `I got ${identity?.title} on Scrollmates. How much of our feed would we actually share?`;
     setManual("");
     if (!copyOnly && navigator.share) {
       try {
-        await navigator.share({ title: "Internet Twins", text, url });
+        await navigator.share({ title: "Scrollmates", text, url });
         return;
       } catch (err) {
         if (err instanceof Error && err.name === "AbortError") return;
@@ -277,15 +308,24 @@ export default function Twins() {
 
   return (
     <div className={mine ? "twins tdResults" : "twins tdPlay"}>
-      <Launch />
-      <nav className="ttNav" aria-label="Internet Twins">
+      <Launch key={replays} replay={replays > 0} />
+      <nav className="ttNav" aria-label="Scrollmates">
         <a href="/?view=Discover" aria-label="Unfeed home" className="ttBrand">
           unfeed.
           <svg viewBox="0 0 36 36" aria-hidden="true">
             <path d="M17 2Q18 0 19 2L23 12L34 13Q36 14 34 16L26 23L28 33Q28 35 26 34L17 29L8 34Q6 35 6 33L8 22L1 15Q0 13 2 13L13 12Z" />
           </svg>
         </a>
-        <span className="tdTitle">Internet Twins</span>
+        <span className="tdTitle smStill">Scrollmates</span>
+        <button
+          className="tdTitle smReplay"
+          type="button"
+          aria-label="Replay Scrollmates intro"
+          title="Replay intro"
+          onClick={() => replay((n) => n + 1)}
+        >
+          Scrollmates
+        </button>
         <button className="ttQuiet" onClick={() => help.current?.showModal()}>
           <CircleHelp />
           How it works
@@ -301,6 +341,28 @@ export default function Twins() {
         ready ? (
           <Duel
             key={other ? invite(other) : "solo"}
+            prologue={
+              canPlay && !habits && !postsOnly ? (
+                <Instinct
+                  answers={answers}
+                  friend={other}
+                  change={setAnswers}
+                  skip={() => {
+                    setAnswers([]);
+                    skipHabits(true);
+                  }}
+                />
+              ) : null
+            }
+            editAnswers={
+              canPlay
+                ? () => {
+                    skipHabits(false);
+                    setAnswers([]);
+                    window.scrollTo(0, 0);
+                  }
+                : undefined
+            }
             previous={lastGame}
             choices={choices}
             setChoices={setChoices}
@@ -312,7 +374,7 @@ export default function Twins() {
           />
         ) : (
           <main className="tdBoard tdStartup">
-            <h1>Which one stays?</h1>
+            <h1>What’s your internet personality?</h1>
             <p>Keep the posts you’d read and compare your mix with a friend.</p>
           </main>
         )
@@ -371,9 +433,10 @@ export default function Twins() {
               <>
                 <div className="ttKicker">
                   <Sparkles />
-                  Your internet mix
+                  {type ? "Your scroll personality" : "Your internet mix"}
                 </div>
                 <h1 className="tdName">{identity?.title}</h1>
+                {type && <p className="smBio">{type.bio}</p>}
                 <MixSummary picks={mine.picks} />
                 <button
                   className="ttQuiet tdRead"
@@ -449,7 +512,7 @@ export default function Twins() {
               {status ||
                 (pair
                   ? "The link and QR code include both cards."
-                  : "Your link and QR code reveal your picks.")}
+                  : "Your link and QR code include your choices.")}
             </div>
             <div className="ttAlternates">
               {!shared && (
@@ -520,14 +583,19 @@ export default function Twins() {
       )}
       {mine && (!shared || opened) && (
         <ResultFeed
-          key={JSON.stringify([mine.picks, other?.picks])}
+          key={JSON.stringify([
+            mine.picks,
+            other?.picks,
+            mine.habits,
+            other?.habits,
+          ])}
           mine={mine}
           other={other}
           run={run}
         />
       )}
       <footer className="ttFoot">
-        <span>Internet Twins by Unfeed</span>
+        <span>Scrollmates by Unfeed</span>
         <a href="/privacy">Privacy</a>
       </footer>
       <Help pop={help} />
@@ -556,7 +624,7 @@ export default function Twins() {
               />
               <a
                 href={png}
-                download={pair ? "unfeed-twins.png" : "unfeed-id.png"}
+                download={pair ? "scrollmates-match.png" : "scrollmates.png"}
                 className="ttMain"
               >
                 <Download /> Download PNG

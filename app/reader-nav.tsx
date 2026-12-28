@@ -270,7 +270,7 @@ export function ReaderNav({
             </button>
           ))}
           <a className="menuFeedback" href="/twins">
-            <Blend /> Internet Twins
+            <Blend /> Scrollmates
           </a>
           <a
             className="menuFeedback"

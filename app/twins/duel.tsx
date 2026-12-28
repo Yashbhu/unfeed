@@ -204,6 +204,8 @@ function Topics({
 }
 
 type Props = {
+  prologue?: React.ReactNode;
+  editAnswers?: () => void;
   choices: Choice[];
   setChoices: (choices: Choice[]) => void;
   friend?: Taste;
@@ -214,6 +216,8 @@ type Props = {
   mode: (manual: boolean) => void;
 };
 export function Duel({
+  prologue,
+  editAnswers,
   choices,
   setChoices,
   friend,
@@ -291,6 +295,7 @@ export function Duel({
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (
+        prologue ||
         manual ||
         e.repeat ||
         e.defaultPrevented ||
@@ -314,6 +319,7 @@ export function Duel({
     document.addEventListener("keydown", key);
     return () => document.removeEventListener("keydown", key);
   });
+  if (prologue) return prologue;
   const swap = () => mode(!manual);
   return (
     <main className="tdBoard">
@@ -460,6 +466,11 @@ export function Duel({
           )}
         </button>
       </div>
+      {editAnswers && (
+        <button className="ttQuiet smEdit" onClick={editAnswers}>
+          Edit scroll style
+        </button>
+      )}
       {friend && (
         <button className="ttQuiet ttReset" onClick={solo}>
           Make a solo card instead

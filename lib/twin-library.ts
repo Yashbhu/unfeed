@@ -23,7 +23,14 @@ export const deckRequest = z
   .object({ op: z.literal("twinDeck"), page: z.number().int().min(0).max(3) })
   .strict();
 export const mixRequest = z
-  .object({ op: z.literal("twinMix"), picks: group, friend: group.optional() })
+  .object({
+    op: z.literal("twinMix"),
+    picks: group,
+    friend: group.optional(),
+    diversity: z
+      .union([z.literal(40), z.literal(68), z.literal(85), z.literal(96)])
+      .optional(),
+  })
   .strict();
 
 // The deck uses the indexed recent window of each platform. Check visibility
@@ -202,6 +209,7 @@ export async function twinMix(
   person: string,
   picks: string[],
   friend: string[] = [],
+  diversity = 85,
 ) {
   const { platforms, muted, accepts, canSearch } = await settings(person);
   const shared = new Set(friend.map(keyOf));
@@ -227,7 +235,7 @@ export async function twinMix(
   );
   const ranked = rank(
     [...indexed.values()].map((r) => r.data),
-    { ...base, topics, diversity: 85 },
+    { ...base, topics, diversity },
     { interests: [], muted },
     emptyHistory(),
     Date.now(),

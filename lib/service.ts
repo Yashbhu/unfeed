@@ -236,7 +236,7 @@ export async function service(
 ) {
   const b = request.parse(input);
   if (b.op === "twinDeck") return twinDeck(person, b.page);
-  if (b.op === "twinMix") return twinMix(person, b.picks, b.friend);
+  if (b.op === "twinMix") return twinMix(person, b.picks, b.friend, b.diversity);
   if (b.op === "twinFeed") return twinFeed(person, b.picks, b.friend);
   if (b.op === "indexSearch")
     return { entries: await searchIndex(b.term, b.source) };

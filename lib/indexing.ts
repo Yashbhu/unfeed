@@ -17,7 +17,7 @@ function configuredOrigin() {
 export const origin = configuredOrigin();
 export const absolute = (path: string) => new URL(path, origin).href;
 export const shareArt = {
-  twins: "Are we internet twins?",
+  twins: "Are we Scrollmates?",
   home: "Build your own social feed.",
   explore: "Find a feed to remix.",
   feed: "Follow it. Remix it. Make it yours.",

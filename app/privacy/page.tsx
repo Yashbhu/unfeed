@@ -28,15 +28,15 @@ export default function Privacy() {
           runs, including guests. We send no topics, account details or post
           text in those signals.
         </p>
-        <h2>Internet Twins</h2>
+        <h2>Scrollmates</h2>
         <p>
           Matchups come from Unfeed’s verified library. Picks stay in the page
-          until you reveal your card. Ranking a feed sends the selected topics
+          until you reveal your card. Ranking a feed sends the selected topics and a variety setting
           to Unfeed, without your nickname. It does not request a provider
           search. Saving a feed adds the topics you confirm to your private
           library. Signed-in readers can also opt into topic search when saving.
           This can send those topics to search services as described below.
-          Anyone with your link can read the included topics and nickname.
+          Anyone with your link can read the included topics, scroll style answers and nickname.
           Invitations may include alternative topics so a friend can play the
           same matchups. Result links include both sets of picks. The cards live
           after the # in the link. Opening a result does not send those topics

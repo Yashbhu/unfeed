@@ -1,6 +1,11 @@
 import { encode } from "uqr";
 import { useId, useMemo } from "react";
-import { cardIdentity, match, mixProfile, type Taste } from "../../lib/twins";
+import {
+  cardIdentity,
+  compareTaste,
+  mixProfile,
+  type Taste,
+} from "../../lib/twins";
 import { ink, Mascot, Star } from "./art";
 
 const edge =
@@ -110,13 +115,13 @@ export function TasteCard({
 }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
   const { kind, title, color } = cardIdentity(profile);
-  const duo = friend && match(profile.picks, friend.picks, profile.v === 2);
+  const duo = friend && compareTaste(profile, friend);
   const label = duo ? duo.score + "% match" : hidden ? "Mystery card" : title;
   const actor = (profile: Taste, x: number, y: number, scale: number) => (
     <g
       transform={`translate(${x} ${y}) scale(${scale} ${Math.abs(scale)}) rotate(-6)`}
     >
-      <Mascot kind={cardIdentity(profile).kind} />
+      <Mascot habits={profile.habits} kind={cardIdentity(profile).kind} />
     </g>
   );
   const bg = hidden ? "#c5aeff" : color;
@@ -172,7 +177,7 @@ export function TasteCard({
             letterSpacing="1.05"
             textAnchor="middle"
           >
-            {friend ? "TWIN CHECK" : "INTERNET ID"}
+            SCROLLMATES
           </text>
           <Star x={52} y={101} size={40} angle={-9} />
           <Star x={83} y={80} size={18} color={paper} />
@@ -295,7 +300,7 @@ export function TasteCard({
               : hidden
                 ? "Pick three to reveal their taste"
                 : profile.picks.join("  •  ").length > 40
-                  ? profile.picks.length + " interests · Internet Twins"
+                  ? profile.picks.length + " interests · Scrollmates"
                   : profile.picks.join("  •  ")
           }
         />
@@ -325,7 +330,7 @@ export function TasteCard({
           anchor="start"
           max={229}
           size={21}
-          text={friend ? "Internet Twins" : profile.name || "Anonymous"}
+          text={friend ? "Scrollmates" : profile.name || "Anonymous"}
         />
         {url ? <Scan url={url} /> : <Barcode />}
       </g>

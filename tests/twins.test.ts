@@ -20,6 +20,11 @@ import { TasteCard } from "../app/twins/card";
 import {
   clean,
   mixProfile,
+  compareTaste,
+  personality,
+  mixVariety,
+  type Taste,
+  type Habits,
   lane,
   invite,
   match,
@@ -96,7 +101,9 @@ test("exact matches reserve their topics before partial credit, with no reuse", 
 test("Twins opens on the skippable intro without a result or preselected answers", () => {
   const html = renderToStaticMarkup(createElement(Twins));
   assert.match(html, /Skip intro/);
-  assert.match(html, /Which one stays/);
+  assert.match(html, /Scrollmates/);
+  assert.match(html, /smStage/);
+  assert.match(html, /What’s your internet personality/);
   assert.doesNotMatch(html, /tasteCard|The Crate Digger|ttResult/);
   const picker = renderToStaticMarkup(
     createElement(Duel, {
@@ -249,6 +256,19 @@ test("new invites round-trip eight interests, unwrap only intended fields and re
     rivals: Array.from({ length: 8 }, (_, i) => "空".repeat(31) + i),
   };
   assert.deepEqual(parseInvite(invite(profile)), [profile]);
+  const maxProfile: Taste = { ...profile, habits: [1, 0] };
+  const url = "https://unfeed.yaxh.tech/twins" + invite(maxProfile, maxProfile);
+  assert.equal(parseInvite(new URL(url).hash)?.length, 2);
+  assert.match(
+    renderToStaticMarkup(
+      createElement(TasteCard, {
+        profile: maxProfile,
+        friend: maxProfile,
+        url,
+      }),
+    ),
+    /100% match/,
+  );
   const simple = { v: 2 as const, name: profile.name, picks: profile.picks };
   assert.deepEqual(parseInvite(invite(profile, profile)), [simple, simple]);
   assert.equal(
@@ -286,6 +306,8 @@ test("public deck and mix queries are bounded and cannot contain nicknames", asy
     { op: "twinDeck", page: -1 },
     { op: "twinDeck", page: 4 },
     { op: "twinDeck", page: 0, name: "private" },
+    { op: "twinMix", picks: a.picks, diversity: 200 },
+    { op: "twinMix", picks: a.picks, habits: [0, 0] },
     { op: "twinMix", picks: a.picks, name: "private" },
     { op: "twinMix", picks: a.picks, friend: ["cats"] },
     { op: "twinMix", picks: ["one", "One", "two"] },
@@ -346,6 +368,7 @@ test(
         await twinDeck(person, 0),
         await twinMix(person, picks),
         await twinMix(person, ["Gaming", "Comedy", "Anime"], picks),
+        await twinMix(person, picks, [], 40),
       ]) {
         assert.ok(data.posts.length > 0 && data.posts.length <= 2);
         assert.ok(
@@ -451,3 +474,73 @@ test(
     }
   },
 );
+
+test("Scrollmates combines two decisions and seven interest groups, independent of pick order", () => {
+  const styles: Habits[] = [
+    [0, 0],
+    [0, 1],
+    [1, 0],
+    [1, 1],
+  ];
+  const titles = new Set<string>();
+  for (const lead of [
+    "Music",
+    "Movies",
+    "Gaming",
+    "Coding",
+    "Makeup",
+    "Travel",
+    "Tide pools",
+  ]) {
+    for (const habits of styles) {
+      const taste: Taste = { name: "", v: 2, habits, picks: [lead] };
+      titles.add(personality(taste)!.title);
+    }
+  }
+  assert.equal(titles.size, 28);
+  const me: Taste = { ...a, v: 2, habits: [1, 1] };
+  assert.equal(personality(me)!.title, "The Group Chat DJ");
+  assert.equal(
+    personality({ ...me, picks: [...a.picks].reverse() })!.title,
+    personality(me)!.title,
+  );
+  assert.equal(personality(a), undefined);
+  assert.deepEqual(
+    [
+      mixVariety(),
+      mixVariety([1, 0]),
+      mixVariety([1, 1]),
+      mixVariety([1, 0], [1, 1]),
+    ],
+    [85, 40, 96, 68],
+  );
+});
+test("Both styles count in the exported score only if both players answered", () => {
+  const old: Taste = { ...a, v: 2 };
+  const save: Taste = { ...old, habits: [0, 0] };
+  const send: Taste = { ...old, habits: [1, 1] };
+  assert.equal(compareTaste(save, send).score, 60);
+  assert.equal(compareTaste(send, save).score, 60);
+  assert.equal(compareTaste(send, send).score, 100);
+  assert.equal(compareTaste(save, { ...send, habits: [0, 1] }).score, 80);
+  assert.deepEqual(compareTaste(save, old), match(a.picks, a.picks, true));
+  assert.match(
+    renderToStaticMarkup(
+      createElement(TasteCard, { profile: save, friend: send }),
+    ),
+    /60% match/,
+  );
+  const me = { ...save, rivals: ["Books", "Puppies", "Cats"] };
+  assert.match(invite(me), /^#v3=/);
+  assert.deepEqual(parseInvite(invite(me)), [me]);
+  assert.deepEqual(parseInvite(invite(me, send)), [save, send]);
+  assert.deepEqual(parseInvite(invite(me, old)), [save, old]);
+  for (const answers of [[1, 0, 1], ["1", 1], [1], [-1, 1], false]) {
+    const hash =
+      "#v3=" +
+      Buffer.from(JSON.stringify([["", a.picks, answers]])).toString(
+        "base64url",
+      );
+    assert.equal(parseInvite(hash), null);
+  }
+});

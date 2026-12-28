@@ -1,4 +1,4 @@
-import { type Kind, kinds } from "../../lib/twins";
+import { type Habits, type Kind, kinds } from "../../lib/twins";
 
 export const ink = "#171518";
 const cream = "#fffdf2";
@@ -180,9 +180,14 @@ function ObjectInHand({ kind }: { kind: Kind }) {
 }
 
 // A common silhouette keeps Peek recognizable on both halves of a match.
-export function Mascot({ kind }: { kind: Kind }) {
+export function Mascot({ kind, habits }: { kind: Kind; habits?: Habits }) {
   const { accent, color } = kinds[kind];
-  const glasses = kind === "screen" || kind === "build";
+  const headset = habits
+    ? habits[0] === 1
+    : kind === "sound" || kind === "play";
+  const glasses = habits
+    ? habits[1] === 0
+    : kind === "screen" || kind === "build";
   return (
     <g
       stroke={ink}
@@ -192,7 +197,7 @@ export function Mascot({ kind }: { kind: Kind }) {
       fill={ink}
     >
       <path d="M-122 135C-104 83-125 14-89-45C-52-108 63-96 94-40C132 24 92 76 131 135Z" />
-      {kind === "sound" || kind === "play" ? (
+      {headset ? (
         <Phones color={color} accent={accent} />
       ) : (
         <Hat color={color} accent={accent} />

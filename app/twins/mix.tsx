@@ -6,7 +6,13 @@ import { base } from "../../lib/model";
 import { feedPath } from "../../lib/public-pages";
 import { type Source } from "../../lib/platforms";
 import type { PickPost } from "../../lib/twin-library";
-import { keyOf, mixLimit, mixProfile, type Taste } from "../../lib/twins";
+import {
+  mixVariety,
+  keyOf,
+  mixLimit,
+  mixProfile,
+  type Taste,
+} from "../../lib/twins";
 import type { FeedRun } from "../../lib/feed-run";
 import { feedTopics } from "../../lib/twin-deal";
 import { Thumb } from "./duel";
@@ -42,9 +48,11 @@ function Keep({
   friend,
   platforms,
   topicProviders,
+  diversity,
   saved,
   setSaved,
 }: {
+  diversity: number;
   saved?: string;
   setSaved: (id: string) => void;
   picks: string[];
@@ -58,7 +66,7 @@ function Keep({
   const [busy, working] = useState(false);
   const [error, fail] = useState(false);
   const [name, rename] = useState(
-    friend ? "Our twin mix" : mixProfile(picks).title.slice(0, 50),
+    friend ? "Our Scrollmates mix" : mixProfile(picks).title.slice(0, 50),
   );
   const [chosen, select] = useState(() => feedTopics(picks, friend));
   const available = [
@@ -79,11 +87,11 @@ function Keep({
           topicSearch: !!topicProviders && lookup,
           topics: chosen,
           sources: platforms,
-          diversity: 85,
+          diversity,
           name: name.trim(),
           description: friend
-            ? "A shared mix from Internet Twins."
-            : "My Internet Twins picks.",
+            ? "A shared mix from Scrollmates."
+            : "My Scrollmates picks.",
         },
       });
       setSaved(result.id);
@@ -187,6 +195,10 @@ export function ResultFeed({ mine, other, run }: Props) {
     platforms: Source[];
     topicProviders: Source[] | null;
   };
+  const diversity = mixVariety(
+    view === 2 ? other?.habits : mine.habits,
+    view === 0 ? other?.habits : undefined,
+  );
   const [pages, store] = useState<Record<number, Result>>({});
   const [saved, remember] = useState<Record<number, string>>({});
   const data = pages[view];
@@ -196,7 +208,7 @@ export function ResultFeed({ mine, other, run }: Props) {
   useEffect(() => {
     if (data) return;
     const controller = new AbortController();
-    api({ op: "twinMix", picks, friend }, controller.signal)
+    api({ op: "twinMix", picks, friend, diversity }, controller.signal)
       .then((res) => {
         if (controller.signal.aborted) return;
         store((prev) => ({ ...prev, [view]: res }));
@@ -205,7 +217,7 @@ export function ResultFeed({ mine, other, run }: Props) {
         if (!controller.signal.aborted) fail(true);
       });
     return () => controller.abort();
-  }, [view, picks, friend, revision, data]);
+  }, [view, picks, friend, revision, data, diversity]);
 
   // The main action is delivering a personalized feed. All rows have verified
   // imports. Attribute individual posts separately from measuring completion.
@@ -227,6 +239,7 @@ export function ResultFeed({ mine, other, run }: Props) {
             setSaved={(id) => remember((prev) => ({ ...prev, [view]: id }))}
             platforms={data.platforms}
             topicProviders={data.topicProviders}
+            diversity={diversity}
           />
         )}
       </div>
