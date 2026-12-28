@@ -66,7 +66,7 @@ export function Editor({
   memoryKey: string;
   style: Theme;
   onPreview: (c: Config, rerank: boolean) => void;
-  save: (config: Config, pub: boolean) => void;
+  save: (config: Config, pub: boolean, run: FeedRun) => void;
   cancel: (discard: boolean) => void;
 }) {
   const [c, set] = useState(initial);
@@ -81,6 +81,13 @@ export function Editor({
     if (valid) storeView(memoryKey, { ...restore, initial: c, advanced });
   }, [c, valid, advanced, memoryKey]);
   const [run] = useState(() => new FeedRun(recordBuild));
+  function submit(makePublic: boolean) {
+    // A new feed or first publication may start from a restored draft.
+    // Share the preview run so a save can never finish it twice.
+    if (samples === false && (!restore.original || (makePublic && !published)))
+      run.begin(window.mindcase);
+    save(c, makePublic, run);
+  }
   const priorRules = useRef("");
   useEffect(() => {
     if (!valid) return;
@@ -585,7 +592,7 @@ export function Editor({
         <div className="tools">
           <button
             disabled={!valid || uploading || busy}
-            onClick={() => save(c, false)}
+            onClick={() => submit(false)}
           >
             {published
               ? "Make private"
@@ -657,7 +664,7 @@ export function Editor({
             disabled={!valid || uploading || busy || !current || previewError}
             onClick={() => {
               review.current?.close();
-              save(c, true);
+              submit(true);
             }}
           >
             {published ? "Update public feed" : "Publish feed"}

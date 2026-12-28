@@ -22,11 +22,11 @@ export default function Privacy() {
           local storage to recognize repeat visits.
         </p>
         <p>
-          When you build, remix or apply new topics or sources to your home
-          feed, we signal the start to Mindcase. We signal completion when your
-          ranked posts appear. These signals help Mindcase count people and
-          runs, including guests. We send no topics, account details or post
-          text in those signals.
+          When you build or remix a feed, we signal the start to Mindcase.
+          We signal completion when you see ranked posts or open the feed
+          saved with your rules, even if it has no matches yet. An empty
+          preview alone doesn’t qualify. These signals include guest builds.
+          We send no topics, account details or post text in those signals.
         </p>
         <h2>Scrollmates</h2>
         <p>

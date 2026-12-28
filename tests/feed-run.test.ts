@@ -75,6 +75,13 @@ test("the deferred SDK receives one genuine build, even if it loads after the po
     run.result(false, 2);
     script.dispatchEvent(new Event("load"));
     assert.deepEqual(calls, ["start", "finish"]);
+    calls.length = 0;
+    const saved = new FeedRun();
+    saved.begin(undefined);
+    saved.result(false, 0, "saved");
+    assert.equal(calls.length, 0);
+    script.dispatchEvent(new Event("load"));
+    assert.deepEqual(calls, ["start", "finish"]);
     const failed = new FeedRun();
     failed.begin(undefined);
     script.dispatchEvent(new Event("error"));
@@ -87,7 +94,7 @@ test("the deferred SDK receives one genuine build, even if it loads after the po
   }
 });
 
-test("a genuine zero-match result counts locally once, without completing the badge", () => {
+test("a zero-match preview counts locally once, without completing the badge", () => {
   const events: string[] = [];
   const run = new FeedRun((event) => events.push(event));
   run.result(false, 0);
@@ -117,4 +124,38 @@ test("local build usage works independently of the external badge", () => {
     run.result(false, posts);
   }
   assert.deepEqual(events, ["build_empty", "build_matches"]);
+});
+
+test("a saved empty feed completes its preview once and keeps its true match count", () => {
+  const events: string[] = [];
+  const run = new FeedRun((event) => events.push(event));
+  const badge = {
+    start: () => events.push("start"),
+    finish: () => events.push("finish"),
+  };
+  run.result(false, 0, "saved");
+  assert.equal(events.length, 0);
+  run.begin(badge);
+  run.result(true, 0, "saved");
+  run.result(false, 0);
+  assert.deepEqual(events, ["start", "build_empty"]);
+  run.begin(badge);
+  run.result(false, 0, "saved");
+  run.result(false, 0, "saved");
+  run.result(false, 8);
+  assert.deepEqual(events, ["start", "build_empty", "finish"]);
+});
+
+test("a successful preview and a subsequent publish share a single completion", () => {
+  const calls: string[] = [];
+  const run = new FeedRun();
+  const badge = {
+    start: () => calls.push("start"),
+    finish: () => calls.push("finish"),
+  };
+  run.begin(badge);
+  run.result(false, 2);
+  run.begin(badge);
+  run.result(false, 2, "saved");
+  assert.deepEqual(calls, ["start", "finish"]);
 });

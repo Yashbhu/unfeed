@@ -13,7 +13,7 @@ export class FeedRun {
   private complete = false;
 
   private waiting = false;
-  private deliveredPosts = 0;
+  private delivered = false;
   private outcome?: "pending" | BuildOutcome;
 
   constructor(private readonly observe?: (event: BuildOutcome) => void) {}
@@ -39,7 +39,7 @@ export class FeedRun {
         stop();
         if (!window.mindcase) return;
         this.begin(window.mindcase);
-        if (this.deliveredPosts) this.result(false, this.deliveredPosts);
+        if (this.delivered) this.finish();
       };
       const timer = setTimeout(stop, 15000);
       script.addEventListener("load", ready);
@@ -54,7 +54,13 @@ export class FeedRun {
     }
   }
 
-  result(samples: boolean, posts: number) {
+  // A preview must show posts. A saved algorithm is itself a usable result
+  // once the reader has loaded the submitted rules from the server.
+  result(
+    samples: boolean,
+    posts: number,
+    kind: "preview" | "saved" = "preview",
+  ) {
     if (
       !this.outcome ||
       this.complete ||
@@ -72,9 +78,12 @@ export class FeedRun {
       this.outcome = posts ? "build_matches" : "build_empty";
       this.observe?.(this.outcome);
     }
-    if (!posts) return;
-    if (this.waiting) this.deliveredPosts = posts;
-    if (!this.active) return;
+    if (posts || kind === "saved") this.finish();
+  }
+
+  private finish() {
+    this.delivered = true;
+    if (!this.active || this.complete) return;
     this.complete = true;
     try {
       this.active.finish();

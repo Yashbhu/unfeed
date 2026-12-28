@@ -25,6 +25,7 @@ import { Deck } from "./mix-art";
 import { branches, branchId } from "../lib/personal";
 import { LanguagePicker, languageName } from "./language-picker";
 import { FeedArt } from "./feed-art";
+import { rankingKey } from "../lib/market";
 import { Market, type PreviewSeed } from "./market";
 import { AgePicker, TuneTopics, ages } from "./feed-tuning";
 import { defaultHomeHours } from "../lib/model";
@@ -409,32 +410,69 @@ export default function Home({
     if (firstGuest) void metric("guest_landing", "");
   }, [firstGuest]);
 
-  // Only an explicit build can arm a matching, committed Home read.
-  const submittedHomeRead = useRef<{
+  // Only the committed reader for the exact saved rules can deliver a
+  // build without posts. Keep this receipt in memory across the save redirect.
+  const submittedRead = useRef<{
     id: number;
     run: FeedRun;
-    firstGuest?: boolean;
     expires: number;
+    target:
+      | {
+          page: "Home";
+          interests: string[];
+          platforms?: Source[];
+          firstGuest?: boolean;
+        }
+      | {
+          page: "Feed";
+          feed: string;
+          revision: number;
+          publish: boolean;
+          rules: string;
+        };
   } | null>(null);
   useEffect(() => {
-    const pending = submittedHomeRead.current;
-    if (!pending || loading) return;
+    const pending = submittedRead.current;
+    if (!pending || loading || editor) return;
+    const { target } = pending;
     if (
       pending.id === seq.current &&
-      page === "Home" &&
-      !editor &&
+      page === target.page &&
       !error &&
       data &&
       loadedRoute === route &&
       Date.now() <= pending.expires
     ) {
       const matches = data.items.filter((r) => !r.discovery).length;
-      if (!matches && pendingSelection) return;
-      pending.run.result(data.samples, matches);
-      if (pending.firstGuest && !data.samples && matches > 0)
-        void metric("guest_matches", "");
+      if (!matches && pendingSelection?.checking) return;
+      if (target.page === "Home") {
+        const saved =
+          !data.prefs.paused &&
+          target.interests.length > 0 &&
+          !differentSelection(target.interests, data.prefs.interests) &&
+          (!target.platforms ||
+            !differentSelection(
+              target.platforms,
+              data.prefs.platforms ?? sources,
+            ));
+        if (saved) {
+          pending.run.result(data.samples, matches, "saved");
+          if (target.firstGuest && !data.samples && matches > 0)
+            void metric("guest_matches", "");
+        }
+      } else {
+        const feed = data.algos.find((a) => a.id === target.feed);
+        if (
+          id === target.feed &&
+          feed?.mine &&
+          feed.public === target.publish &&
+          feed.revision === target.revision &&
+          rankingKey(feed.config) === target.rules
+        )
+          pending.run.result(data.samples, matches, "saved");
+      }
     }
-    submittedHomeRead.current = null;
+    submittedRead.current = null;
   }, [
     loading,
     data,
@@ -443,6 +481,7 @@ export default function Home({
     loadedRoute,
     route,
     page,
+    id,
     pendingSelection,
   ]);
   const [limit, more] = useState(pageStep);
@@ -777,10 +816,15 @@ export default function Home({
       if (currentRoute.current !== route) return;
       watchSelection(selection);
       navigate("Home", "", true, reader);
-      submittedHomeRead.current = {
+      submittedRead.current = {
         id: seq.current,
         run,
-        firstGuest,
+        target: {
+          page: "Home",
+          interests: patch.interests,
+          platforms: patch.platforms,
+          firstGuest,
+        },
         expires: Date.now() + 180000,
       };
     } finally {
@@ -1147,9 +1191,14 @@ export default function Home({
           document.querySelector(".stream")?.scrollTo(0, 0);
           window.scrollTo(0, 0);
         }
-        if (build)
-          submittedHomeRead.current = {
+        if (build && patch.interests)
+          submittedRead.current = {
             run: build,
+            target: {
+              page: "Home",
+              interests: patch.interests,
+              platforms: patch.platforms,
+            },
             id: before,
             expires: Date.now() + 180000,
           };
@@ -1195,7 +1244,11 @@ export default function Home({
     }
   }
   const [publishedFeed, publishedNow] = useState("");
-  async function act(body: object, msg = "", open = false) {
+  async function act(
+    body: object,
+    msg = "",
+    open?: { run: FeedRun; config: Config; publish: boolean },
+  ) {
     if (busy) return;
     lock(true);
     views.clear();
@@ -1247,13 +1300,23 @@ export default function Home({
       if ("op" in body && body.op === "save") renameFeed(undefined);
       if ("op" in body && body.op === "delete") navigate("My feeds");
       else if (open) {
-        if (
-          "op" in body &&
-          body.op === "save" &&
-          "publish" in body &&
-          body.publish
-        )
-          publishedNow(r.id);
+        if (open.publish) publishedNow(r.id);
+        if (editor && r.id) {
+          // navigate reads immediately for new feeds, or on popstate when
+          // returning to a feed that was edited in place.
+          submittedRead.current = {
+            id: seq.current + 1,
+            run: open.run,
+            expires: Date.now() + 180000,
+            target: {
+              page: "Feed",
+              feed: r.id,
+              revision: (editor.original?.revision ?? 0) + 1,
+              publish: open.publish,
+              rules: rankingKey(open.config),
+            },
+          };
+        }
         navigate("Feed", r.id);
       } else {
         personalize(undefined);
@@ -3091,7 +3154,7 @@ export default function Home({
                   else navigate(page, id, false);
                   if (!discard) say("Draft kept in this tab");
                 }}
-                save={(config, publish) =>
+                save={(config, publish, run) =>
                   act(
                     {
                       op: "save",
@@ -3102,7 +3165,7 @@ export default function Home({
                       revision: editor.original?.revision,
                     },
                     publish ? "Published" : "Saved privately",
-                    true,
+                    { run, config, publish },
                   )
                 }
               />
@@ -4586,6 +4649,14 @@ export default function Home({
                       <>
                         {likes ? <Heart /> : <Bookmark />}
                         <h2>{likes ? "No likes yet" : "No saved posts yet"}</h2>
+                      </>
+                    )}
+                    {thinHome && !currentChannel.current && (
+                      <>
+                        <h2>Your feed is saved</h2>
+                        <strong style={{ overflowWrap: "anywhere" }}>
+                          {data.prefs.interests.join(" · ")}
+                        </strong>
                       </>
                     )}
                     <p>
