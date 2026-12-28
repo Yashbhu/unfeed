@@ -503,6 +503,7 @@ export function Landing({
         <div className="topicExtras">
           <div className="extraLinks">
             {!signed && !starters.length && <span>No signup needed.</span>}
+            <a href="/twins">Find your internet twin</a>
             <a href="/?view=Home">{instant ? "Browse feed" : "Show my feed"}</a>
             <button disabled={saving} onClick={() => void submit(input, true)}>
               Open feed editor

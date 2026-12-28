@@ -8,6 +8,12 @@ Open a public feed or enter comma-separated topics. Review the rules, preview th
 
 See [feed performance](PERFORMANCE.md) for the request flow, caching boundaries, benchmark and reproduction steps.
 
+## Internet Twins
+
+Open `/twins` or choose **Find your internet twin** on the homepage. Pick three interests to make an illustrated card. **Challenge a friend** shares an invitation. **Pass the phone** lets a second player choose on the same device. Each exact match earns two points and each remaining pair from the same category earns one, out of six. **Save image** creates a PNG with a QR code for the invitation or the two-person result.
+
+Anyone with a link or QR code can read the included picks and optional nicknames. The link stores them in a URL fragment. The browser calculates the score and sends only the picks to `twinFeed` to rank up to three posts from the existing library. It prioritizes shared topics and verified Mindcase imports, respects the reader's filters and never starts a paid search. Opening a shared result displays the two cards without running another feed request.
+
 ## Editing and exploring
 
 Choose **Remix** to make an independent feed. Create, edit and remix use one form. Set a name, tap the cover to change it and pick topics, exclusions, sources and ranking. **Advanced settings** contains matching rules, dates and individual weights. Only Studio changes your mascot. The pencil beside a feed you own opens **Name & cover**. You can also upload a JPG, PNG or WebP in the editor. Use a still image up to 5 MiB and 25 megapixels. Public remixes may retain the shared cover.

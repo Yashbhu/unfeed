@@ -1,3 +1,5 @@
+import { twinFeed } from "./twin-feed";
+import { validPicks } from "./twins";
 import { searchIndex } from "./index-search";
 import { configuredLookups } from "./topic-feeds";
 import { requestSources } from "./source-selection";
@@ -48,7 +50,15 @@ const readerView = z
     order: z.enum(["latest", "relevance", "personal"]).optional(),
   })
   .strict();
+const tastePicks = z.array(z.string().max(24)).length(3).refine(validPicks);
 const request = z.discriminatedUnion("op", [
+  z
+    .object({
+      op: z.literal("twinFeed"),
+      picks: tastePicks,
+      friend: tastePicks.optional(),
+    })
+    .strict(),
   z
     .object({
       op: z.literal("indexSearch"),
@@ -200,6 +210,7 @@ export async function service(
   warmHome?: Defer,
 ) {
   const b = request.parse(input);
+  if (b.op === "twinFeed") return twinFeed(person, b.picks, b.friend);
   if (b.op === "indexSearch")
     return { entries: await searchIndex(b.term, b.source) };
   // Reject before the upstream failure fallback, including conditional requests.

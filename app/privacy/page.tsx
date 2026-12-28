@@ -28,6 +28,17 @@ export default function Privacy() {
           runs, including guests. We send no topics, account details or post
           text in those signals.
         </p>
+        <h2>Internet Twins</h2>
+        <p>
+          Your three choices and optional nickname make your card. Anyone with
+          an invite link can read that card. A shared result link contains both
+          cards. These details live after the # in the link. Opening one does
+          not send the cards to our server. When you create a card or compare
+          tastes, we use the selected topics to rank posts in our existing
+          library. We do not save them to your profile or send them to search
+          providers. The same Mindcase start and completion rules apply to this
+          feed. The match score uses only the choices on the two cards.
+        </p>
         <h2>Traffic and speed</h2>
         <p>
           We use Vercel Web Analytics to count visits and Speed Insights to
