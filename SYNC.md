@@ -174,3 +174,21 @@ News cycles through NASA, Global Voices, Mongabay, The Conversation and The Publ
 - [x] A non-strict topic can match a manually reviewed YouTube channel category. The reason is shown in Why this post. The channel label cannot satisfy required phrases, bypass exclusions or change a published recipe. Strict mode checks the post itself.
 - [x] Switching feeds uses a cancellable request with a 15-second deadline on mobile browsers. Empty feeds check the library again when reopened.
 - [ ] Expanding to arbitrary topics still depends on verified coverage. There is no paid fallback when a query has no results.
+
+### Shared Mindcase refresh
+
+For a low-traffic launch, set the Actions variable `UNFEED_SHARED_REFRESH` to
+`enabled` in addition to the paid worker settings above. Reader requests take
+priority. With no eligible requests, one approved topic per invocation can
+refresh from X, Reddit and YouTube. Only entries in `UNFEED_TOPICS` matching
+`open source`, `AI research` or `indie games` qualify. A shared refresh checks
+the previous 24 hours of coverage and jobs for each topic and source and
+requests up to three missing rows. The existing $0.25 lifetime reservation
+ceiling includes earlier jobs. Disable `UNFEED_PAID_SYNC` to stop all paid work.
+
+To measure the first 100 users, save the lifetime totals in the scheduled
+worker log at launch and again after 100 additional verified users. Subtract
+the starting reported USD from the ending reported USD. Check unpriced jobs
+and reconcile any missing charges with the provider before dividing by 100.
+Job counts are provider requests for data, not user counts. Balance and
+schema checks are excluded.

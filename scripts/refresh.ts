@@ -1,3 +1,4 @@
+import { sharedRefresh, reportUsage } from "../lib/shared-refresh";
 import { selectionTarget } from "../lib/source-selection";
 import { db } from "../lib/db";
 import { approvedTopics, scheduledBatch, sourceLimits } from "../lib/sync-plan";
@@ -61,7 +62,10 @@ async function run(args = process.argv.slice(2)) {
   if (args.includes("--scheduled") || args.includes("--check")) {
     const cycle = "scheduled" + Math.floor(Date.now() / 300000);
     const remaining = await availableMicros();
-    if (!remaining && args.includes("--scheduled")) return;
+    if (!remaining && args.includes("--scheduled")) {
+      console.log("Mindcase paused. No remaining reservation budget.");
+      return;
+    }
     const { jobs, batch, used } = await scheduledBatch(
       list.flatMap((topic) =>
         selected.map((source) => ({
@@ -107,7 +111,14 @@ async function run(args = process.argv.slice(2)) {
       );
       return;
     }
-    if (!batch.length) return;
+    if (!batch.length) {
+      if (!used && process.env.UNFEED_SHARED_REFRESH === "enabled")
+        return sharedRefresh(key, list, selected, rows, limits);
+      console.log(
+        used ? "Slot already used" : "No outstanding reader requests",
+      );
+      return;
+    }
     if (!key) throw Error("Set MINDCASE_API_KEY before running");
     return refresh(
       key,
@@ -201,6 +212,9 @@ async function watch() {
   }
 }
 (process.argv.length === 3 && process.argv[2] === "--watch" ? watch() : run())
+  .then(async () => {
+    if (process.argv.includes("--scheduled")) await reportUsage();
+  })
   .catch((e) => {
     console.error(e.message);
     process.exitCode = 1;

@@ -145,7 +145,7 @@ export async function worklist(
       JSON.stringify(
         pairs.map((p) => ({
           ...p,
-          cooldown: reuseMinutes(p.source),
+          cooldown: slot.startsWith("shared-") ? 1440 : reuseMinutes(p.source),
           price: referenceCost(p.source),
         })),
       ),

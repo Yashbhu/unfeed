@@ -42,6 +42,7 @@ jobs:
           DATABASE_URL: ${{ secrets.UNFEED_WORKER_DATABASE_URL }}
           MINDCASE_API_KEY: ${{ secrets.MINDCASE_API_KEY }}
           UNFEED_TOPICS: ${{ vars.UNFEED_TOPICS }}
+          UNFEED_SHARED_REFRESH: ${{ vars.UNFEED_SHARED_REFRESH }}
           UNFEED_SOURCES: all
           UNFEED_ROWS_PER_SOURCE: '3'
           UNFEED_DAILY_MICROS: ${{ vars.UNFEED_DAILY_MICROS || '0' }}

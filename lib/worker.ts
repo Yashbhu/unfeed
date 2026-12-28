@@ -104,15 +104,14 @@ export async function reserve(
 ) {
   return (await reserveRun(s, query, limit, slot))?.id;
 }
-type Auto = { starter: string };
+type Auto = { starter: string; shared?: boolean };
 async function reserveRun(
   s: Source,
   query: string,
   limit: number,
   slot: string,
-  scheduled?: {
+  scheduled?: Auto & {
     target: number;
-    starter: string;
     schema: unknown;
     cycle: string;
   },
@@ -127,7 +126,7 @@ async function reserveRun(
     if (scheduled) {
       const [current] = await worklist(
         [{ source: s, topic: query, rows: scheduled.target }],
-        true,
+        !scheduled.shared,
         scheduled.cycle,
         scheduled.starter,
         c,
@@ -335,7 +334,12 @@ export async function refresh(
     return { topic, source, rows };
   });
   // Even balance and schema probes are unnecessary for a cache hit.
-  const plan = await worklist(requests, !!auto, slot, auto?.starter);
+  const plan = await worklist(
+    requests,
+    !!auto && !auto.shared,
+    slot,
+    auto?.starter,
+  );
   let remaining = await availableMicros();
   const due = requests.flatMap(({ source, rows: target }) => {
     const job = plan.find((j) => j.source === source && j.state === "ready");
