@@ -1,0 +1,520 @@
+/* The reels run on the first paint. No network progress or fake loading bar. */
+.twins .ttLaunch {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .twins .ttLaunch {
+    display: grid;
+    place-items: center;
+    position: fixed;
+    inset: 0;
+    z-index: 99;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    color: #171518;
+    background-color: #ffdf4f;
+    background-image: radial-gradient(#b356001c 1px, transparent 1.5px);
+    background-size: 16px 16px;
+    animation: ttCurtain 1.9s linear both;
+  }
+  html[data-mode="pitch"] .twins .ttLaunch {
+    color: #faf6ee;
+    background-color: #171518;
+    background-image: radial-gradient(#ffffff14 1px, transparent 1.5px);
+  }
+  .ttSplashArt {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: min(74vw, 49svh, 490px);
+    position: relative;
+  }
+  .ttSplashBrand {
+    font-size: clamp(22px, min(6vw, 4svh), 42px);
+    font-weight: 910;
+    letter-spacing: -0.07em;
+    margin-bottom: 0.45em;
+  }
+  .ttSplashTitle {
+    z-index: 1;
+    font-size: clamp(32px, min(10.7vw, 7.5svh), 85px);
+    font-weight: 900;
+    line-height: 1.08;
+    letter-spacing: -0.068em;
+    transform: rotate(-4deg);
+    animation: ttStamp 0.4s cubic-bezier(0.16, 0.85, 0.32, 1.35) both;
+  }
+  .ttSplashTitle em {
+    display: inline-block;
+    font-style: normal;
+    background: #ffa7cb;
+    border: 0.046em solid #171518;
+    border-radius: 0.16em;
+    padding: 0 0.155em 0.06em 0.11em;
+    transform: rotate(6deg);
+    color: #171518;
+    box-shadow: 0.045em 0.064em #171518;
+    animation: ttStamp 0.32s 0.16s cubic-bezier(0.16, 0.85, 0.32, 1.45)
+      backwards;
+  }
+  .ttSplashArt .ttMachine {
+    width: 100%;
+    margin: 4% 0;
+    animation: ttMachineUp 0.45s cubic-bezier(0.15, 0.85, 0.36, 1.26) both;
+  }
+  .ttSplashArt .ttOrbit {
+    animation: ttBoop 0.38s 0.23s backwards;
+  }
+  .ttSplashArt .ttPeek {
+    animation: ttNod 0.45s 1.02s backwards;
+  }
+  .ttSplashArt .ttReel {
+    width: 92px;
+    height: 84px;
+    overflow: hidden;
+  }
+  .ttReel > g {
+    animation: ttSpin 0.78s cubic-bezier(0.36, 0, 0.44, 1) both;
+  }
+  .ttReel .ttReelIcon {
+    width: 62px;
+    height: 62px;
+  }
+  .ttReelIcon svg {
+    width: 100%;
+    height: 100%;
+    stroke-width: 2.45;
+  }
+  .ttSplashArt .ttStop {
+    animation: ttLand 0.33s backwards;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .ttSkip {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: 680;
+    font-size: 15px;
+  }
+  .ttSkip svg {
+    stroke-width: 2.6;
+  }
+  @keyframes ttSpin {
+    from {
+      translate: 0 0;
+    }
+    to {
+      translate: 0 -504px;
+    }
+  }
+  @keyframes ttStamp {
+    from {
+      opacity: 0;
+      scale: 1.35;
+      rotate: -8deg;
+    }
+  }
+  @keyframes ttMachineUp {
+    from {
+      opacity: 0;
+      translate: 0 24%;
+      scale: 0.7;
+      rotate: 8deg;
+    }
+  }
+  @keyframes ttCurtain {
+    0%,
+    76% {
+      translate: 0 0;
+    }
+    76% {
+      animation-timing-function: cubic-bezier(0.7, 0, 0.18, 1);
+    }
+    100% {
+      translate: 0 -102%;
+      visibility: hidden;
+    }
+  }
+}
+.ttWays {
+  display: flex;
+  gap: 3px;
+  padding: 4px;
+  width: max-content;
+  border-radius: 30px;
+  background: var(--tt-tag);
+  margin-bottom: 18px;
+}
+.ttWays button {
+  border: 0;
+  background: transparent;
+  font-size: 15px;
+  font-weight: 675;
+  padding-inline: 17px;
+  height: 36px;
+  border-radius: 24px;
+  color: var(--tt-sub);
+}
+.ttWays button[aria-pressed="true"] {
+  background: var(--tt-ink);
+  color: var(--tt-bg);
+}
+.ttWays button svg,
+.ttGameTop button svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 2.25;
+}
+/* Reserve room for the first two picks so the answers stay under the pointer. */
+.ttGame:has(.ttAnswers):not(:has(.ttReceipt)) {
+  padding-bottom: 55px;
+}
+.ttGameTop,
+.ttProgress,
+.ttProgress span {
+  display: flex;
+  align-items: center;
+}
+.ttGameTop {
+  justify-content: space-between;
+}
+.ttGameTop .ttQuiet,
+.ttProgress {
+  height: 32px;
+  font-size: 15px;
+  font-weight: 620;
+}
+.ttProgress {
+  gap: 9px;
+  color: var(--tt-sub);
+  font-variant-numeric: tabular-nums;
+}
+.ttProgress span {
+  gap: 4px;
+}
+.ttProgress i {
+  height: 8px;
+  width: 18px;
+  background: var(--tt-tag);
+  border-radius: 50px;
+  border: 1px solid var(--tt-line);
+}
+.ttProgress i[data-filled="true"] {
+  background: var(--tt-ink);
+  border-color: var(--tt-ink);
+}
+.ttProgress i[data-current="true"] {
+  background: var(--tt-yellow);
+  border-color: #171518;
+}
+.ttGame h2 {
+  margin: 8px 0 17px;
+  font-weight: 770;
+  font-size: clamp(21px, 2.05vw, 29px);
+  line-height: 1.14;
+  letter-spacing: -0.042em;
+  text-wrap: balance;
+}
+.ttAnswers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 12px;
+}
+.ttAnswers .ttAnswer {
+  position: relative;
+  min-width: 0;
+  height: clamp(90px, 12vh, 110px);
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: normal;
+  text-wrap: balance;
+  text-align: center;
+  line-height: 1.08;
+  letter-spacing: -0.031em;
+  font-size: clamp(16px, 1.26vw, 18px);
+  font-weight: 720;
+  background: #d8c6ff;
+  color: #171518;
+  border-radius: 16px;
+  border: 2px solid #171518;
+  box-shadow: 0 4px #171518;
+  touch-action: manipulation;
+}
+.ttAnswer:nth-child(2) {
+  background: #ffb8ca;
+}
+.ttAnswer:nth-child(3) {
+  background: #aee6ff;
+}
+.ttAnswer:nth-child(4) {
+  background: #ffe080;
+}
+.ttAnswer kbd {
+  position: absolute;
+  left: 9px;
+  top: 9px;
+  width: 21px;
+  height: 21px;
+  display: grid;
+  place-items: center;
+  background: #fff6;
+  border-radius: 6px;
+  border: 1px solid #1715184a;
+  line-height: 1;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 680;
+}
+.ttArt {
+  width: clamp(37px, 5.3vh, 47px);
+  height: clamp(37px, 5.3vh, 47px);
+  transform: rotate(-8deg);
+  transition: transform 0.22s cubic-bezier(0.25, 0.68, 0.33, 1.52);
+}
+.ttArt svg,
+.ttMini svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.ttArt svg:not(.lucide),
+.ttMini svg:not(.lucide) {
+  stroke-width: 2.45;
+}
+.ttArt svg {
+  filter: drop-shadow(0 2px #fff) drop-shadow(2px 0 #fff)
+    drop-shadow(-2px 0 #fff) drop-shadow(0 -2px #fff)
+    drop-shadow(1px 2px 0 #17151846);
+}
+.ttAnswer:nth-child(even) .ttArt {
+  transform: rotate(7deg);
+}
+.ttGame .ttAnswer:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px #171518;
+}
+.ttReceipt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+  margin-top: 19px;
+}
+.ttReceipt button {
+  gap: 7px;
+  font-size: 15px;
+  font-weight: 660;
+  background: var(--tt-paper);
+  color: var(--tt-ink);
+  border: 1px solid var(--tt-line);
+  height: auto;
+  min-height: 36px;
+  padding: 6px 12px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+  border-radius: 22px;
+}
+.ttReceipt button[aria-pressed="true"] {
+  border-color: var(--tt-ink);
+  box-shadow: inset 0 0 0 1px var(--tt-ink);
+}
+.ttReceipt .ttMini {
+  flex: none;
+  width: 21px;
+  height: 21px;
+}
+.ttReceipt button > svg {
+  height: 14px;
+  width: 14px;
+  stroke-width: 2.15;
+  color: var(--tt-sub);
+}
+.ttReceipt[data-review="true"] {
+  display: grid;
+  gap: 8px;
+}
+.ttReceipt[data-review="true"] button {
+  justify-content: flex-start;
+  gap: 13px;
+  width: 100%;
+  padding: 10px 18px;
+  border-radius: 13px;
+  min-height: 55px;
+  font-size: 18px;
+  border: 1.5px solid var(--tt-ink);
+}
+.ttReceipt[data-review="true"] .ttMini {
+  width: 32px;
+  height: 32px;
+}
+.ttReceipt[data-review="true"] button > svg {
+  margin-left: auto;
+  width: 18px;
+  height: 18px;
+}
+@media (hover: hover) {
+  .ttWays button[aria-pressed="false"]:hover,
+  .ttReceipt button:hover {
+    background: var(--tt-bg);
+    color: var(--tt-ink);
+  }
+  .ttAnswer:hover {
+    box-shadow: 0 6px #171518;
+    transform: translateY(-2px);
+  }
+  .ttAnswer:hover .ttArt {
+    transform: translateY(-3px) scale(1.16) rotate(6deg);
+  }
+  .ttAnswer:nth-child(even):hover .ttArt {
+    transform: translateY(-3px) scale(1.16) rotate(-7deg);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ttAnswer {
+    animation: ttDealIn 0.32s var(--deal-delay)
+      cubic-bezier(0.18, 0.8, 0.33, 1.16) backwards;
+  }
+  .ttMini {
+    animation: ttLand 0.38s backwards;
+  }
+  @keyframes ttDealIn {
+    from {
+      opacity: 0;
+      translate: 0 13px;
+      scale: 0.94;
+      rotate: -2deg;
+    }
+  }
+}
+@media (max-width: 1100px), (max-height: 810px) {
+  .ttBoard:not(.ttResult) {
+    padding-block: 12px 24px;
+  }
+  .ttBoard:not(.ttResult) h1 {
+    font-size: clamp(45px, 5.35vw, 70px);
+  }
+  .ttWays {
+    margin-bottom: 13px;
+  }
+  .ttPicker {
+    margin-top: 18px;
+  }
+  .ttGame h2 {
+    margin-block: 6px 14px;
+  }
+  .ttAnswers .ttAnswer {
+    height: 90px;
+  }
+}
+@media (max-width: 950px), (pointer: coarse) {
+  .ttAnswer kbd {
+    display: none;
+  }
+}
+@media (max-width: 830px) {
+  .ttBoard:not(.ttResult) h1 {
+    font-size: clamp(34px, 10vw, 56px);
+  }
+  .ttBoard:not(.ttResult) .ttIntro {
+    margin-top: 10px;
+  }
+  .ttWays {
+    width: 100%;
+    margin-bottom: 13px;
+  }
+  .ttWays button {
+    flex: 1;
+    padding-inline: 4px;
+  }
+  .ttAnswers {
+    gap: 12px 10px;
+  }
+  .ttAnswers .ttAnswer {
+    font-size: 16px;
+    padding: 9px 5px;
+    height: 104px;
+  }
+  .ttArt {
+    width: 38px;
+    height: 38px;
+  }
+  .ttGame h2 {
+    font-size: clamp(21px, 5.4vw, 26px);
+    margin-block: 5px 14px;
+  }
+  .ttGame:has(.ttAnswers):not(:has(.ttReceipt)) {
+    padding-bottom: 52px;
+  }
+  .ttReceipt {
+    margin-top: 16px;
+  }
+  .ttGameTop .ttQuiet,
+  .ttProgress {
+    font-size: 14px;
+  }
+  .ttReceipt button {
+    font-size: 14px;
+  }
+}
+@media (max-width: 380px), (max-height: 700px) and (max-width: 830px) {
+  .ttPicker {
+    margin-top: 14px;
+  }
+  .ttWays button {
+    font-size: 14px;
+    height: 34px;
+  }
+  .ttAnswers .ttAnswer {
+    height: 91px;
+    font-size: 15px;
+  }
+  .ttArt {
+    width: 32px;
+    height: 32px;
+  }
+  .ttGameTop .ttQuiet,
+  .ttProgress {
+    font-size: 13px;
+  }
+  .ttProgress i {
+    width: 14px;
+  }
+  .ttGame h2 {
+    font-size: 20px;
+  }
+  .ttWays {
+    margin-bottom: 9px;
+  }
+}
+/* Keep the last two choices visible on a short phone. */
+@media (max-width: 480px) and (max-height: 645px) {
+  .ttNav {
+    padding-block: 9px;
+  }
+  .ttBoard:not(.ttResult) {
+    padding-top: 0;
+  }
+  .ttBoard:not(.ttResult) .ttIntro {
+    margin-top: 6px;
+    font-size: 15px;
+    line-height: 1.32;
+  }
+  .ttPicker {
+    margin-top: 10px;
+  }
+  .ttAnswers .ttAnswer {
+    height: 84px;
+    padding-block: 5px;
+    gap: 4px;
+  }
+}

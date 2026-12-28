@@ -124,6 +124,62 @@ export const suggestions = [
     "Memes",
     "Nature",
   ],
+  [
+    "Concerts",
+    "Albums",
+    "Sitcoms",
+    "Skating",
+    "Painting",
+    "Vinyl",
+    "Cats",
+    "Robotics",
+    "Baking",
+    "Outdoors",
+    "Running",
+    "RPGs",
+  ],
+  [
+    "Open source",
+    "Hip hop",
+    "Cycling",
+    "Yoga",
+    "Skincare",
+    "Makeup",
+    "Esports",
+    "Sci-fi",
+    "Architecture",
+    "Wildlife",
+    "Comics",
+    "Piano",
+  ],
+  [
+    "Tennis",
+    "Writing",
+    "Camping",
+    "Startups",
+    "Thrillers",
+    "Dance",
+    "Rock",
+    "Gadgets",
+    "Gardening",
+    "Formula 1",
+    "Animation",
+    "Crafts",
+  ],
+  [
+    "Climbing",
+    "Linux",
+    "K-drama",
+    "Techno",
+    "Cars",
+    "Dogs",
+    "Physics",
+    "Drawing",
+    "Podcasts",
+    "Surfing",
+    "Sneakers",
+    "DIY",
+  ],
 ];
 // Preserve the position of every pick through shuffle and custom entry.
 // Only the vacant keys get replaced. The order of picks still breaks ties.
@@ -136,6 +192,24 @@ export function topicDeck(current: string[], page: string[], picks: string[]) {
   const rest = page.filter((tag) => !chosen.has(keyOf(tag)));
   let i = 0;
   return keys.map((tag) => tag ?? rest[i++]);
+}
+
+// Continue from the last unpinned suggestion. Jumping 12 at a time skips
+// the end of each page when one or more buttons are occupied by picks.
+const catalogue = suggestions.flat();
+export function nextTopics(keys: string[], picks: string[]) {
+  const pinned = new Set(picks.map(keyOf));
+  const remaining = catalogue.filter((tag) => !pinned.has(keyOf(tag)));
+  const last = keys
+    .slice()
+    .reverse()
+    .find((tag) => remaining.includes(tag));
+  const start = last ? remaining.indexOf(last) + 1 : 0;
+  return topicDeck(
+    keys,
+    remaining.slice(start).concat(remaining.slice(0, start)),
+    picks,
+  );
 }
 
 function label(value: unknown, limit: number) {

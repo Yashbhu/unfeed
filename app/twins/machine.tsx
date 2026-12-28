@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Phones, Star, ink } from "./art";
 import { family, kinds } from "../../lib/twins";
 import { TopicIcon } from "./topics";
@@ -83,7 +84,8 @@ function Grip({ side }: { side: number }) {
   );
 }
 
-function Window({ tag, x }: { tag?: string; x: number }) {
+const reelIcons = ["Music", "Travel", "Gaming", "Art", "Food", "Movies"];
+function Window({ tag, x, reel }: { tag?: string; x: number; reel?: number }) {
   return (
     <g transform={`translate(${x} 296)`}>
       <rect x="0" y="3" width="102" height="95" rx="16" fill="#7b6654" />
@@ -106,11 +108,47 @@ function Window({ tag, x }: { tag?: string; x: number }) {
           </svg>
         </g>
       ) : (
-        <path
-          stroke="none"
-          fill="#c9bd9e"
-          d="M29 36C28 11 76 9 73 36Q73 45 61 52Q56 55 56 60H43Q41 50 51 44Q62 36 56 32Q48 25 43 38ZM43 67H57V80H43Z"
-        />
+        <>
+          {reel !== undefined && (
+            <svg
+              x="5"
+              y="5"
+              width="92"
+              height="84"
+              className="ttReel"
+              viewBox="0 0 92 84"
+            >
+              <g style={{ animationDelay: reel * 90 + 130 + "ms" }}>
+                {reelIcons.map((_, i) => (
+                  <svg
+                    key={i}
+                    x="15"
+                    y={10 + i * 84}
+                    viewBox="0 0 40 40"
+                    width="62"
+                    height="62"
+                    className="ttReelIcon"
+                  >
+                    <TopicIcon
+                      tag={reelIcons[(i + 2 * reel) % reelIcons.length]}
+                    />
+                  </svg>
+                ))}
+              </g>
+            </svg>
+          )}
+          <path
+            className={reel !== undefined ? "ttStop" : undefined}
+            style={
+              reel !== undefined
+                ? { animationDelay: reel * 90 + 890 + "ms" }
+                : undefined
+            }
+            stroke="none"
+            fill="#c9bd9e"
+            d="M29 36C28 11 76 9 73 36Q73 45 61 52Q56 55 56 60H43Q41 50 51 44Q62 36 56 32Q48 25 43 38ZM43 67H57V80H43Z"
+          />
+        </>
       )}
     </g>
   );
@@ -118,10 +156,59 @@ function Window({ tag, x }: { tag?: string; x: number }) {
 
 // The machine only knows about the current player's picks. Never pass the
 // challenger or a predicted persona to the selection artwork.
-export function PickMachine({ picks }: { picks: string[] }) {
+export function PickMachine({
+  picks,
+  spinning = false,
+}: {
+  picks: string[];
+  spinning?: boolean;
+}) {
+  const machine = useRef<SVGSVGElement>(null);
+  useEffect(() => {
+    if (spinning || !machine.current) return;
+    const pupils = Array.from(
+      machine.current.querySelectorAll<SVGEllipseElement>(".ttPupil"),
+    );
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    let frame = 0;
+    function reset() {
+      cancelAnimationFrame(frame);
+      for (const pupil of pupils) {
+        pupil.style.removeProperty("cx");
+        pupil.style.removeProperty("cy");
+      }
+    }
+    function track(event: PointerEvent) {
+      if (motion.matches || event.pointerType !== "mouse") return;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        for (const pupil of pupils) {
+          const matrix = pupil.parentElement?.closest("g")?.getScreenCTM();
+          if (!matrix || !matrix.a) continue;
+          const point = new DOMPoint(
+            event.clientX,
+            event.clientY,
+          ).matrixTransform(matrix.inverse());
+          const distance = Math.max(70, Math.hypot(point.x, point.y));
+          pupil.style.setProperty("cx", (point.x / distance) * 15 + "px");
+          pupil.style.setProperty("cy", (point.y / distance) * 5 + "px");
+        }
+      });
+    }
+    document.addEventListener("pointermove", track, { passive: true });
+    document.documentElement.addEventListener("pointerleave", reset);
+    motion.addEventListener("change", reset);
+    return () => {
+      reset();
+      document.removeEventListener("pointermove", track);
+      document.documentElement.removeEventListener("pointerleave", reset);
+      motion.removeEventListener("change", reset);
+    };
+  }, [spinning]);
   const count = picks.length;
   return (
     <svg
+      ref={machine}
       className="ttMachine"
       viewBox="0 0 510 500"
       fill="none"
@@ -205,7 +292,12 @@ export function PickMachine({ picks }: { picks: string[] }) {
         <g strokeWidth="3.6">
           <rect x="69" y="284" width="369" height="120" rx="24" fill={ink} />
           {[0, 1, 2].map((i) => (
-            <Window key={i} x={83 + i * 119} tag={picks[i]} />
+            <Window
+              key={i}
+              x={83 + i * 119}
+              tag={picks[i]}
+              reel={spinning ? i : undefined}
+            />
           ))}
         </g>
         <rect x="166" y="254" width="173" height="14" rx="7" fill={ink} />

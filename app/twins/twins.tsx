@@ -32,6 +32,7 @@ import { DarkMode } from "../dark-mode";
 import { TasteCard, cardPNG } from "./card";
 import { SparkSticker } from "./art";
 import { PickMachine } from "./machine";
+import { Launch } from "./launch";
 import { Picker } from "./picker";
 
 type Result = { mine: Taste; other?: Taste; run?: FeedRun };
@@ -199,10 +200,14 @@ function Help({ pop }: { pop: React.RefObject<HTMLDialogElement | null> }) {
         </button>
         <h2 id="ttHow">How it works</h2>
         <p>
-          <b>Pick three interests.</b> Tap one again to remove it. Shuffle keeps
-          your picks. Reveal your card when all three are in. Your most common
-          category sets your card. Your first recognized pick breaks a tie. Add
-          a nickname after the reveal if you like.
+          <b>Play three rounds.</b> Choose an answer or press 1–4. Tap a pick to
+          change it. Switch to Pick topics to choose interests directly or add
+          your own. Your choices carry over.
+        </p>
+        <p>
+          <b>Reveal your card.</b> Your most common category sets your card.
+          Your first recognized pick breaks a tie. Add a nickname after the
+          reveal if you like.
         </p>
         <p>
           <b>Compare with a friend.</b> Send an invite or pass them your phone.
@@ -225,6 +230,7 @@ function Help({ pop }: { pop: React.RefObject<HTMLDialogElement | null> }) {
 }
 
 export default function Twins() {
+  const [game, setGame] = useState(true);
   const [picks, setPicks] = useState<string[]>([]);
   const [other, setOther] = useState<Taste>();
   const [done, setDone] = useState<Taste>();
@@ -252,6 +258,7 @@ export default function Twins() {
         (other ? invite(other, mine) : invite(mine))
       : "";
   function reset() {
+    setGame(true);
     setPicks([]);
     setDone(undefined);
     setName("");
@@ -345,6 +352,7 @@ export default function Twins() {
 
   return (
     <div className="twins">
+      <Launch />
       <nav className="ttNav" aria-label="Internet Twins">
         <a href="/?view=Discover" aria-label="Unfeed home" className="ttBrand">
           unfeed.
@@ -385,13 +393,13 @@ export default function Twins() {
             <p className="ttIntro">
               {other ? (
                 <>
-                  <b>{other.name || "A friend"}</b> challenged you. Pick 3
-                  interests to reveal how much you have in common.
+                  <b>{other.name || "A friend"}</b> challenged you. Make three
+                  picks to see your match.
                 </>
               ) : (
                 <>
-                  What could you scroll forever? Make your card and see how much
-                  you and a friend have in common.
+                  What would you both stop scrolling for? Make three picks and
+                  challenge a friend.
                 </>
               )}
             </p>
@@ -435,6 +443,8 @@ export default function Twins() {
               key={other ? invite(other) : "solo"}
               picks={picks}
               setPicks={setPicks}
+              game={game}
+              setGame={setGame}
               comparing={!!other}
               submit={generate}
             />

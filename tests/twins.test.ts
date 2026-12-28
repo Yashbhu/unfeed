@@ -5,10 +5,14 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { NextRequest } from "next/server";
 import { POST } from "../app/api/route";
+import { rounds, roundOptions } from "../lib/twin-rounds";
+import { Picker } from "../app/twins/picker";
 import Twins from "../app/twins/twins";
 import { TasteCard } from "../app/twins/card";
 import {
   clean,
+  nextTopics,
+  validTopic,
   invite,
   match,
   parseInvite,
@@ -82,15 +86,82 @@ test("exact matches reserve their topics before partial credit, with no reuse", 
     }
   }
 });
-test("Twins starts with topics and no example or answer card", () => {
+test("Twins opens on a skippable intro and four choices without showing a result", () => {
   const markup = renderToStaticMarkup(createElement(Twins));
+  assert.match(markup, /Skip intro/);
+  assert.match(markup, /Quick play/);
+  assert.match(markup, /Pick topics/);
+  assert.equal((markup.match(/class="ttAnswer"/g) ?? []).length, 4);
+  assert.doesNotMatch(
+    markup,
+    /tasteCard|The Crate Digger|Reveal my card|ttResult/,
+  );
+});
+test("manual mode preserves the custom picker without a preview card", () => {
+  const markup = renderToStaticMarkup(
+    createElement(Picker, {
+      game: false,
+      picks: [],
+      comparing: false,
+      setGame() {},
+      setPicks() {},
+      submit() {},
+    }),
+  );
   assert.match(markup, /Pick 3 interests/);
-  assert.equal((markup.match(/aria-pressed="false"/g) ?? []).length, 12);
-  assert.match(markup, /data-picks="0"/);
+  assert.equal((markup.match(/data-long=/g) ?? []).length, 12);
+  assert.match(markup, /Add your own interest/);
   assert.doesNotMatch(
     markup,
     /tasteCard|The Crate Digger|Alex|Reveal my card|ttResult|See another card/,
   );
+});
+
+test("quick rounds have enough distinct choices and use the same interests as the picker", () => {
+  assert.equal(rounds.length, 3);
+  const all = new Set(suggestions.flat());
+  assert.equal(all.size, 84);
+  for (const tag of all) assert(validTopic(tag), tag);
+  for (const [i, round] of rounds.entries()) {
+    const tags = round.choices.map(([tag]) => tag);
+    assert.equal(new Set(tags).size, 16);
+    assert(tags.every((tag) => all.has(tag)));
+    for (const picks of [[], ["Music", "FOOTBALL"], tags.slice(0, 3)]) {
+      for (let page = 0; page < 4; page++) {
+        const options = roundOptions(i, page, picks).map(([topic]) => topic);
+        assert.equal(new Set(options).size, 4);
+        assert(
+          options.every(
+            (topic) =>
+              !picks.some((p) => p.toLowerCase() === topic.toLowerCase()),
+          ),
+        );
+      }
+    }
+  }
+  const path = rounds.map((_, i) => roundOptions(i, 0, [])[0][0]);
+  assert(validPicks(path));
+  assert.equal(match(path, [...path].reverse()).score, 100);
+});
+test("a full shuffle cycle reaches all suggestions with two picks pinned", () => {
+  for (const picks of [
+    ["Music", "Chess"],
+    ["My custom pick", "Another one"],
+  ]) {
+    let keys = topicDeck(suggestions[0], suggestions[0], picks);
+    const positions = picks.map((p) => keys.indexOf(p));
+    const seen = new Set(keys);
+    for (let i = 0; i < 9; i++) {
+      keys = nextTopics(keys, picks);
+      assert.deepEqual(
+        picks.map((p) => keys.indexOf(p)),
+        positions,
+      );
+      assert.equal(new Set(keys).size, 12);
+      keys.forEach((t) => seen.add(t));
+    }
+    assert(suggestions.flat().every((t) => seen.has(t)));
+  }
 });
 
 test("shuffle holds selected keys steady, including custom topics", () => {

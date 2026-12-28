@@ -1,5 +1,13 @@
 import { useRef, useState } from "react";
-import { Check, Plus, RotateCcw, Shuffle, Sparkles } from "lucide-react";
+import {
+  Check,
+  Plus,
+  RotateCcw,
+  Shuffle,
+  Sparkles,
+  Gamepad2,
+  LayoutGrid,
+} from "lucide-react";
 import {
   clean,
   family,
@@ -8,23 +16,28 @@ import {
   suggestions,
   validTopic,
   topicDeck,
+  nextTopics,
 } from "../../lib/twins";
+import { QuickPlay } from "./quick-play";
 import { TopicIcon } from "./topics";
 
 export function Picker({
   picks,
   setPicks,
+  game,
+  setGame,
   comparing,
   submit,
 }: {
   picks: string[];
   setPicks: (tags: string[]) => void;
+  game: boolean;
+  setGame: (enabled: boolean) => void;
   comparing: boolean;
   submit: (topics: string[]) => void;
 }) {
   const [text, setText] = useState("");
   const [hint, setHint] = useState("");
-  const [page, turn] = useState(0);
   const [keys, setKeys] = useState(() =>
     topicDeck(suggestions[0], suggestions[0], picks),
   );
@@ -59,112 +72,137 @@ export function Picker({
     } else add(tag);
   }
 
+  const revealButton = (
+    <button
+      type="button"
+      className="ttMain ttRevealButton"
+      ref={reveal}
+      data-ready="true"
+      onClick={() => submit(picks)}
+    >
+      <Sparkles /> {comparing ? "Reveal our match" : "Reveal my card"}
+    </button>
+  );
   return (
     <div className="ttPicker">
-      <div className="ttPickHead">
-        <h2 id="ttPick" aria-live="polite" aria-atomic="true">
-          {full ? "Your picks" : "Pick 3 interests"}
-          <span>{picks.length} / 3</span>
-        </h2>
+      <div className="ttWays" role="group" aria-label="How to play">
+        <button type="button" aria-pressed={game} onClick={() => setGame(true)}>
+          <Gamepad2 /> Quick play
+        </button>
         <button
           type="button"
-          className="ttQuiet"
-          onClick={() => {
-            if (full) setPicks([]);
-            else {
-              const next = (page + 1) % suggestions.length;
-              turn(next);
-              setKeys(topicDeck(keys, suggestions[next], picks));
-            }
+          aria-pressed={!game}
+          onClick={() => setGame(false)}
+        >
+          <LayoutGrid /> Pick topics
+        </button>
+      </div>
+      {game ? (
+        <QuickPlay
+          picks={picks}
+          onPick={(next) => {
+            setKeys(topicDeck(keys, keys, next));
+            setPicks(next);
             setHint("");
           }}
-        >
-          {full ? (
-            <>
-              <RotateCcw /> Clear picks
-            </>
-          ) : (
-            <>
-              <Shuffle /> Shuffle
-            </>
-          )}
-        </button>
-      </div>
-      <div className="ttTags" role="group" aria-labelledby="ttPick">
-        {keys.map((tag, index) => {
-          const picked = selected(tag) >= 0;
-          return (
+          reveal={revealButton}
+        />
+      ) : (
+        <>
+          <div className="ttPickHead">
+            <h2 id="ttPick" aria-live="polite" aria-atomic="true">
+              {full ? "Your picks" : "Pick 3 interests"}
+              <span>{picks.length} / 3</span>
+            </h2>
             <button
               type="button"
-              key={keyOf(tag)}
-              aria-pressed={picked}
-              disabled={full && !picked}
-              data-long={tag.length > 12}
-              data-wide={tag.length > 9}
-              onClick={() => toggle(tag)}
-              style={
-                {
-                  "--chip": kinds[family(tag)].color,
-                  "--delay": (index % 4) * 32 + "ms",
-                } as React.CSSProperties
-              }
+              className="ttQuiet"
+              onClick={() => {
+                if (full) setPicks([]);
+                else setKeys(nextTopics(keys, picks));
+                setHint("");
+              }}
             >
-              <span className="ttGlyph">
-                <TopicIcon tag={tag} />
-              </span>
-              <span className="ttLabel">{tag}</span>
-              {picked && (
-                <span aria-hidden="true" className="ttTick">
-                  <Check size={13} />
-                </span>
+              {full ? (
+                <>
+                  <RotateCcw /> Clear picks
+                </>
+              ) : (
+                <>
+                  <Shuffle /> Shuffle
+                </>
               )}
             </button>
-          );
-        })}
-      </div>
-      {full ? (
-        <button
-          type="button"
-          className="ttMain ttRevealButton"
-          ref={reveal}
-          data-ready="true"
-          onClick={() => submit(picks)}
-        >
-          <Sparkles /> {comparing ? "Reveal our match" : "Reveal my card"}
-        </button>
-      ) : (
-        <form
-          className="ttCustom"
-          onSubmit={(e) => {
-            e.preventDefault();
-            add(text, true);
-          }}
-        >
-          <input
-            aria-label="Add your own interest"
-            type="text"
-            maxLength={24}
-            value={text}
-            autoComplete="off"
-            placeholder="Add your own interest"
-            onChange={(e) => {
-              setText(e.target.value);
-              setHint("");
-            }}
-          />
-          <button
-            type="submit"
-            aria-label="Add interest"
-            disabled={!text.trim()}
-          >
-            <Plus />
-          </button>
-        </form>
-      )}
-      {hint && (
-        <p className="ttHint" role="alert">
-          {hint}
-        </p>
+          </div>
+          <div className="ttTags" role="group" aria-labelledby="ttPick">
+            {keys.map((tag, index) => {
+              const picked = selected(tag) >= 0;
+              return (
+                <button
+                  type="button"
+                  key={keyOf(tag)}
+                  aria-pressed={picked}
+                  disabled={full && !picked}
+                  data-long={tag.length > 12}
+                  data-wide={tag.length > 9}
+                  onClick={() => toggle(tag)}
+                  style={
+                    {
+                      "--chip": kinds[family(tag)].color,
+                      "--delay": (index % 4) * 32 + "ms",
+                    } as React.CSSProperties
+                  }
+                >
+                  <span className="ttGlyph">
+                    <TopicIcon tag={tag} />
+                  </span>
+                  <span className="ttLabel">{tag}</span>
+                  {picked && (
+                    <span aria-hidden="true" className="ttTick">
+                      <Check size={13} />
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+          {full ? (
+            revealButton
+          ) : (
+            <form
+              className="ttCustom"
+              onSubmit={(e) => {
+                e.preventDefault();
+                add(text, true);
+              }}
+            >
+              <input
+                aria-label="Add your own interest"
+                type="text"
+                maxLength={24}
+                value={text}
+                autoComplete="off"
+                placeholder="Add your own interest"
+                onChange={(e) => {
+                  setText(e.target.value);
+                  setHint("");
+                }}
+              />
+              <button
+                type="submit"
+                aria-label="Add interest"
+                disabled={!text.trim()}
+              >
+                <Plus />
+              </button>
+            </form>
+          )}
+          {hint && (
+            <p className="ttHint" role="alert">
+              {hint}
+            </p>
+          )}
+        </>
       )}
     </div>
   );
