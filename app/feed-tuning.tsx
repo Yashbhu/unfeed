@@ -1,10 +1,9 @@
-import { useMemo } from "react";
-import { CalendarDays, Check, ChevronDown, Plus } from "lucide-react";
+import { useMemo, useRef } from "react";
+import { CalendarDays, Plus, X, ChevronDown } from "lucide-react";
 import type { State } from "./home";
 import type { PostAge, Pref } from "../lib/model";
-import { suggestions } from "../lib/suggestions";
-import { orbitTopics, starterTopics } from "../lib/tour";
-import { Terms } from "./terms";
+import { tagIndex } from "../lib/tag-ideas";
+import { addTopics } from "../lib/tour";
 
 export const ages: Record<PostAge, string> = {
   24: "Last 24 hours",
@@ -55,89 +54,134 @@ export function TuneTopics({
   data,
   prefs,
   change,
+  raw,
+  write,
 }: {
   data: State;
   prefs: Pref;
   change: (next: Pref) => void;
+  raw: string;
+  write: (s: string) => void;
 }) {
-  const ideas = useMemo(() => {
-    // Only suggest words with an example in the current reader. Keep the
-    // suggestions stable while the user adds, types or removes topics.
-    const entries = data.items.slice(0, 60).map(({ post }) => ({
-      ...post,
-      excerpt: [post.title, post.body].join(" ").slice(0, 600),
-    }));
-    const terms = [
-      ...suggestions(data),
-      ...orbitTopics(data.algos, entries, data.day),
-    ];
-    const muted = new Set(data.prefs.muted.map((t) => t.toLowerCase()));
-    // Keep saved custom topics removable even if today's feed has no matches.
-    const saved = data.prefs.paused ? [] : data.prefs.interests;
-    const known = new Set(saved.map((t) => t.toLowerCase()));
-    const fresh = starterTopics(terms.slice(0, 64), entries).filter(
-      (t) => !muted.has(t.toLowerCase()) && !known.has(t.toLowerCase()),
-    );
-    return [...saved, ...fresh.slice(0, Math.max(0, 6 - saved.length))];
-  }, [data]);
+  const suggest = useMemo(
+    () =>
+      tagIndex(
+        data.items.map((r) => r.post),
+        data.algos.map((a) => a.config.topics),
+      ),
+    [data.items, data.algos],
+  );
+  const input = useRef<HTMLInputElement>(null);
   const topics = prefs.interests;
-  const pick = (interests: string[]) => change({ ...prefs, interests });
+  const seed = raw.trim() || topics.at(-1) || "";
+  const ideas = useMemo(
+    () => suggest(seed, topics, prefs.muted),
+    [suggest, seed, topics, prefs.muted],
+  );
+  function commit(text: string, remaining = "") {
+    const result = addTopics(topics, text);
+    if (!result.topics) return false;
+    change({ ...prefs, interests: result.topics });
+    write(remaining);
+    return true;
+  }
+  function type(s: string) {
+    const i = Math.max(s.lastIndexOf(","), s.lastIndexOf("，"));
+    if (i >= 0 && commit(s.slice(0, i), s.slice(i + 1).trimStart())) return;
+    write(s);
+  }
+  const draft = addTopics(topics, raw);
   return (
-    <>
-      <p>
-        {prefs.paused
-          ? "Personalization is paused. Resume in your profile to use topics."
-          : topics.length
-            ? "Tap a checked topic to remove it."
-            : "Pick topics or type your own below."}
-      </p>
-      {!!ideas.length && (
-        <div
-          className="topicIdeas"
-          role="group"
-          aria-label="Your topics and suggestions"
+    <section className="pickTopics">
+      <div className="fieldTitle">
+        <label htmlFor="topicWord">Topics</label>
+        <span>{draft.topics?.length ?? topics.length}/8</span>
+      </div>
+      {!!topics.length && (
+        <div className="pickedTags">
+          {topics.map((term, i) => (
+            <button
+              type="button"
+              key={term + i}
+              aria-label={"Remove " + term}
+              onClick={() =>
+                change({
+                  ...prefs,
+                  interests: topics.filter((_, j) => j !== i),
+                })
+              }
+            >
+              {term}
+              <X />
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="topicWord">
+        <input
+          id="topicWord"
+          ref={input}
+          value={raw}
+          placeholder={
+            topics.length >= 8 ? "Remove a topic to add another" : "Add a topic"
+          }
+          autoComplete="off"
+          enterKeyHint="done"
+          onChange={(e) => type(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.nativeEvent.isComposing) return;
+            if (e.key === "Enter") {
+              e.preventDefault();
+              commit(raw);
+            }
+            if (e.key === "Backspace" && !raw && topics.length) {
+              e.preventDefault();
+              write(topics.at(-1)!);
+              change({ ...prefs, interests: topics.slice(0, -1) });
+            }
+          }}
+        />
+        <button
+          type="button"
+          aria-label="Add topic"
+          disabled={!raw.trim() || !!draft.error}
+          onClick={() => {
+            commit(raw);
+            input.current?.focus();
+          }}
         >
-          {ideas.map((term) => {
-            const matches = (t: string) =>
-              t.toLowerCase() === term.toLowerCase();
-            const selected = topics.some(matches);
-            const Icon = selected ? Check : Plus;
+          <Plus />
+        </button>
+      </div>
+      {topics.length < 8 && !!ideas.length && (
+        <div
+          className="tagIdeas"
+          role="group"
+          aria-label={seed ? "Related topics" : "Suggested topics"}
+        >
+          {ideas.map((t) => {
+            const completion =
+              raw.trim() &&
+              t.toLowerCase().startsWith(raw.trim().toLowerCase());
+            const value = completion ? t : [raw, t].filter(Boolean).join(",");
             return (
               <button
-                key={term}
                 type="button"
-                aria-pressed={selected}
-                disabled={!selected && topics.length >= 8}
-                onClick={() =>
-                  pick(
-                    selected
-                      ? topics.filter((t) => !matches(t))
-                      : [...topics, term],
-                  )
-                }
+                key={t}
+                aria-label={"Add " + t}
+                disabled={!!addTopics(topics, value).error}
+                onClick={() => commit(value)}
               >
-                <Icon aria-hidden />
-                {term}
+                <Plus />
+                {t}
               </button>
             );
           })}
         </div>
       )}
-      <Terms name="Topics" values={topics} change={pick} />
-      <small>{topics.length} of 8 topics</small>
-      <details className="tuneMutes">
-        <summary>
-          Hide words or authors{" "}
-          {prefs.muted.length ? "(" + prefs.muted.length + ")" : ""}
-          <ChevronDown aria-hidden />
-        </summary>
-        <Terms
-          name="Mute words or authors"
-          values={prefs.muted}
-          change={(muted) => change({ ...prefs, muted })}
-        />
-        <small>Separate up to 12 words or names with commas.</small>
-      </details>
-    </>
+      {prefs.paused && (
+        <p>Personalization is paused. Resume in your profile to use topics.</p>
+      )}
+    </section>
   );
 }

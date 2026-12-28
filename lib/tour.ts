@@ -61,7 +61,7 @@ export function addTopics(current: string[], input: string) {
     return {
       error: "Choose up to eight topics. Remove one to make room.",
     } as const;
-  return { topics: [...next.values()] } as const;
+  return { topics: [...next.values()] };
 }
 
 // Deterministic daily rotation. The day comes from the same server snapshot on

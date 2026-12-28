@@ -128,6 +128,7 @@ export type PostAge = z.infer<typeof postAge>;
 export const preferences = z.object({
   topicSearch: z.boolean().optional(),
   homeHours: postAge.optional(),
+  qualityOnly: z.boolean().optional(),
   tuning: tuningSchema.optional(),
   language: z
     .string()

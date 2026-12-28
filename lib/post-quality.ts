@@ -65,3 +65,35 @@ export function postQuality(title: string, body: string) {
   );
   return { quality, detail, repetitive, linked, promo, spam };
 }
+
+// Optional reader filter. Judge the post, never the account or audience size.
+// A specific photo caption or a useful single link can pass with zero likes.
+export function passesQuality(
+  text: string,
+  signal: ReturnType<typeof postQuality>,
+  match: {
+    tagOnly: boolean;
+    discovery: boolean;
+    weakMatch: boolean;
+    media: boolean;
+  },
+) {
+  if (match.discovery || match.weakMatch || signal.quality < 0.5) return false;
+  const prose = text
+    .normalize("NFKC")
+    .replace(/https?:\/\/\S+|[#@][\p{L}\p{M}\p{N}_]+/giu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!prose && !match.media) return false;
+  if (match.tagOnly && !match.media && !signal.detail) return false;
+  // Avoid treating discussion or criticism of a pitch as the pitch itself.
+  if (/\b(scam|beware|fraud|warning|avoid|debunked)\b/i.test(prose))
+    return true;
+  if (
+    /\b(?:like (?:and|&) (?:share|subscribe|retweet)|(?:comment|reply) (?:yes|below|.{1,16} to (?:get|receive))|follow (?:me )?for more|repost to win|dm (?:me|us) (?:for (?:price|details|link)|to (?:order|claim))|you (?:won.t|will not) believe (?:what|how)|number \d+ will shock you)\b/i.test(
+      prose,
+    )
+  )
+    return false;
+  return true;
+}

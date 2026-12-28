@@ -1,4 +1,4 @@
-import { postQuality, lowSignal } from "./post-quality";
+import { postQuality, lowSignal, passesQuality } from "./post-quality";
 import { relatedTerms } from "./topic-context";
 import { channelMatch } from "./channels";
 import { compileRule, type Tuning } from "./tuning";
@@ -161,9 +161,6 @@ export function rank(
       // Do not attribute weak semantic similarity to a matched interest.
       semantic = undefined;
     }
-    // Offer only languages with eligible posts. Apply the choice before
-    // engagement normalization, deduplication, diversity, and the top-60 cap.
-    if (matchesLanguage && !matchesLanguage(post)) return [];
     // A publisher category alone is weaker evidence than the same phrase
     // in a headline or caption. Keep it eligible for sparse searches.
     const tagOnly =
@@ -185,6 +182,24 @@ export function rank(
         hits,
       ).length > 0;
     const reply = post.source === "X" && /^\s*@\w+/.test(post.body);
+    const signal = postQuality(post.title, post.body);
+    // Resolve eligibility before the language list, normalization and top-k.
+    if (
+      p.qualityOnly &&
+      !passesQuality(post.title + " " + post.body, signal, {
+        tagOnly,
+        discovery,
+        media: !!post.media || post.source === "YouTube",
+        weakMatch:
+          !!c.topics.length &&
+          !hits.length &&
+          !proximity.length &&
+          !neighbors.length &&
+          !matchesMeaning,
+      })
+    )
+      return [];
+    if (matchesLanguage && !matchesLanguage(post)) return [];
     const evidence = personal ? (paths?.get(post.id) ?? []) : [];
     const learned = evidence.filter((e) => !e.topic.startsWith("creator:"));
     const authorEdge = evidence.find((e) => e.topic.startsWith("creator:"));
@@ -226,10 +241,7 @@ export function rank(
       (post.title || post.body).replace(/https?:\/\/\S+/g, ""),
     );
     const unique = new Set(words);
-    const { quality, detail, repetitive, linked, promo, spam } = postQuality(
-      post.title,
-      post.body,
-    );
+    const { quality, detail, repetitive, linked, promo, spam } = signal;
     const hours = Math.max(0, (now - Date.parse(post.date)) / 36e5);
     const lexical = !c.topics.length
       ? reply

@@ -23,6 +23,7 @@ function forget(key: string) {
 export function neutralReader(p: Pref) {
   return (
     (p.homeHours === undefined || p.homeHours === defaultHome.windowHours) &&
+    !p.qualityOnly &&
     !p.interests.length &&
     !p.muted.length &&
     !p.platforms &&

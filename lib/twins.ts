@@ -221,7 +221,9 @@ export function mixPicks(value: unknown): value is string[] {
     new Set(value.map(keyOf)).size === value.length
   );
 }
-const lanes: [string, Kind, string][] = [
+// Small clusters inside the broader quiz categories give Tune a fallback
+// when a reader has no matching posts. The quiz still uses the broad label.
+const lanes: [string, Kind, string | string[]][] = [
   [
     "Music",
     "sound",
@@ -269,7 +271,10 @@ const lanes: [string, Kind, string][] = [
   [
     "Style",
     "art",
-    "Fashion|Sneakers|Skincare|Makeup|Beauty|Haircare|Streetwear|Thrifting|Nails|Perfume|Style|Outfits|Cosmetics",
+    [
+      "Fashion|Sneakers|Streetwear|Thrifting|Style|Outfits",
+      "Haircare|Skincare|Beauty|Makeup|Cosmetics|Nails|Perfume",
+    ],
   ],
   [
     "Travel",
@@ -279,17 +284,26 @@ const lanes: [string, Kind, string][] = [
   [
     "Nature",
     "roam",
-    "Wildlife|Pets|Dogs|Cats|Nature|Gardening|Birds|Animals|Plants|Cat|Dog|Aquariums|Birding",
+    [
+      "Wildlife|Nature|Birds|Birding|Gardening|Plants",
+      "Pets|Dogs|Dog|Animals|Cat|Cats|Aquariums",
+    ],
   ],
   [
     "Food",
     "roam",
-    "Cooking|Food|Street food|Coffee|Baking|Restaurants|Recipes|Pizza|Pasta|Tea|Espresso|Cuisine|Sushi|Bread",
+    [
+      "Coffee|Espresso|Tea",
+      "Cooking|Recipes|Baking|Bread|Food|Street food|Restaurants|Pizza|Pasta|Cuisine|Sushi",
+    ],
   ],
   [
     "Fitness",
     "roam",
-    "Fitness|Running|Cycling|Gym|Yoga|Climbing|Workouts|Pilates|Lifting|Marathon",
+    [
+      "Running|Marathon|Cycling|Climbing",
+      "Fitness|Gym|Lifting|Workouts|Yoga|Pilates",
+    ],
   ],
   [
     "Culture",
@@ -298,9 +312,16 @@ const lanes: [string, Kind, string][] = [
   ],
 ];
 const domains = new Map<string, { label: string; kind: Kind; term: string }>();
-for (const [label, kind, words] of lanes)
-  for (const term of words.split("|"))
-    domains.set(keyOf(term), { label, kind, term });
+const clusters = new Map<string, string[]>();
+for (const [label, kind, groups] of lanes) {
+  for (const words of typeof groups === "string" ? [groups] : groups) {
+    const cluster = words.split("|");
+    for (const term of cluster) {
+      domains.set(keyOf(term), { label, kind, term });
+      clusters.set(keyOf(term), cluster);
+    }
+  }
+}
 export const knownTerms = [...domains.values()]
   .map((d) => d.term)
   .sort((a, b) => b.length - a.length);
@@ -308,6 +329,12 @@ export function lane(topic: string) {
   const key = keyOf(topic);
   const parts = key.split(/[\s-]+/);
   return domains.get(key) ?? parts.map((p) => domains.get(p)).find(Boolean);
+}
+export function laneTerms(topic: string) {
+  const label = lane(topic)?.label;
+  return (
+    clusters.get(keyOf(topic))?.filter((t) => lane(t)?.label === label) ?? []
+  );
 }
 export function mixProfile(picks: string[]) {
   const buckets = new Map<

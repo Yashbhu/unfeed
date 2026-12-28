@@ -61,6 +61,7 @@ export function ReaderNav({
   go,
   create,
   preferences,
+  focus,
   advanced,
   graph,
 }: {
@@ -79,6 +80,7 @@ export function ReaderNav({
   create: () => void;
   advanced?: () => void;
   preferences: () => void;
+  focus?: React.ReactNode;
   graph: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -123,7 +125,7 @@ export function ReaderNav({
   const back = () => (canBack ? history.back() : go("Home"));
   const visit = (name: string) => () => go(name);
   const rows = [
-    ["Feed preferences", SlidersHorizontal, preferences],
+    ["Tune feed", SlidersHorizontal, preferences],
     ["Your algorithm", ChartNoAxesColumn, advanced ?? preferences],
     ["Studio", Palette, visit("Studio")],
     [
@@ -151,6 +153,7 @@ export function ReaderNav({
         unfeed.
       </a>
       <NavbarPins items={pins} />
+      {focus}
       <nav aria-label="Main">
         {destinations.map(([route, label, Icon]) => (
           <button
@@ -236,6 +239,18 @@ export function ReaderNav({
               <X />
             </button>
           </div>
+          {!handle && focus && (
+            <button
+              className="focusSignIn"
+              onClick={() => {
+                dialog.current?.close();
+                go("Login");
+              }}
+            >
+              <UserRound />
+              Sign in
+            </button>
+          )}
           <button
             onClick={() => {
               dialog.current?.close();
@@ -245,7 +260,7 @@ export function ReaderNav({
             <UserRound />
             {handle ? "Profile · @" + handle : "Guest profile"}
           </button>
-          {openFriends && (
+          {openFriends && (handle || !focus) && (
             <button
               onClick={() => {
                 dialog.current?.close();

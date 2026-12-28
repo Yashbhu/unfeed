@@ -512,7 +512,10 @@ export async function service(
     // as reload. Nothing is written to the shared algorithm.
     if (
       b.reader &&
-      (b.patch.interests || b.patch.language || b.patch.homeHours !== undefined)
+      (b.patch.interests ||
+        b.patch.language ||
+        b.patch.homeHours !== undefined ||
+        b.patch.qualityOnly !== undefined)
     ) {
       const reader = await readFeed(person, {
         op: "read",
