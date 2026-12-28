@@ -182,6 +182,9 @@ export const schema = z.object({
 });
 export type Config = z.infer<typeof schema>;
 export type Algo = {
+  blendWith?: string;
+  blendTopics?: { mine: string[]; theirs: string[] };
+  picks?: import("./conversation").BlendPick[];
   matchingSources?: string[];
   collection: boolean;
   catalogRank?: number | null;

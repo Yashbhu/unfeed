@@ -30,6 +30,7 @@ import "./tune.css";
 import "./site.css";
 import "./dark.css";
 import "./landing.css";
+import "./blend.css";
 import { paintBeforeHydration } from "../lib/appearance";
 import { origin } from "../lib/indexing";
 import { homeTitle, about } from "../lib/public-pages";

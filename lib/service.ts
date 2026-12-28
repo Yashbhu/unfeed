@@ -1,5 +1,6 @@
 import { twinFeed } from "./twin-feed";
 import { validPicks } from "./twins";
+import { AccountError } from "./account";
 import { searchIndex } from "./index-search";
 import { configuredLookups } from "./topic-feeds";
 import { requestSources } from "./source-selection";
@@ -17,7 +18,14 @@ import { layoutRows } from "./graph-layout";
 import { defaults, previewSchema, type Mix } from "./tuning";
 import { listedCard } from "./profile-store";
 import { feedVisible } from "./visibility";
-import { accountSummary, friends, friendAction, matchPage } from "./friends";
+import {
+  summaryQuery,
+  friends,
+  friendAction,
+  matchPage,
+  searchFriends,
+} from "./friends";
+import { conversationRequest, conversation, readBlend } from "./conversation";
 import { savedVectors } from "./retrieve";
 import { postGraph } from "./vectors";
 import type { Feedback } from "./graph";
@@ -57,6 +65,13 @@ const request = z.discriminatedUnion("op", [
       op: z.literal("twinFeed"),
       picks: tastePicks,
       friend: tastePicks.optional(),
+    })
+    .strict(),
+  conversationRequest,
+  z
+    .object({
+      op: z.literal("friendSearch"),
+      query: z.string().trim().min(2).max(64),
     })
     .strict(),
   z
@@ -173,7 +188,7 @@ let directory:
   { version: string; entries: Entry[]; expires: number } | undefined;
 // Keep the old exact digest until the owner's transactional version is installed.
 // A partial migration must never let an unchanged stamp authorize stale results.
-type Capabilities = { vectors: boolean; versioned: boolean };
+type Capabilities = { vectors: boolean; versioned: boolean; chat: boolean };
 let probe: Promise<Capabilities> | undefined;
 let totals: { revision: string; json: string } | undefined;
 function capabilities(): Promise<Capabilities> {
@@ -182,6 +197,13 @@ function capabilities(): Promise<Capabilities> {
        select to_regclass('post_semantics') as vectors, to_regclass('unfeed_library_revision') as revisions
      )
      select vectors is not null as vectors,
+       coalesce(has_table_privilege(to_regclass('friend_messages'),'select'),false)
+       and (select count(*)=3 from pg_attribute
+         where attrelid=to_regclass('friend_messages') and not attisdropped
+           and attname in ('post_id','reply_to','topic_count'))
+       and (select count(*)=2 from pg_attribute
+         where attrelid=to_regclass('friend_links') and not attisdropped
+           and attname in ('sender_weights','recipient_weights')) as chat,
        revisions is not null and has_table_privilege(revisions, 'select') and
        not exists (
          select 1 from unnest(array[to_regclass('posts'), to_regclass('runs'), to_regclass('removed'), vectors]) t(rel)
@@ -279,7 +301,19 @@ export async function service(
       after = await run(b.draft);
     return { before, after };
   }
+  if (
+    (b.op === "friends" ||
+      b.op === "friendSearch" ||
+      b.op === "conversation") &&
+    !(await capabilities()).chat
+  ) {
+    throw new AccountError(
+      "Friends needs a database update. Your feeds are still available.",
+    );
+  }
   if (b.op === "friends") return friends(person, b.change, b.page);
+  if (b.op === "conversation") return conversation(person, b);
+  if (b.op === "friendSearch") return searchFriends(person, b.query);
   if (b.op === "event") {
     if (b.event.startsWith("guest_")) {
       if (!isAccountViewer(person)) await record(person, b.event);
@@ -527,6 +561,7 @@ export async function service(
   }
   if (
     b.refresh &&
+    !b.id?.startsWith("blend-") &&
     !b.preview &&
     !b.directory &&
     !b.showcase &&
@@ -562,7 +597,7 @@ async function readFeed(
   warmHome?: Defer,
   scoresOnly = false,
 ) {
-  const { vectors, versioned } = await capabilities();
+  const { vectors, versioned, chat } = await capabilities();
   const includeVectorStamp = vectors && !versioned;
   const cached = versioned ? totals : undefined;
   const revisionSQL = versioned
@@ -623,7 +658,7 @@ async function readFeed(
          select json_agg(to_jsonb(d)-'published' order by d.published desc,d.id)
          from (${recentEntries("$6")}) d
        ) end as entries,
-       case when not $3 then (select row_to_json(a) from (${accountSummary}) a) end as viewer,
+       case when not $3 then (select row_to_json(a) from (${summaryQuery(chat)}) a) end as viewer,
        case when not $3 then (select preferences from profiles where person=$1) end as prefs,
        case when not $3 then (select json_agg(p) from visible_people p) end as people,
        case when $5 then corpus.coverage::jsonb::text end as directory_version,
@@ -661,6 +696,10 @@ async function readFeed(
   const handle = viewer?.handle ?? null;
   const people = snapshot.people ?? [];
   const algos: Algo[] = snapshot.algos ?? [];
+  if (chat && !b.showcase && b.id?.startsWith("blend-")) {
+    const blend = await readBlend(person, b.id);
+    if (blend) algos.unshift(blend);
+  }
   for (const a of algos) a.config = schema.parse(a.config);
   const prefs: Pref = preferences.parse(
     snapshot.prefs ?? { interests: [], muted: [] },
@@ -775,6 +814,7 @@ async function readFeed(
     storageHandle: viewer?.storageHandle ?? null,
     card: viewer?.card ?? null,
     friendRequests: viewer?.incoming ?? 0,
+    friendUnread: viewer?.unread ?? 0,
     featured: featured?.id,
     people,
     versions,

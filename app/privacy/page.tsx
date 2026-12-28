@@ -130,16 +130,29 @@ export default function Privacy() {
           other people.
         </p>
         <p>
-          Use Profile to hide yourself from suggestions. Sharing follows is
-          optional. Only people who also enable it can see public feeds you both
-          follow. Turning it off cancels pending requests and keeps accepted
-          friendships.
+          Signed-in readers can search listed profiles by display name or handle
+          and send a request even without shared interests. Hide yourself from
+          suggestions in Profile to opt out of new friend searches. Sharing
+          follows is optional. Only people who also enable it can see public
+          feeds you both follow. Turning it off cancels pending requests and
+          keeps accepted friendships.
         </p>
         <p>
           Unfeed stores your visibility settings, requests and friendships. A
           request shares your handle with the recipient. Declining prevents
           another request for seven days. Blocking ends the connection and hides
           both accounts from each other in Friends.
+        </p>
+        <p>
+          Accepted friends can chat and make a private Blend. Unfeed stores
+          messages, timestamps, unread status, reply and post references and the
+          topics you choose to share. Each person’s latest post pick and note
+          appear above the feed. Previous notes stay in chat, even if you change
+          topics. Messages are not end-to-end encrypted. Only the two friends
+          can open their chat and Blend in the app. Blend topics rank posts from
+          the shared library. Your personal activity stays private. Removing or
+          blocking a friend deletes the chat and Blend for both people. Saved
+          posts stay in your own library.
         </p>
         <a href="/?view=Discover">← Back to Unfeed</a>
       </article>

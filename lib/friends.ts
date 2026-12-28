@@ -36,6 +36,10 @@ export type MatchPage = z.infer<typeof matchPage>;
 export type FriendRow = {
   card?: Card | null;
   handle: string;
+  unread?: number;
+  activeAt?: number;
+  hasBlend?: boolean;
+  blendId?: string | null;
   state: "match" | "incoming" | "sent" | "friends";
   count: number;
   shared: { id: string; name: string }[];
@@ -48,16 +52,27 @@ export type Roster = {
   hasFeeds: boolean;
   hasTopics: boolean;
   people: FriendRow[];
+  directory?: FriendRow[];
   next: MatchPage["after"] | null;
 };
 const pageSize = 5;
-export const accountSummary = `select a.handle,
+export function summaryQuery(chat: boolean) {
+  const unread = chat
+    ? `(select count(*)::int from friend_links l join friend_messages m on m.room=l.room
+   join accounts peer on peer.id=m.author
+   where a.id in(l.sender,l.recipient) and l.status='friends' and not m.seen and m.author<>a.id
+   and not exists(select from removed where target='@'||peer.handle))`
+    : "0";
+  return `select a.handle,
  (select h.handle from account_handles h where h.account=a.id and h.initial) as "storageHandle",
  case when card.account is not null then card.details||jsonb_build_object('photo',card.photo_id,'revision',card.revision) end card,
  (select count(*)::int from friend_links l join accounts other on other.id=l.sender
   where l.recipient=a.id and l.status='pending'
-  and not exists(select from removed where target='@'||other.handle)) as incoming
+  and not exists(select from removed where target='@'||other.handle)) as incoming,
+ ${unread} as unread
  from accounts a left join profile_cards card on card.account=a.id where a.id::text=$1`;
+}
+export const accountSummary = summaryQuery(true);
 
 // Matching is directional. Only the viewer can use their own private interests.
 // Peers contribute public authorship and listed topics. Follows are visible
@@ -70,7 +85,7 @@ viewer as (
  where a.id=$1::text::uuid and not exists(select from removed where target='@'||a.handle)
 ),
 visible as (
- select a.id,a.handle, ${listedCard} card, coalesce(p.preferences->>'hideSuggestions','false')='true' hidden,
+ select a.id,a.handle, p.preferences->>'listed'='true' listed, ${listedCard} card, coalesce(p.preferences->>'hideSuggestions','false')='true' hidden,
  case when p.preferences->>'listed'='true' then p.preferences->'publicTopics' end tags
  from accounts a left join profiles p on p.person=a.id::text
  left join profile_cards card on card.account=a.id where a.id<>$1::text::uuid
@@ -116,11 +131,50 @@ interests as (
 )`;
 
 const links = `pairs as (
- select case when sender=$1::text::uuid then recipient else sender end peer,
+ select room,case when status='friends' and cardinality(sender_topics)+cardinality(recipient_topics)>0
+   and not exists(select from removed where target='blend-'||room)
+   then 'blend-'||room end as blend_id,
+ case when sender=$1::text::uuid then recipient else sender end peer,
  case when status='pending' then case when sender=$1::text::uuid then 'sent' else 'incoming' end else status end state
  from friend_links where (sender=$1::text::uuid or recipient=$1::text::uuid)
  and (status<>'declined' or changed>now()-interval '7 days')
 )`;
+
+// A public profile can receive a direct invite even with zero shared interests.
+// Names and photos are selected through the same allowlist as the People page.
+export async function searchFriends(
+  person: string,
+  query: string,
+): Promise<FriendRow[]> {
+  if (!z.uuid().safeParse(person).success)
+    throw new AccountError("Sign in to find friends.");
+  const term = query.trim().replace(/^@/, "").trim();
+  if (query && term.length < 2) return [];
+  const { rows } = await db.query<FriendRow>(
+    `with ${links},
+     directory as (
+       select a.handle, ${listedCard} card,coalesce(l.state,'match') state,
+         l.blend_id as "blendId",l.blend_id is not null as "hasBlend"
+       from accounts a left join profiles p on p.person=a.id::text
+       left join profile_cards card on card.account=a.id
+       left join pairs l on l.peer=a.id
+       where a.id<>$1::text::uuid and exists(select from accounts me where me.id=$1::text::uuid
+         and not exists(select from removed where target='@'||me.handle))
+         and not exists(select from removed where target='@'||a.handle)
+         and not exists(select from subscriptions s where s.mode='block' and
+          ((s.person=$1 and s.curator=a.id) or (s.person=a.id::text and s.curator=$1::text::uuid)))
+         and ((l.state is null and p.preferences->>'listed'='true'
+              and p.preferences->>'hideSuggestions' is distinct from 'true')
+           or ($2<>'' and l.state in ('friends','sent','incoming')))
+     )
+     select *,0 as count,0 as "topicCount",'[]'::jsonb as topics,'[]'::jsonb as shared
+     from directory where strpos(lower(handle),lower($2))>0 or strpos(lower(card->>'name'),lower($2))>0
+     order by (lower(handle)=lower($2)) desc, (lower(card->>'name')=lower($2)) desc nulls last,
+       (strpos(lower(handle),lower($2))=1) desc,handle limit 12`,
+    [person, term],
+  );
+  return rows;
+}
 
 // Rank before limiting. The extra row signals another page. Keyset paging
 // stays stable when someone higher up the list moves into Requests.
@@ -138,6 +192,11 @@ async function roster(person: string, page: MatchPage): Promise<Roster> {
  ),
  candidates as (
   select v.handle collate "C" as handle,v.card, coalesce(p.state,'match') state,
+   p.blend_id as "blendId",
+   case when p.state='friends' then (select count(*)::int from friend_messages m
+      where m.room=p.room and not m.seen and m.author=v.id) end unread,
+   case when p.state='friends' then (select (extract(epoch from sent)*1000)::float8
+      from friend_messages m where m.room=p.room order by seq desc limit 1) end as "activeAt",
    coalesce(f.n,0) as count,coalesce(t.n,0) as "topicCount",
    coalesce(to_jsonb(f.shared),'[]'::jsonb) shared, coalesce(to_jsonb(t.topics),'[]'::jsonb) topics
   from visible v left join pairs p on p.peer=v.id
@@ -178,13 +237,24 @@ async function roster(person: string, page: MatchPage): Promise<Roster> {
   const last = picks[pageSize - 1];
   const next =
     picks.length > pageSize ? { score: last.score, handle: last.handle } : null;
+  const directory =
+    !picks.length && !page.after && page.filter === "top"
+      ? await searchFriends(person, "")
+      : undefined;
   return {
     ...data,
+    directory,
     next,
     people: [
       ...data.people,
       ...picks.slice(0, pageSize).map(({ score, ...p }) => p),
-    ].map(({ card, ...row }) => (card ? { ...row, card } : row)),
+    ].map(({ card, blendId, unread, activeAt, ...row }) => ({
+      ...row,
+      ...(card ? { card } : {}),
+      ...(row.state === "friends"
+        ? { blendId, hasBlend: !!blendId, unread, activeAt }
+        : {}),
+    })),
   };
 }
 const missing = () =>
@@ -233,7 +303,7 @@ async function mutate(c: PoolClient, person: string, cmd: Action) {
       `with ${overlap}
    insert into friend_links(sender,recipient,status)
    select $1::text::uuid,v.id,'pending' from visible v
-   where v.id=$2::uuid and not v.hidden and (exists(select from common where peer=v.id) or exists(select from interests where peer=v.id))
+   where v.id=$2::uuid and not v.hidden and (v.listed or exists(select from common where peer=v.id) or exists(select from interests where peer=v.id))
    and (select count(*) from friend_links where (sender=$1::text::uuid or recipient=$1::text::uuid) and status<>'declined') < 100
    and (select count(*) from friend_links where (sender=v.id or recipient=v.id) and status<>'declined') < 100
    on conflict (least(sender,recipient),greatest(sender,recipient)) do update

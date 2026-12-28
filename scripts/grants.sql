@@ -14,6 +14,10 @@ grant insert on reports,metrics to unfeed_web;
 grant select,insert,delete on product_feedback to unfeed_web;
 grant select,insert,delete on feedback_access to unfeed_web;
 grant select,insert,update,delete on algorithms,follows,profiles,reactions,subscriptions,write_window,auth_limits,friend_discovery,friend_links,feed_covers,profile_cards to unfeed_web;
+-- BEGIN friend chat
+grant select,insert on friend_messages to unfeed_web;
+grant update(seen) on friend_messages to unfeed_web;
+-- END friend chat
 -- Keep the restricted aggregate equivalent to the local planner.
 create or replace view public.feed_sync_demand as 
 with choices as (

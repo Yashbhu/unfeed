@@ -43,6 +43,12 @@ const Login = dynamic(() => import("./spaces").then((m) => m.Login));
 const Studio = dynamic(() => import("./spaces").then((m) => m.Studio));
 const People = dynamic(() => import("./spaces").then((m) => m.People));
 const Friends = dynamic(() => import("./friends").then((m) => m.Friends));
+import type { Intent } from "./friend-chat";
+import { BlendPicks, BlendAction, BlendMatch } from "./blend-actions";
+const BlendRoom = dynamic(
+  () => import("./blend-room").then((m) => m.BlendRoom),
+  { ssr: false },
+);
 const Advanced = dynamic(() => import("./advanced").then((m) => m.Advanced), {
   ssr: false,
 });
@@ -139,6 +145,7 @@ export type State = {
   viewerTag?: string;
   card?: MyCard | null;
   friendRequests?: number;
+  friendUnread?: number;
   handle: string | null;
   storageHandle?: string | null;
   people: {
@@ -619,7 +626,7 @@ export default function Home({
               manualRefresh
             )
               views.clear();
-            views.set(cacheKey, d);
+            if (!i?.startsWith("blend-")) views.set(cacheKey, d);
           }
           set(
             config && data?.entries
@@ -960,13 +967,21 @@ export default function Home({
           countNew(fresh);
           if (
             next.handle === data.handle &&
-            next.friendRequests !== data.friendRequests
+            (next.friendRequests !== data.friendRequests ||
+              next.friendUnread !== data.friendUnread)
           )
             set((prev) =>
               prev && prev.handle === next.handle
-                ? { ...prev, friendRequests: next.friendRequests }
+                ? {
+                    ...prev,
+                    friendRequests: next.friendRequests,
+                    friendUnread: next.friendUnread,
+                  }
                 : prev,
             );
+          const blend =
+            id?.startsWith("blend-") && data.algos.find((a) => a.id === id);
+          const updatedBlend = blend && next.algos.find((a) => a.id === id);
           if (
             !kept.length ||
             ((pendingSelection || event.type === "enter") &&
@@ -974,7 +989,13 @@ export default function Home({
               (document.querySelector(".stream")?.scrollTop ?? 0) < 20 &&
               window.scrollY < 20) ||
             next.handle !== data.handle ||
-            (id && !next.algos.some((a) => a.id === id))
+            (id && !next.algos.some((a) => a.id === id)) ||
+            (blend &&
+              updatedBlend &&
+              (updatedBlend.revision !== blend.revision ||
+                updatedBlend.blendWith !== blend.blendWith ||
+                JSON.stringify(updatedBlend.picks) !==
+                  JSON.stringify(blend.picks)))
           ) {
             countNew(0);
             set(next);
@@ -1638,6 +1659,10 @@ export default function Home({
   const grip = (k: Tile) =>
     designing && canvas ? <Handles k={k} c={canvas} set={setCanvas} /> : null;
   function start(a?: Algo, fork = false, draft?: Config) {
+    if (a?.blendWith)
+      return a.id === id && !editor
+        ? openBlend({ blend: true })
+        : openSocialPanel({ peer: a.blendWith, blend: true });
     const platforms = availableSources(data?.coverage ?? []);
     const enabled = data?.prefs.platforms ?? [
       ...new Set([
@@ -1893,22 +1918,59 @@ export default function Home({
     if (feed) navigate("Feed", feed);
     else if (name) navigate(name);
   }
+  const [socialPanel, openSocialPanel] = useState<{
+    peer?: string;
+    blend?: boolean;
+  }>();
+  const [blendIntent, requestBlend] = useState<{
+    feed: string;
+    action: Intent;
+  }>();
+  const openBlend = (action: Intent) => requestBlend({ feed: id, action });
+  useEffect(() => {
+    requestBlend(undefined);
+  }, [id, data?.handle]);
+  function refreshBlend(rerank = false) {
+    views.clear();
+    if (!active?.blendWith) return;
+    if (rerank && sort !== "personal") chooseOrder("personal");
+    else read();
+  }
   const friendsButton = data?.handle && (
     <Friends
       key={data.handle ?? "guest"}
       handle={data.handle}
       incoming={data.friendRequests ?? 0}
-      go={navigate}
-      updated={(count, blocked) => {
-        if (blocked || count !== data.friendRequests) {
+      unread={data.friendUnread ?? 0}
+      requested={socialPanel}
+      consumed={() => openSocialPanel(undefined)}
+      topics={data.prefs.paused ? [] : data.prefs.interests}
+      onBlend={refreshBlend}
+      currentBlend={
+        !editor && !special && !catalog && active?.blendWith
+          ? { handle: active.blendWith, focus: () => openBlend({}) }
+          : undefined
+      }
+      go={(p, i) => {
+        if (i?.startsWith("blend-") && i === id && !editor) read();
+        else navigate(p, i);
+      }}
+      updated={(count, blocked, unread) => {
+        if (
+          blocked ||
+          count !== data.friendRequests ||
+          unread !== data.friendUnread
+        ) {
           views.clear();
           revisionChannel.current?.postMessage("invalidate");
         }
         if (blocked) read();
         else
           set((prev) =>
-            prev && prev.handle === data.handle && prev.friendRequests !== count
-              ? { ...prev, friendRequests: count }
+            prev &&
+            prev.handle === data.handle &&
+            (prev.friendRequests !== count || prev.friendUnread !== unread)
+              ? { ...prev, friendRequests: count, friendUnread: unread }
               : prev,
           );
       }}
@@ -2069,6 +2131,9 @@ export default function Home({
             <ReaderNav
               pins={theme.decals}
               friends={friendsButton}
+              openFriends={() =>
+                data?.handle ? openSocialPanel({}) : navigate("Login")
+              }
               page={page}
               canBack={canBack}
               origin={tab}
@@ -2296,7 +2361,32 @@ export default function Home({
         {data && !editor && (!special || designing) && !catalog && (
           <div className="railPanel" style={layoutStyle(canvas, "Controls")}>
             {grip("Controls")}
-            {collection ? (
+            {active?.blendWith ? (
+              <BlendRoom
+                key={JSON.stringify([data.handle, active.id, active.blendWith])}
+                handle={active.blendWith}
+                room={active.id.slice("blend-".length)}
+                intent={
+                  blendIntent?.feed === id ? blendIntent.action : undefined
+                }
+                consume={() => requestBlend(undefined)}
+                suggestions={data.prefs.paused ? [] : data.prefs.interests}
+                changed={refreshBlend}
+                read={(count) =>
+                  set((prev) =>
+                    prev && prev.handle === data.handle
+                      ? {
+                          ...prev,
+                          friendUnread: Math.max(
+                            0,
+                            (prev.friendUnread ?? 0) - count,
+                          ),
+                        }
+                      : prev,
+                  )
+                }
+              />
+            ) : collection ? (
               <div className="savedGuide">
                 <h2>
                   {data.items.length
@@ -2756,7 +2846,7 @@ export default function Home({
               generate={firstRead}
             />
           ) : page === "People" ? (
-            <People {...actions} />
+            <People {...actions} findFriends={() => openSocialPanel({})} />
           ) : page === "Studio" ? (
             designing ? null : (
               <Studio
@@ -3200,103 +3290,148 @@ export default function Home({
                       </button>
                     </div>
                   )}
-                  <div className="feedTitle">
-                    <FeedArt feed={active} />
-                    <h1>{active.config.name}</h1>
-                    {active.mine && (
-                      <button
-                        className="renameButton"
-                        onClick={() => {
-                          fail("");
-                          renameFeed(active);
-                        }}
-                        title="Name & cover"
-                        aria-label="Rename or change cover"
-                      >
-                        <Pencil />
-                      </button>
-                    )}
-                  </div>
-                  <p className="description">
-                    {active.public
-                      ? feedSummary(active)
-                      : active.config.description}
-                  </p>
-                  <small className="credit">
-                    {active.mine
-                      ? "By you"
-                      : active.curator
-                        ? active.curator === "Unfeed"
-                          ? "By Unfeed"
-                          : "By @" + active.curator
-                        : "Guest curator"}{" "}
-                    · v{active.revision}
-                  </small>
-                  {active.parent && (
-                    <a className="lineage" href={"/?feed=" + active.parent}>
-                      Remixed from{" "}
-                      {data.algos.find((a) => a.id === active.parent)?.config
-                        .name || "another feed"}{" "}
-                      ↗
-                    </a>
+                  {active.blendWith ? (
+                    <>
+                      <div className="feedTitle blendTitle">
+                        <span className="blendArt" aria-hidden="true">
+                          <i />
+                          <i />
+                        </span>
+                        <h1>{active.config.name}</h1>
+                        <span
+                          className="blendLock"
+                          title="Private blend"
+                          role="img"
+                          aria-label="Private blend"
+                        >
+                          <LockKeyhole />
+                        </span>
+                        {refresh}
+                        <button
+                          className="blendTuneToggle"
+                          disabled={!ready}
+                          onClick={() => openBlend({ blend: true })}
+                        >
+                          <SlidersHorizontal /> Tune
+                        </button>
+                        <button
+                          className="blendChatToggle"
+                          disabled={!ready}
+                          onClick={() => openBlend({})}
+                        >
+                          <MessageCircle /> Chat
+                        </button>
+                      </div>
+                      <BlendPicks
+                        key={active.id}
+                        feed={active}
+                        open={openBlend}
+                      />
+                    </>
+                  ) : (
+                    <>
+                      <div className="feedTitle">
+                        <FeedArt feed={active} />
+                        <h1>{active.config.name}</h1>
+                        {active.mine && (
+                          <button
+                            className="renameButton"
+                            onClick={() => {
+                              fail("");
+                              renameFeed(active);
+                            }}
+                            title="Name & cover"
+                            aria-label="Rename or change cover"
+                          >
+                            <Pencil />
+                          </button>
+                        )}
+                      </div>
+                      <p className="description">
+                        {active.public
+                          ? feedSummary(active)
+                          : active.config.description}
+                      </p>
+                      <small className="credit">
+                        {active.mine
+                          ? "By you"
+                          : active.curator
+                            ? active.curator === "Unfeed"
+                              ? "By Unfeed"
+                              : "By @" + active.curator
+                            : "Guest curator"}{" "}
+                        · v{active.revision}
+                      </small>
+                      {active.parent && (
+                        <a className="lineage" href={"/?feed=" + active.parent}>
+                          Remixed from{" "}
+                          {data.algos.find((a) => a.id === active.parent)
+                            ?.config.name || "another feed"}{" "}
+                          ↗
+                        </a>
+                      )}
+                      <div className="tools">
+                        {active.mine ? (
+                          <button onClick={() => start(active)}>
+                            <SlidersHorizontal />
+                            Edit
+                          </button>
+                        ) : (
+                          follow(active)
+                        )}
+                        <button onClick={() => start(active, true)}>
+                          <GitFork />
+                          Remix
+                        </button>
+                        {active.public ? (
+                          <button
+                            className="shareFeed"
+                            aria-label="Share feed"
+                            onClick={async () => {
+                              try {
+                                const url =
+                                  location.origin +
+                                  "/?feed=" +
+                                  encodeURIComponent(active.id) +
+                                  "&via=share";
+                                if (
+                                  navigator.share &&
+                                  matchMedia("(pointer:coarse)").matches
+                                ) {
+                                  await navigator.share({
+                                    title: active.config.name,
+                                    text:
+                                      "Explore " +
+                                      active.config.name +
+                                      " on Unfeed",
+                                    url,
+                                  });
+                                  metric("share");
+                                  return;
+                                }
+                                await navigator.clipboard.writeText(url);
+                                metric("share");
+                                say("Link copied");
+                              } catch (e) {
+                                if (
+                                  e instanceof Error &&
+                                  e.name === "AbortError"
+                                )
+                                  return;
+                                window.prompt("Copy feed link", location.href);
+                              }
+                            }}
+                          >
+                            <Link2 />
+                            <span>Share feed</span>
+                          </button>
+                        ) : (
+                          <small>Private</small>
+                        )}
+                        {refresh}
+                      </div>
+                    </>
                   )}
-                  <div className="tools">
-                    {active.mine ? (
-                      <button onClick={() => start(active)}>
-                        <SlidersHorizontal />
-                        Edit
-                      </button>
-                    ) : (
-                      follow(active)
-                    )}
-                    <button onClick={() => start(active, true)}>
-                      <GitFork />
-                      Remix
-                    </button>
-                    {active.public ? (
-                      <button
-                        className="shareFeed"
-                        aria-label="Share feed"
-                        onClick={async () => {
-                          try {
-                            const url =
-                              location.origin +
-                              "/?feed=" +
-                              encodeURIComponent(active.id) +
-                              "&via=share";
-                            if (
-                              navigator.share &&
-                              matchMedia("(pointer:coarse)").matches
-                            ) {
-                              await navigator.share({
-                                title: active.config.name,
-                                text:
-                                  "Explore " +
-                                  active.config.name +
-                                  " on Unfeed",
-                                url,
-                              });
-                              metric("share");
-                              return;
-                            }
-                            await navigator.clipboard.writeText(url);
-                            metric("share");
-                            say("Link copied");
-                          } catch (e) {
-                            if (e instanceof Error && e.name === "AbortError")
-                              return;
-                            window.prompt("Copy feed link", location.href);
-                          }
-                        }}
-                      >
-                        <Link2 />
-                        <span>Share feed</span>
-                      </button>
-                    ) : (
-                      <small>Private</small>
-                    )}
-                    {refresh}
-                  </div>
                 </>
               ) : (
                 <h2>{loading ? "Opening feed…" : "Feed unavailable"}</h2>
@@ -3464,7 +3599,7 @@ export default function Home({
                           Feed rules <ChevronDown />
                         </summary>
 
-                        {active.config.description && (
+                        {!active.blendWith && active.config.description && (
                           <p className="mobileBlurb">
                             {active.config.description}
                           </p>
@@ -4028,6 +4163,13 @@ export default function Home({
                             </button>
                           )}
                           <span className="pushTools" />
+                          {!editor && active?.blendWith && (
+                            <BlendAction
+                              feed={active}
+                              row={r}
+                              open={openBlend}
+                            />
+                          )}
                           <button
                             aria-label="Copy post link"
                             title="Copy link"
@@ -4092,6 +4234,9 @@ export default function Home({
                         {r.parts && explain && (
                           <div className="whyRank">
                             <h4>Why this post?</h4>
+                            {!editor && active?.blendWith && (
+                              <BlendMatch feed={active} row={r} />
+                            )}
                             <p>
                               {[
                                 ...r.hits,
@@ -4110,19 +4255,21 @@ export default function Home({
                                       : "Recent or related discovery")}
                               {r.proximity?.length ? (
                                 <span>
+                                  {" "}
                                   Nearby words match {r.proximity.join(", ")}.
                                 </span>
                               ) : null}
                               {r.linkedTerms?.length > 0 && (
                                 <span>
+                                  {" "}
                                   Related to {r.linkedTerms.join(", ")}.
                                 </span>
                               )}
                               {r.topicSpot && (
-                                <span>Shown early for {r.topicSpot}.</span>
+                                <span> Shown early for {r.topicSpot}.</span>
                               )}
                               {r.channelTopic && (
-                                <span>Channel topic · {r.channelTopic}</span>
+                                <span> Channel topic · {r.channelTopic}</span>
                               )}
                               {r.semantic && sort !== "latest" && r.parts[0] > 0
                                 ? " · Related to “" + r.semantic.topic + "”"
@@ -4416,7 +4563,11 @@ export default function Home({
                     {active &&
                       (channels.length ? (
                         <button onClick={() => start(active, !active.mine)}>
-                          {active.mine ? "Edit feed rules" : "Remix feed rules"}
+                          {active.blendWith
+                            ? "Edit blend"
+                            : active.mine
+                              ? "Edit feed rules"
+                              : "Remix feed rules"}
                         </button>
                       ) : (
                         <button onClick={() => preferences(true)}>

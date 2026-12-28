@@ -544,7 +544,12 @@ export function Studio({
     </div>
   );
 }
-export function People({ data, act, go }: Actions) {
+export function People({
+  data,
+  act,
+  go,
+  findFriends,
+}: Actions & { findFriends?: () => void }) {
   const interests = data.prefs.publicTopics ?? [];
   const score = (tags: string[]) =>
     tags.filter((t) =>
@@ -562,6 +567,11 @@ export function People({ data, act, go }: Actions) {
           : "No other profiles listed yet."}{" "}
         {data.handle && <a href="/?view=Profile">Manage your visibility ↗</a>}
       </p>
+      {data.handle && findFriends && (
+        <button className="primary" onClick={findFriends}>
+          Find friends & chat
+        </button>
+      )}
       {people.map((p) => (
         <section key={p.handle} className="person">
           <div className="curatorIdentity">
@@ -596,13 +606,23 @@ export function People({ data, act, go }: Actions) {
               </button>
             )}
             <button
-              onClick={() =>
+              onClick={() => {
+                if (
+                  p.mode !== "block" &&
+                  data.handle &&
+                  !confirm(
+                    "Block @" +
+                      p.handle +
+                      "? If you’re friends, this deletes the chat and blend for both of you.",
+                  )
+                )
+                  return;
                 act({
                   op: "connect",
                   handle: p.handle,
                   mode: p.mode === "block" ? "off" : "block",
-                })
-              }
+                });
+              }}
             >
               {p.mode === "block" ? "Unblock" : "Block"}
             </button>

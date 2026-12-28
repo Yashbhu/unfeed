@@ -10,6 +10,7 @@ import {
   X,
 } from "lucide-react";
 import { sharesOf, withShare } from "../lib/mix-shares";
+import { signals } from "../lib/model";
 import type { Tuning } from "../lib/tuning";
 import type { Source } from "../lib/platforms";
 import { Brand } from "./source-picker";
@@ -96,9 +97,13 @@ export function Dial({
 export function SignalMixer({
   weights,
   change,
+  compact = false,
+  disabled = false,
 }: {
   weights: Tuning["weights"];
   change: (weights: Tuning["weights"]) => void;
+  compact?: boolean;
+  disabled?: boolean;
 }) {
   const shares = sharesOf(weights);
   // Reuse the starting proportions throughout a drag. Rounding each frame
@@ -110,21 +115,28 @@ export function SignalMixer({
   } | null>(null);
   return (
     <>
-      <div className="algoStrip" aria-hidden>
-        {signalStyle.map(
-          ([, label, , color], i) =>
-            shares[i] > 0 && (
-              <span
-                key={label}
-                style={{ flex: shares[i], backgroundColor: color }}
-              />
-            ),
-        )}
-      </div>
-      {signalStyle.map(([Icon, label, hint, color], i) => {
+      {!compact && (
+        <div className="algoStrip" aria-hidden>
+          {signalStyle.map(
+            ([, label, , color], i) =>
+              shares[i] > 0 && (
+                <span
+                  key={label}
+                  style={{ flex: shares[i], backgroundColor: color }}
+                />
+              ),
+          )}
+        </div>
+      )}
+      {signalStyle.map(([Icon, name, hint, color], i) => {
+        const label = compact ? signals[i] : name;
         const share = shares[i] + "%";
         return (
-          <div key={label} className="algoSignal">
+          <div
+            key={label}
+            className="algoSignal"
+            title={compact ? hint : undefined}
+          >
             <span className="algoStamp" style={{ backgroundColor: color }}>
               <Icon aria-hidden />
             </span>
@@ -133,9 +145,10 @@ export function SignalMixer({
                 <b>{label}</b>
                 <output>{share}</output>
               </div>
-              <p>{hint}</p>
+              {!compact && <p>{hint}</p>}
               <Fader
                 label={label}
+                disabled={disabled}
                 color={color}
                 value={shares[i]}
                 description={share + " of the mix"}

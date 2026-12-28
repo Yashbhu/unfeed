@@ -49,6 +49,7 @@ const destinations = [
 export function ReaderNav({
   pins,
   friends,
+  openFriends,
   page,
   canBack,
   origin,
@@ -65,6 +66,7 @@ export function ReaderNav({
 }: {
   pins?: Theme["decals"];
   friends: React.ReactNode;
+  openFriends?: () => void;
   page: string;
   canBack: boolean;
   origin?: string;
@@ -243,6 +245,16 @@ export function ReaderNav({
             <UserRound />
             {handle ? "Profile · @" + handle : "Guest profile"}
           </button>
+          {openFriends && (
+            <button
+              onClick={() => {
+                dialog.current?.close();
+                openFriends();
+              }}
+            >
+              <Users /> {handle ? "Friends & chats" : "Sign in to find friends"}
+            </button>
+          )}
           <DarkMode />
           {rows.map(([label, Icon, action]) => (
             <button

@@ -1,6 +1,8 @@
 # Friends
 
-Open the two-person icon in the top bar. Signed-in readers automatically get up to five real suggestions. Scrolling to the end or pressing **Show more** fetches the next five. Select a name to see the reasons and open shared feeds. Adding someone sends a request. Acceptance is always manual.
+Sign in and open the two-person icon or choose **Friends & chats** in Menu. **Find** accepts a display name or @handle. Search starts at two characters and returns up to twelve people, with exact handles first. Public profiles can receive requests without shared topics. Hiding from suggestions excludes a profile from new searches and requests. Existing contacts and requests can still be found by handle. When there are no ranked matches, the panel shows available public profiles separately.
+
+Signed-in readers automatically get up to five ranked suggestions. Scrolling to the end or pressing **Show more** fetches the next five. Select a name to see the reasons and open shared feeds. Adding someone sends a request. Acceptance is always manual.
 
 ## Ranking
 
@@ -15,6 +17,32 @@ Ties use the handle in PostgreSQL C collation. The server ranks before paging wi
 No change to public visibility is required to browse suggestions. To stop being suggested to others, enable **Hide me from friend suggestions** in Profile. This does not unpublish feeds. The **Friend settings** control governs optional sharing of mutual follows. Both participants must opt into that feature before follows can be compared. Disabling sharing cancels outstanding requests and retains friendships.
 
 Requests are rechecked on the server. A request reveals the sender’s handle. Its recipient gets their own view of the overlap, so private interests and unshared follows are never exposed. Declining suppresses a pair for seven days. A block ends the connection and removes both directions from suggestions. No private feeds, saved posts, likes or browsing history participate.
+
+## Chats and private blends
+
+After acceptance, open **Chats** and pick a friend. Text messages have a 1,200-character limit. Chat reads the newest 40 events and loads earlier pages on demand. The visible conversation periodically checks for new events. The navbar count includes pending requests and unread messages, including shared topic edits. PostgreSQL stores the messages without end-to-end encryption. Client-generated nonces prevent duplicate sends on retry.
+
+**Start blend** lets either friend add up to four topics and an optional 280-character note. Each person edits only their own list. The server interleaves both lists and deduplicates terms before applying the regular reader ranking. Personal filters and reactions can produce different post orders. Expand **Why?** to see whose topics matched a post. Clearing both lists removes the feed. The feed is private, uses the local corpus and cannot be published or remixed.
+
+**Tune blend** sits next to the feed on desktop. On small screens or when Studio hides the rail, use **Tune** above the posts. Add or remove topics and adjust the five sliders. Moving one redistributes the other shares so they total 100%. **Save changes** applies the new ranking in Ranked order. Cancel discards edits. Reset restores the default shares.
+
+Ranking belongs to each reader within each friendship. The server selects only the signed-in reader’s weights. Saving just the sliders creates no message or unread notification. A combined edit shares only the topic change and optional note. Deleting the friendship also deletes its saved weights.
+
+**Chat** opens a full-screen conversation. **Tune** in the header switches to the same controls. Drafts in the reader survive closing chat and resizing. Leaving the feed or reloading discards unsent text. Open chat checks for new messages every seven seconds while visible.
+
+The paper plane beside a post opens **Send pick**. Add a note and send it to put your recommendation under **Picks** above the posts. Each friend gets one space. Older picks and notes stay in chat. **Reply** quotes a message from the same room, including a pick you open from the feed. Post previews come from verified library records, with isolated samples labeled explicitly. Removed posts lose their links on the next history read. Sending a pick has no effect on personal likes or bookmarks.
+
+Topic events store a count and any note the author chose to send. The conversation shows the current topics on each person's latest event. It never archives withdrawn terms separately. Notes are ordinary chat messages and may still mention those terms.
+
+Removing or blocking a friend deletes that friendship’s messages and blend through a cascading foreign key. Reconnecting creates a fresh room. Each operation checks the current friendship, moderation state and blocks. An invitation alone never grants access.
+
+## Installation
+
+For existing databases, run [scripts/migrate-blend.sql](scripts/migrate-blend.sql) as the database owner before deploying the web build. This adds room metadata and message storage, including a unique identifier for each existing relationship. During a rolling update the reader stays available without the new tables. Restart the web process after migration so its capability check picks up chat support. Fresh installs use setup and grants as usual.
+
+Run the migration even if basic messaging already works. The additive migration adds nullable `sender_weights` and `recipient_weights` arrays on friend_links, along with `post_id`, `reply_to`, `topic_count` and a partial index for recent picks on friend_messages. Existing blends start with the usual feed weights. No new service or provider key is required. The reader capability check gates Friends until these columns exist.
+
+Run `tests/conversation.test.ts` alongside the existing Friends and recommendations suites. With two signed-in browser sessions, start a blend, share a post, reply from the other session and edit topics. Confirm the first session updates, both recommendations survive reload and the phone composer keeps its draft across rotation.
 
 ## Checks
 

@@ -539,3 +539,370 @@ dialog.friendsPop[open] {
     padding-block: 3px;
   }
 }
+
+/* Same palette in the portalled dialog and the inline reader. */
+.friendsPop {
+  --fp-ink: #19161d;
+  --fp-paper: var(--site-paper, #fffdf5);
+  --fp-accent: var(--site-accent, #ffef91);
+  --fp-muted: #625d65;
+  --fp-soft: color-mix(in srgb, var(--fp-ink) 6%, var(--fp-paper));
+  --fp-line: color-mix(in srgb, var(--fp-ink) 16%, transparent);
+}
+html[data-mode="pitch"] .friendsPop {
+  --fp-paper: #18171a;
+  --fp-ink: #fffdf5;
+  --fp-muted: #c2bcc5;
+  --fp-accent: color-mix(in srgb, var(--site-accent) 17%, #18171a);
+  box-shadow: 0 20px 60px #0008;
+  border-color: #454148;
+}
+dialog.friendsPop[open] {
+  max-height: min(
+    690px,
+    calc(var(--app-height, 100dvh) - var(--friends-y, 68px) - 26px)
+  );
+}
+.friendsPop .fpHead,
+.friendsPop .fpFoot button[aria-pressed="true"] {
+  background: var(--fp-accent);
+}
+.friendsPop .fpHead .fpRow {
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+.friendsPop .fpHead h2 {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.friendsPop :is(p, small, .fpKicker) {
+  color: var(--fp-muted);
+}
+.friendsPop .fpNote:not(:empty),
+.friendsPop button.fpMore,
+.friendsPop .fpFeeds span {
+  background: var(--fp-soft);
+  color: var(--fp-ink);
+}
+.friendsPop :is(.fpFeeds a, .fpAvatar, .fpFoot b) {
+  color: #19161d;
+}
+.friendsPop button.fpSolid:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--fp-ink) 86%, var(--fp-paper));
+  color: var(--fp-paper);
+}
+.friendsPop button.fpLight {
+  border-color: var(--fp-line);
+}
+.friendsPop :is(input, textarea) {
+  font-weight: 500;
+  line-height: 1.35;
+  font-family: inherit;
+  font-size: 16px;
+  color: var(--fp-ink);
+  background: var(--fp-paper);
+  min-width: 0;
+  border-radius: 13px;
+  min-height: 43px;
+  outline-offset: 1px;
+  padding: 9px 12px;
+  width: 100%;
+  border: 1px solid var(--fp-line);
+}
+.friendsPop :is(input, textarea)::placeholder {
+  color: var(--fp-muted);
+}
+.friendsPop :is(input, textarea):focus-visible {
+  outline: 2px solid var(--fp-ink);
+}
+.fpSearch {
+  position: relative;
+  margin-top: 10px;
+}
+.fpSearch svg {
+  width: 18px;
+  height: 18px;
+  position: absolute;
+  top: 50%;
+  left: 13px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.friendsPop .fpSearch input {
+  padding-left: 39px;
+}
+.friendsPop .fpFoot {
+  padding: 9px 10px;
+}
+.friendsPop .fpFoot button {
+  flex: 1 1 auto;
+  gap: 5px;
+}
+.friendsPop .fpActions button {
+  flex: 1;
+}
+.friendsPop .fpActions b {
+  background: #ff98bb;
+  color: #19161d;
+  border-radius: 12px;
+  padding: 0 6px;
+  font-size: 12px;
+}
+.friendsPop .fpBody.fpHistory {
+  flex: 1;
+  max-height: none;
+  overflow-anchor: none;
+  padding: 16px;
+}
+.friendsPop .fpHistory .fpEmpty {
+  justify-content: center;
+  min-height: 100%;
+}
+.friendsPop .fpEvent {
+  display: flex;
+  margin: 8px auto;
+  color: var(--fp-muted);
+  max-width: 100%;
+  min-height: 28px;
+  text-align: center;
+  white-space: normal;
+  line-height: 1.4;
+  padding: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.friendsPop .fpMessage {
+  width: fit-content;
+  max-width: 85%;
+  margin: 10px 0;
+}
+.friendsPop .fpMessage .fpBubble {
+  display: block;
+  width: fit-content;
+  padding: 10px 14px;
+  border-radius: 17px 17px 17px 4px;
+  background: var(--fp-soft);
+  font-size: 15px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.friendsPop .fpMessage[data-mine="true"] {
+  margin-left: auto;
+}
+.friendsPop .fpMessage[data-mine="true"] .fpBubble {
+  background: var(--fp-accent);
+  border-radius: 17px 17px 4px 17px;
+}
+
+.friendsPop .fpCompose {
+  display: flex;
+  gap: 8px;
+  border-top: 1px solid var(--fp-line);
+  padding: 12px;
+  flex: none;
+}
+.friendsPop .fpCompose textarea {
+  resize: none;
+  field-sizing: content;
+  max-height: 112px;
+  background: var(--fp-soft);
+}
+.friendsPop .fpCompose button {
+  width: 44px;
+  flex: none;
+  border-radius: 14px;
+}
+.friendsPop .fpMix {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 510px;
+}
+.friendsPop .fpMix > * {
+  flex: none;
+}
+.friendsPop .fpMix :is(form, .fpPicks) {
+  display: grid;
+  gap: 8px;
+}
+.friendsPop .fpMix .fpPicks {
+  padding-block: 12px;
+  border-block: 1px solid var(--fp-line);
+  overflow-wrap: anywhere;
+}
+.friendsPop .fpMix label {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 700;
+}
+.friendsPop .fpHints {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.friendsPop .fpHints:empty {
+  display: none;
+}
+.friendsPop .fpHints button {
+  background: var(--fp-soft);
+  font-size: 13px;
+  min-height: 33px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: left;
+  padding: 5px 10px;
+}
+.friendsPop .fpBody p,
+.friendsPop .fpBody small {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 470px) {
+  dialog.friendsPop[open] {
+    width: calc(100vw / var(--app-scale, 1) - 20px);
+    max-height: calc(
+      var(--app-height, 100dvh) - var(--friends-y, 62px) - 16px -
+        env(safe-area-inset-bottom)
+    );
+  }
+  .friendsPop .fpFoot button {
+    font-size: 12px;
+  }
+}
+@media (max-width: 370px) {
+  .friendsPop .fpFoot button svg {
+    display: none;
+  }
+  .friendsPop .fpFoot button {
+    padding-inline: 2px;
+  }
+}
+@media (max-height: 520px) {
+  dialog.friendsPop[open] {
+    max-height: calc(var(--app-height, 100dvh) - 20px);
+  }
+}
+
+/* One room, whether entered from Friends or directly from the reader. */
+.friendsPop .fpDate {
+  color: var(--fp-muted);
+  font-size: 12px;
+  text-align: center;
+  margin: 8px 0;
+}
+.friendsPop .fpMessage {
+  max-width: 92%;
+  min-width: 98px;
+}
+.friendsPop .fpBubble {
+  min-width: 0;
+  max-width: 100%;
+  line-height: 1.42;
+}
+.friendsPop .fpMessage[data-mine="true"] .fpBubble {
+  margin-left: auto;
+}
+.friendsPop .fpMessage .fpMeta {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 7px;
+  color: var(--fp-muted);
+  font-size: 11px;
+  padding: 0 4px;
+}
+.friendsPop .fpMessage[data-mine="true"] .fpMeta {
+  justify-content: flex-end;
+}
+.friendsPop .fpMeta button {
+  font-size: 12px;
+  padding: 4px;
+  gap: 3px;
+  min-height: 30px;
+}
+.friendsPop .fpMeta svg,
+.friendsPop .fpShared svg,
+.friendsPop .fpSelected svg {
+  width: 14px;
+  height: 14px;
+}
+.friendsPop .fpBubble :is(blockquote, a.fpShared) {
+  display: block;
+  border-left: 3px solid color-mix(in srgb, var(--fp-ink) 48%, transparent);
+  margin: 0 0 7px;
+  font-weight: 500;
+  font-size: 13px;
+  text-align: left;
+  padding: 5px 8px;
+  border-radius: 0 9px 9px 0;
+  background: color-mix(in srgb, var(--fp-paper) 70%, transparent);
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.friendsPop .fpBubble b {
+  display: block;
+  font-weight: 750;
+  margin-bottom: 3px;
+}
+.friendsPop .fpShared:hover {
+  text-decoration: underline;
+}
+.friendsPop .fpShared svg {
+  vertical-align: middle;
+}
+.friendsPop .fpTopicInput,
+.friendsPop .fpContext {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.friendsPop .fpTopicInput button {
+  background: var(--fp-soft);
+  flex: none;
+}
+.friendsPop .fpHints.fpSelected button {
+  background: var(--fp-accent);
+}
+.friendsPop .fpMix textarea {
+  resize: vertical;
+  max-height: 120px;
+}
+.friendsPop .fpContext {
+  padding: 9px 12px;
+  justify-content: space-between;
+  background: var(--fp-soft);
+  flex: none;
+  font-size: 13px;
+}
+.friendsPop .fpContext div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.friendsPop .fpContext p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  margin: 0;
+  font-size: 13px;
+}
+.friendsPop .fpCompose {
+  align-items: flex-end;
+}
+.friendsPop .fpCompose button {
+  height: 44px;
+}
+.friendsPop button.fpJump {
+  border-radius: 0;
+  background: var(--fp-soft);
+  min-height: 42px;
+  flex: none;
+  font-size: 14px;
+}
+.friendsPop .fpCompose button:disabled,
+.friendsPop .fpTopicInput button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}

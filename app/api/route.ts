@@ -35,7 +35,10 @@ export async function POST(req: NextRequest) {
       body?.op === "read" ||
       body?.op === "compare" ||
       body?.op === "twinFeed" ||
-      body?.op === "indexSearch";
+      body?.op === "indexSearch" ||
+      body?.op === "friendSearch" ||
+      (body?.op === "conversation" && !body.change) ||
+      (body?.op === "friends" && !body.change);
     const person = reading
       ? (
           await Promise.all([
