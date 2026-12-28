@@ -599,3 +599,235 @@
   text-underline-offset: 3px;
   margin-top: -6px;
 }
+
+/* The view stays one line tall until the reader narrows it. */
+.shell .focusBar .focusViews b {
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+.shell .stream .readerFilters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 4px;
+}
+.shell .stream .readerFilters button {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 6%, var(--paper));
+  border: 0;
+  font:
+    600 13px/1.3 Geist,
+    sans-serif;
+  padding: 7px 10px 7px 13px;
+  min-height: 36px;
+  border-radius: 99px;
+  max-width: 100%;
+}
+.shell .stream .readerFilters svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+.shell .stream .readerFilters button:hover {
+  background: var(--active);
+  color: var(--selected);
+}
+.shell .stream .feedBoundary {
+  color: var(--ink);
+  text-align: left;
+  padding: 24px 0;
+  overflow-wrap: anywhere;
+}
+.shell .stream .feedBoundary[data-empty="true"] {
+  padding-top: clamp(30px, 8vh, 86px);
+}
+.shell .stream .feedBoundary h2 {
+  font:
+    720 18px/1.2 Geist,
+    sans-serif;
+  text-transform: none;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+  margin: 0;
+}
+.shell .stream .feedBoundary[data-empty="true"] h2 {
+  font: var(--display-weight) clamp(29px, 4vw, 42px)/1.12 var(--display);
+  letter-spacing: var(--tracking);
+}
+.shell .stream .feedBoundary p {
+  margin: 6px 0 0;
+  font:
+    460 15px/1.45 Geist,
+    sans-serif;
+  color: var(--muted);
+}
+.shell .stream .feedBoundary p.querySummary {
+  font-weight: 650;
+  color: var(--ink);
+}
+.shell .stream .boundaryActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+  margin-top: 10px;
+  align-items: center;
+}
+.shell .stream .boundaryActions button {
+  min-height: 44px;
+  font:
+    620 14px/1.3 Geist,
+    sans-serif;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  background: none;
+  border: none;
+  text-underline-offset: 4px;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  padding: 6px 0;
+}
+.shell .stream .boundaryActions button:hover {
+  text-decoration-color: currentColor;
+}
+.shell .stream .boundaryActions .mainAction {
+  background: var(--active);
+  color: var(--selected);
+  text-decoration: none;
+  border-radius: 22px;
+  padding: 9px 18px;
+}
+.shell .stream .boundaryActions .mainAction:hover {
+  opacity: 0.85;
+}
+.shell
+  .stream
+  :is(.feedBoundary, .readerFilters, .discoveryBreak)
+  button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.shell .stream .discoveryBreak {
+  scroll-margin-top: 85px;
+}
+@media (max-width: 740px) {
+  .shell .stream :is(.readerFilters, .boundaryActions, .postActions) button {
+    touch-action: manipulation;
+    scroll-margin-block: 75px 120px;
+  }
+  .shell .stream .readerFilters {
+    margin-top: 0;
+    padding-top: 10px;
+  }
+  .shell .stream .readerFilters + .entries .post:first-child {
+    padding-top: 8px;
+  }
+}
+
+.shell .stream .boundaryActions details {
+  padding: 0;
+  border: 0;
+  background: none;
+  min-width: 0;
+  margin: 0;
+}
+.shell .stream .boundaryActions summary {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 0;
+  cursor: pointer;
+  list-style: none;
+  color: var(--muted);
+  font:
+    550 14px/1.3 Geist,
+    sans-serif;
+}
+.shell .stream .boundaryActions summary::-webkit-details-marker {
+  display: none;
+}
+.shell .stream .boundaryActions summary svg {
+  width: 16px;
+}
+.shell .stream .boundaryActions details[open] summary svg {
+  transform: rotate(180deg);
+}
+.shell .stream .boundaryActions details[open] button {
+  display: block;
+  text-align: left;
+}
+.shell .stream .boundaryActions:has(details[open]) {
+  align-items: flex-start;
+}
+.shell .stream .boundaryActions details[open] {
+  flex-basis: 100%;
+}
+.shell .stream .feedBoundary[data-empty="false"] h2 {
+  font:
+    580 15px/1.45 Geist,
+    sans-serif;
+  color: var(--muted);
+  letter-spacing: -0.015em;
+}
+.shell .stream .feedBoundary[data-empty="false"] .boundaryActions {
+  margin-top: 0;
+}
+.shell .focusSheet .fieldTitle .editList {
+  font:
+    555 13px/1.25 Geist,
+    sans-serif;
+  align-self: center;
+  margin: -7px 0 -7px auto;
+  border: none;
+  color: var(--muted);
+  background: none;
+  min-height: 36px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding: 0;
+}
+.shell .focusSheet .fieldTitle .editList:hover {
+  color: var(--ink);
+}
+.mobilePrivacy a {
+  color: inherit;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+@media (min-width: 741px) {
+  .mobileReaderTitle {
+    display: none;
+  }
+}
+.shell .feedOptions .viewFields .optionTopics {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  width: 100%;
+  min-height: 44px;
+  color: inherit;
+  background: none;
+  font:
+    560 15px/1.4 Geist,
+    sans-serif;
+  letter-spacing: -0.02em;
+  text-transform: none;
+}
+.shell .feedOptions .optionTopics span {
+  overflow-wrap: anywhere;
+}
+.shell .feedOptions .optionTopics b {
+  flex: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

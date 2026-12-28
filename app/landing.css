@@ -1512,3 +1512,93 @@ html[data-mode="pitch"] .folio .folioDirectory .directory {
     transform: translateY(-5px) rotate(-3deg);
   }
 }
+
+.folio .coverIntro .separateFeed {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 620;
+  min-height: 44px;
+  background: transparent;
+  color: inherit;
+  margin-top: 0.35rem;
+  text-underline-offset: 4px;
+}
+.folio .coverIntro .separateFeed:hover {
+  text-decoration: underline;
+}
+.folio .coverIntro .separateFeed svg {
+  width: 17px;
+}
+.folio .quickPicks button span {
+  overflow-wrap: anywhere;
+}
+.folio .quickPicks button {
+  max-width: 100%;
+}
+@media (max-width: 480px) {
+  .folio .topicForm [type="submit"] {
+    flex: none;
+    white-space: nowrap;
+    font-size: 14px;
+  }
+}
+@media (max-width: 540px) {
+  .folio .quickPicks:has(.nextKeys) {
+    flex-wrap: nowrap;
+    width: 94%;
+    gap: 5px;
+  }
+  .folio .quickPicks button.nextKeys {
+    flex: none;
+  }
+  .folio .quickPicks:has(.nextKeys) button:not(.nextKeys) {
+    min-width: 0;
+    padding-inline: 10px;
+  }
+  .folio .quickPicks:has(.nextKeys) button span {
+    min-width: 0;
+    white-space: normal;
+  }
+  .folio .quickPicks:has(.nextKeys) button .lucide-arrow-right {
+    display: none;
+  }
+}
+
+.folio .quickPicks button.nextKeys span {
+  display: none;
+}
+/* Keep every topic readable before "Mix all" commits the selection. */
+@media (max-width: 540px) {
+  .folio .quickPicks[data-wide]:has(.nextKeys) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .folio .quickPicks[data-wide] button.nextKeys {
+    width: 100%;
+  }
+  .folio .quickPicks[data-wide] button.nextKeys span {
+    display: inline;
+  }
+}
+@media (max-width: 375px) {
+  .folio .quickPicks:has(.nextKeys) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .folio .quickPicks button.nextKeys {
+    width: 100%;
+  }
+  .folio .quickPicks button.nextKeys span {
+    display: inline;
+  }
+}
+@media (max-width: 350px) {
+  .folio .coverBar.frontNav {
+    gap: 6px;
+  }
+  .folio .coverBar .coverLogo svg {
+    display: none;
+  }
+}

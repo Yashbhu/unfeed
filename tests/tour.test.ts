@@ -222,11 +222,14 @@ test("the primary action reflects how many topics have matching posts", () => {
   for (const [excerpt, label] of [
     ["#Clay and #Ceramics", "Mix both"],
     ["#Clay", "Try this topic"],
-    ["", "Create feed"],
+    ["", "Browse feed"],
   ]) {
     const entries = excerpt ? [{ ...post(1), community: "", excerpt }] : [];
     const page = landing(original, false, [], false, false, entries);
-    const form = page.slice(page.indexOf('id="start"'), page.indexOf("</form>"));
+    const form = page.slice(
+      page.indexOf('id="start"'),
+      page.indexOf("</form>"),
+    );
     assert.ok(form.includes(label), label);
     assert.equal(form.includes('aria-describedby="topics"'), !!excerpt);
   }
@@ -270,4 +273,15 @@ test("one-tap topics require content beyond URLs, handles and muted posts", () =
     "art",
   ]);
   assert.deepEqual(starterTopics(["art"], [entry], ["ceramic"]), []);
+});
+
+test("a connector alone never becomes a one-tap interest, but can still be typed", () => {
+  assert.deepEqual(
+    starterTopics(
+      ["And", "The", "with", "Go"],
+      [{ ...post(3), excerpt: "Go and the compiler with tests" }],
+    ),
+    ["Go"],
+  );
+  assert.deepEqual(addTopics([], "And").topics, ["And"]);
 });

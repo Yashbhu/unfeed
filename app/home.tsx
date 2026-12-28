@@ -14,6 +14,7 @@ import {
 } from "../lib/reading-window";
 import type { Card, MyCard } from "../lib/profile";
 import { useViewerGuard } from "./session";
+import { ActiveFilters, FeedBoundary } from "./reader-refinements";
 import { graphTrigger, ReaderNav } from "./reader-nav";
 import { FeedRun, differentSelection } from "../lib/feed-run";
 import { PostMedia } from "./post-media";
@@ -233,9 +234,13 @@ export default function Home({
   const [sourcesFirst, setSourcesFirst] = useState(false);
   const [topicDraft, setTopicDraft] = useState("");
   const [showOptions, setOptions] = useState(false);
+  const [exploreKey, showBeyond] = useState<string>();
   const focusHome = page === "Home" && !editor;
   useEffect(() => {
-    if (!focusHome) setOptions(false);
+    if (!focusHome) {
+      setOptions(false);
+      showBeyond(undefined);
+    }
   }, [focusHome]);
   function preferences(sourcesFirst = false) {
     if (!data) return;
@@ -411,7 +416,7 @@ export default function Home({
     if (
       data &&
       !data.samples &&
-      data.items.length &&
+      data.items.some((r) => !r.discovery) &&
       !editor &&
       (page === "Home" || page === "Feed")
     )
@@ -1215,8 +1220,10 @@ export default function Home({
         countNew(0);
         depth.current = firstWindow;
         more(pageStep);
-        if (patch.qualityOnly !== undefined || patch.muted)
+        if (patch.qualityOnly !== undefined || patch.muted) {
           personalize(undefined);
+          showBeyond(undefined);
+        }
         if (patch.interests) {
           personalize(undefined);
           filterBy("All");
@@ -1951,9 +1958,34 @@ export default function Home({
           .includes(savedTerm),
       ) ?? [])
     : (data?.items ?? []);
-  const shownItems = selectedSource
+  const listed = selectedSource
     ? searched.filter((r) => r.post.source === selectedSource)
     : searched;
+  // Ranked suggestions can follow sparse guest results. Never render
+  // them as matches, or scroll into them without a deliberate request.
+  const interests = data?.prefs.paused ? [] : (data?.prefs.interests ?? []);
+  const topicKey = JSON.stringify([
+    page,
+    id,
+    interests,
+    filter,
+    sort,
+    age,
+    data?.prefs.language,
+    data?.prefs.platforms,
+    data?.prefs.muted,
+    data?.prefs.qualityOnly,
+  ]);
+  const focusTopics = focusHome && interests.length > 0;
+  const onTopic = focusTopics ? listed.filter((r) => !r.discovery) : listed;
+  const folded = listed.length > onTopic.length && exploreKey !== topicKey;
+  // A refresh can append a new match after a previously revealed suggestion.
+  // Keep the "Beyond your topics" divider attached to the right group.
+  const shownItems = folded
+    ? onTopic
+    : onTopic.length === listed.length
+      ? listed
+      : [...onTopic, ...listed.filter((r) => r.discovery)];
   const canExtend = !!(
     data?.handle &&
     !editor &&
@@ -1990,10 +2022,32 @@ export default function Home({
     !error &&
     matchesInView < 8 &&
     !!data.prefs.interests.length;
-  const viewLabel =
-    filter !== "All"
-      ? filter
-      : (sorts.find(([s]) => s === sort && s !== "personal")?.[1] ?? "For you");
+  const viewLabel = interests[0] || "For you";
+  const extraTopics = interests.length > 1 ? " +" + (interests.length - 1) : "";
+  const shortFeed =
+    focusHome &&
+    !error &&
+    !loading &&
+    !waiting &&
+    !data?.languageMiss &&
+    !pendingSelection?.checking &&
+    ((folded && limit >= onTopic.length) ||
+      !shownItems.length ||
+      (thinHome &&
+        listed.length === onTopic.length &&
+        !data?.hasMore &&
+        !remote));
+  const refinements =
+    focusHome && data
+      ? {
+          source: filter,
+          prefs: data.prefs,
+          age,
+          disabled: busy || loading || waiting,
+          allSources: () => chooseChannel("All"),
+          update: settings,
+        }
+      : undefined;
   const canLookUp =
     !!data?.prefs.interests.some((t) => safeKeyword(t)) &&
     !!data?.topicProviders?.length;
@@ -2276,10 +2330,11 @@ export default function Home({
                       disabled={!data || !ready}
                       aria-haspopup="dialog"
                       aria-expanded={showOptions}
-                      aria-label={viewLabel + ", feed options"}
+                      aria-label={viewLabel + extraTopics + ", feed options"}
                       onClick={() => setOptions(true)}
                     >
-                      <span>{viewLabel}</span>
+                      <span dir="auto">{viewLabel}</span>
+                      {extraTopics && <b>{extraTopics}</b>}
                       <ChevronDown />
                     </button>
                     <button
@@ -3265,6 +3320,13 @@ export default function Home({
               style={layoutStyle(canvas, "Stream")}
             >
               {grip("Stream")}
+              {focusHome && (
+                <h1 className="mobileReaderTitle screenReader">
+                  {interests.length
+                    ? "Your feed for " + interests.join(", ")
+                    : "For you"}
+                </h1>
+              )}
               {studio && !canvas && (
                 <Dividers theme={theme} change={previewTheme} />
               )}
@@ -3389,7 +3451,7 @@ export default function Home({
                     <div className="row">
                       {personalTitle}
                       {!showOptions && ageControl}
-                      {!data.samples && !!data.items.length && (
+                      {!data.samples && !!shownItems.length && (
                         <Edition
                           key={
                             viewKey + filter + data.day + !!data.prefs.paused
@@ -3400,7 +3462,7 @@ export default function Home({
                               : "edition." + viewKey + "." + filter
                           }
                           day={data.day ?? 0}
-                          items={data.items}
+                          items={shownItems}
                           saved={data.history.saved}
                           save={(post, on) =>
                             void act({
@@ -3609,6 +3671,15 @@ export default function Home({
                   <div className="readerTools">
                     {showOptions && focusHome ? (
                       <div className="viewFields">
+                        {!!interests.length && (
+                          <button
+                            className="optionTopics"
+                            onClick={() => preferences()}
+                          >
+                            <span dir="auto">{interests.join(", ")}</span>
+                            <b>Edit topics</b>
+                          </button>
+                        )}
                         <label>
                           Source
                           <select
@@ -3646,7 +3717,7 @@ export default function Home({
                             onClick={() => displayGrid(!masonry)}
                           >
                             {masonry ? <List /> : <LayoutGrid />}
-                            {masonry ? "Show stream" : "Show masonry"}
+                            {masonry ? "List view" : "Grid view"}
                           </button>
                         )}
                       </div>
@@ -3724,10 +3795,8 @@ export default function Home({
                         <div className="sorter">
                           {!canvas && (
                             <button
-                              aria-label={
-                                masonry ? "Show stream" : "Show masonry"
-                              }
-                              title={masonry ? "Show stream" : "Show masonry"}
+                              aria-label={masonry ? "List view" : "Grid view"}
+                              title={masonry ? "List view" : "Grid view"}
                               onClick={() => displayGrid(!masonry)}
                             >
                               {masonry ? <List /> : <LayoutGrid />}
@@ -4056,7 +4125,7 @@ export default function Home({
                                   <span className="sourceImport" key={s}>
                                     <b>{s}</b> ·{" "}
                                     {
-                                      data.items.filter(
+                                      shownItems.filter(
                                         (r) => r.post.source === s,
                                       ).length
                                     }{" "}
@@ -4095,54 +4164,67 @@ export default function Home({
                   </details>
                 )}
               </FeedControls>
+              {refinements && (
+                <ActiveFilters
+                  {...refinements}
+                  empty={shortFeed && !shownItems.length}
+                  samples={data.samples}
+                  sort={sort}
+                  ranked={() => chooseOrder("personal")}
+                />
+              )}
               {data.samples && (
                 <aside>
                   <Info />
                   Mindcase samples · Offline library
                 </aside>
               )}
-              {pendingSelection && !incoming && !loading && (
-                <aside role="status">
-                  <Info />
-                  {pendingSelection.checking || pendingSelection.background ? (
-                    "Checking for fresh posts…"
-                  ) : pendingSelection.search ? (
-                    <span>
-                      {pendingSelection.search.added
-                        ? pendingSelection.search.added +
-                          " new " +
-                          (pendingSelection.search.added === 1
-                            ? "item"
-                            : "items") +
-                          " added to the shared library."
-                        : pendingSelection.search.checked.length
-                          ? "Checked public sources. No new matches."
-                          : "No fresh source check was available. Showing the shared library."}
-                      {pendingSelection.search.failed.length > 0 &&
-                        (pendingSelection.search.failed.some((s) =>
-                          pendingSelection.search?.checked.includes(s),
-                        )
-                          ? " Some channels didn’t respond."
-                          : " Couldn’t check " +
-                            pendingSelection.search.failed.join(", ") +
-                            ".")}
-                    </span>
-                  ) : pendingSelection.unavailable ? (
-                    "Some sources couldn’t be checked. Your choices are saved."
-                  ) : (
-                    <>
-                      Limited matches on{" "}
-                      {pendingSelection.missing.slice(0, 3).join(", ")}
-                      {pendingSelection.missing.length > 3
-                        ? " and " +
-                          (pendingSelection.missing.length - 3) +
-                          " more"
-                        : ""}
-                      . New posts appear here when available.
-                    </>
-                  )}
-                </aside>
-              )}
+              {pendingSelection &&
+                !incoming &&
+                !loading &&
+                !(shortFeed && pendingSelection.background) && (
+                  <aside role="status">
+                    <Info />
+                    {pendingSelection.checking ||
+                    pendingSelection.background ? (
+                      "Checking for fresh posts…"
+                    ) : pendingSelection.search ? (
+                      <span>
+                        {pendingSelection.search.added
+                          ? pendingSelection.search.added +
+                            " new " +
+                            (pendingSelection.search.added === 1
+                              ? "item"
+                              : "items") +
+                            " added to the shared library."
+                          : pendingSelection.search.checked.length
+                            ? "Checked public sources. No new matches."
+                            : "No fresh source check was available. Showing the shared library."}
+                        {pendingSelection.search.failed.length > 0 &&
+                          (pendingSelection.search.failed.some((s) =>
+                            pendingSelection.search?.checked.includes(s),
+                          )
+                            ? " Some channels didn’t respond."
+                            : " Couldn’t check " +
+                              pendingSelection.search.failed.join(", ") +
+                              ".")}
+                      </span>
+                    ) : pendingSelection.unavailable ? (
+                      "Some sources couldn’t be checked. Your choices are saved."
+                    ) : (
+                      <>
+                        Limited matches on{" "}
+                        {pendingSelection.missing.slice(0, 3).join(", ")}
+                        {pendingSelection.missing.length > 3
+                          ? " and " +
+                            (pendingSelection.missing.length - 3) +
+                            " more"
+                          : ""}
+                        . New posts appear here when available.
+                      </>
+                    )}
+                  </aside>
+                )}
               {!!incoming && (
                 <div className="updateSlot">
                   <button
@@ -4158,10 +4240,12 @@ export default function Home({
                 </div>
               )}
               <div className="entries" aria-busy={waiting || loading}>
+                {focusHome && !!shownItems.length && (
+                  <h2 className="screenReader">Posts</h2>
+                )}
                 {(() => {
-                  const firstDiscovery = shownItems.find(
-                    (row) => row.discovery,
-                  );
+                  const firstDiscovery =
+                    focusTopics && shownItems.find((row) => row.discovery);
                   const render = (r: Ranked) => {
                     const x = r.post;
                     const whyKey = "why:" + x.id;
@@ -4255,30 +4339,22 @@ export default function Home({
                     return (
                       <section className="post" data-post={x.id} key={x.id}>
                         {r === firstDiscovery && (
-                          <div className="discoveryBreak">
-                            {data.items.every((item) => item.discovery) ? (
-                              <>
-                                <strong>
-                                  {pendingSelection?.checking
-                                    ? "Other posts while we look"
-                                    : thinHome
-                                      ? "Beyond your topics"
-                                      : "No matches yet. Here’s what’s new."}
-                                </strong>
-                                <button onClick={() => preferences()}>
-                                  Edit topics
-                                </button>
-                              </>
-                            ) : (
-                              <>
-                                <strong>Beyond your topics</strong>
-                                <button
-                                  onClick={() => chooseOrder("relevance")}
-                                >
-                                  On topic only
-                                </button>
-                              </>
-                            )}
+                          <div className="discoveryBreak" tabIndex={-1}>
+                            <strong>Beyond your topics</strong>
+                            <button
+                              onClick={() => {
+                                showBeyond(undefined);
+                                requestAnimationFrame(() =>
+                                  document
+                                    .querySelector<HTMLButtonElement>(
+                                      ".feedBoundary summary, .feedBoundary .browseBeyond",
+                                    )
+                                    ?.focus(),
+                                );
+                              }}
+                            >
+                              Hide other posts
+                            </button>
                           </div>
                         )}
                         <div className="by">
@@ -4683,38 +4759,78 @@ export default function Home({
                   );
                 })()}
               </div>
-              {thinHome && !!data.items.length && (
-                <div className="topicShortfall">
-                  <span>
-                    {matchesInView === 0
-                      ? "No topic matches"
-                      : matchesInView === 1
-                        ? "1 topic match"
-                        : matchesInView + " topic matches"}
-                    {!data.handle || !data.prefs.topicSearch
-                      ? " in the shared library"
-                      : " in this view"}
-                    .
-                  </span>
-                  {!data.handle && canLookUp && (
-                    <button onClick={() => reviewTopics(data.prefs.interests)}>
-                      Sign in to find more posts
-                    </button>
-                  )}
-                  {data.handle && !data.prefs.topicSearch && canLookUp && (
-                    <button onClick={() => preferences()}>
-                      Review source search
-                    </button>
-                  )}
-                  {age > 0 && (
-                    <button
-                      disabled={busy}
-                      onClick={() => settings({ homeHours: 0 })}
-                    >
-                      Include older posts
-                    </button>
-                  )}
-                </div>
+              {refinements && shortFeed && (
+                <FeedBoundary
+                  key={topicKey}
+                  {...refinements}
+                  count={matchesInView}
+                  edit={() => preferences()}
+                  checking={pendingSelection?.background}
+                  limitedVideo={
+                    !!(
+                      data.handle &&
+                      !data.topicProviders?.includes("YouTube") &&
+                      (filter === "YouTube" ||
+                        (data.prefs.platforms?.length === 1 &&
+                          data.prefs.platforms[0] === "YouTube"))
+                    )
+                  }
+                  review={
+                    !thinHome || !canLookUp
+                      ? undefined
+                      : !data.handle
+                        ? {
+                            label: "Sign in to find more posts",
+                            action: () => reviewTopics(data.prefs.interests),
+                          }
+                        : !data.prefs.topicSearch && canRequest
+                          ? {
+                              label: "Review source search",
+                              action: () => preferences(),
+                            }
+                          : undefined
+                  }
+                  beyond={
+                    folded
+                      ? () => {
+                          more((current) =>
+                            Math.max(current, matchesInView + pageStep),
+                          );
+                          showBeyond(topicKey);
+                          requestAnimationFrame(() =>
+                            document
+                              .querySelector<HTMLElement>(".discoveryBreak")
+                              ?.focus(),
+                          );
+                        }
+                      : undefined
+                  }
+                  more={
+                    !matchesInView &&
+                    remote &&
+                    pendingSelection?.search?.continuing?.length
+                      ? {
+                          action: () =>
+                            read(
+                              page,
+                              id,
+                              null,
+                              sort,
+                              false,
+                              true,
+                              false,
+                              undefined,
+                              "scroll",
+                            ),
+                          label: extending
+                            ? "Checking…"
+                            : pageError
+                              ? "Retry source check"
+                              : "Check next page",
+                        }
+                      : undefined
+                  }
+                />
               )}
               {savedTerm && !!data.items.length && !shownItems.length && (
                 <div className="softEmpty">
@@ -4731,7 +4847,7 @@ export default function Home({
                   </button>
                 </div>
               )}
-              {shownItems.length > 0 && (
+              {shownItems.length > 0 && !shortFeed && (
                 <Continue
                   key={viewKey}
                   limit={limit}
@@ -4774,9 +4890,9 @@ export default function Home({
               )}
               {!loading && !waiting && !editor && data.languageMiss && (
                 <div className="softEmpty">
-                  <h3>
+                  <h2>
                     No posts in {languageName(data.prefs.language ?? "all")}
-                  </h3>
+                  </h2>
                   <button
                     disabled={busy}
                     onClick={() => settings({ language: "all" })}
@@ -4789,6 +4905,7 @@ export default function Home({
                 !waiting &&
                 !pendingSelection?.checking &&
                 !data.items.length &&
+                !focusHome &&
                 !data.languageMiss &&
                 !error &&
                 (!editor && id && !currentChannel.current ? (
@@ -4856,76 +4973,33 @@ export default function Home({
                         <h2>{likes ? "No likes yet" : "No saved posts yet"}</h2>
                       </>
                     )}
-                    {thinHome && !currentChannel.current && (
-                      <>
-                        <h2>Your feed is saved</h2>
-                        <strong style={{ overflowWrap: "anywhere" }}>
-                          {data.prefs.interests.join(" · ")}
-                        </strong>
-                      </>
-                    )}
                     <p>
                       {editor
                         ? "No matches. Try a longer date range or fewer filters."
-                        : (page === "Home" || active) &&
+                        : active &&
                             !data.samples &&
                             data.handle &&
                             !data.topicProviders?.includes("YouTube") &&
                             (currentChannel.current === "YouTube" ||
-                              (active
-                                ? active.config.sources.length === 1 &&
-                                  active.config.sources[0] === "YouTube" &&
-                                  active.config.topicSearch &&
-                                  active.config.topics.length > 0
-                                : data.prefs.platforms?.length === 1 &&
-                                  data.prefs.platforms[0] === "YouTube" &&
-                                  data.prefs.topicSearch &&
-                                  data.prefs.interests.length > 0))
+                              (active.config.sources.length === 1 &&
+                                active.config.sources[0] === "YouTube" &&
+                                active.config.topicSearch &&
+                                active.config.topics.length > 0))
                           ? "No matching YouTube videos in this view. Unfeed checks known channels only. Try a broader topic or add another source."
-                          : page === "Home" && age
-                            ? "No matches in the last " +
-                              (age === 24 ? "24 hours" : age / 24 + " days") +
-                              (currentChannel.current
-                                ? " on " + currentChannel.current
-                                : "") +
-                              "."
-                            : currentChannel.current
-                              ? "No matches on " +
-                                currentChannel.current +
-                                ". Choose All to see other platforms."
-                              : similar
-                                ? data.prefs.paused
-                                  ? "Turn on personalization to see similar posts."
-                                  : "No similar posts yet. Your originals are in Liked posts."
-                                : likes
-                                  ? "Tap the heart on a post to find it here."
-                                  : page === "Saved"
-                                    ? "Bookmark a post to read it here."
-                                    : "No matching posts in the library. Try broader topics or more sources."}
+                          : currentChannel.current
+                            ? "No matches on " +
+                              currentChannel.current +
+                              ". Choose All to see other platforms."
+                            : similar
+                              ? data.prefs.paused
+                                ? "Turn on personalization to see similar posts."
+                                : "No similar posts yet. Your originals are in Liked posts."
+                              : likes
+                                ? "Tap the heart on a post to find it here."
+                                : page === "Saved"
+                                  ? "Bookmark a post to read it here."
+                                  : "No matching posts in the library. Try broader topics or more sources."}
                     </p>
-                    {focusHome && data.prefs.qualityOnly && (
-                      <button
-                        disabled={busy || loading}
-                        onClick={() => settings({ qualityOnly: false })}
-                      >
-                        Turn off quality filter
-                      </button>
-                    )}
-                    {thinHome && canLookUp && !data.handle && (
-                      <button
-                        onClick={() => reviewTopics(data.prefs.interests)}
-                      >
-                        Sign in to find more posts <ArrowRight />
-                      </button>
-                    )}
-                    {thinHome &&
-                      canLookUp &&
-                      data.handle &&
-                      !data.prefs.topicSearch && (
-                        <button onClick={() => preferences()}>
-                          Review source search
-                        </button>
-                      )}
                     {remote && pendingSelection?.search?.continuing?.length ? (
                       <button
                         disabled={busy || extending}
@@ -4950,14 +5024,7 @@ export default function Home({
                             : "Check next page"}
                       </button>
                     ) : null}
-                    {!editor && page === "Home" && age ? (
-                      <button
-                        disabled={busy || loading}
-                        onClick={() => settings({ homeHours: 0 })}
-                      >
-                        Show older posts <ArrowRight />
-                      </button>
-                    ) : !editor && currentChannel.current ? (
+                    {!editor && currentChannel.current ? (
                       <button onClick={() => chooseChannel("All")}>
                         Show all sources <ArrowRight />
                       </button>

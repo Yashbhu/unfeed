@@ -87,9 +87,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <Measurement />
           </Suspense>
         )}
-        <a className="mobilePrivacy" href="/privacy">
-          Privacy
-        </a>
+        <footer className="mobilePrivacy">
+          <a href="/privacy">Privacy</a>
+        </footer>
       </body>
     </html>
   );

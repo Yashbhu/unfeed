@@ -1,4 +1,4 @@
-import { useMemo, useRef } from "react";
+import { useMemo, useRef, useState } from "react";
 import { CalendarDays, Plus, X, ChevronDown } from "lucide-react";
 import type { State } from "./home";
 import type { PostAge, Pref } from "../lib/model";
@@ -73,6 +73,8 @@ export function TuneTopics({
   );
   const input = useRef<HTMLInputElement>(null);
   const topics = prefs.interests;
+  const [cleared, remember] = useState<{ topics: string[]; raw: string }>();
+  const undoable = cleared && topics.length === 0 && !raw;
   const seed = raw.trim() || topics.at(-1) || "";
   const ideas = useMemo(
     () => suggest(seed, topics, prefs.muted),
@@ -81,11 +83,13 @@ export function TuneTopics({
   function commit(text: string, remaining = "") {
     const result = addTopics(topics, text);
     if (!result.topics) return false;
+    remember(undefined);
     change({ ...prefs, interests: result.topics });
     write(remaining);
     return true;
   }
   function type(s: string) {
+    remember(undefined);
     const i = Math.max(s.lastIndexOf(","), s.lastIndexOf("，"));
     if (i >= 0 && commit(s.slice(0, i), s.slice(i + 1).trimStart())) return;
     write(s);
@@ -95,6 +99,32 @@ export function TuneTopics({
     <section className="pickTopics">
       <div className="fieldTitle">
         <label htmlFor="topicWord">Topics</label>
+        {topics.length > 1 && (
+          <button
+            type="button"
+            className="editList"
+            onClick={() => {
+              remember({ topics, raw });
+              change({ ...prefs, interests: [] });
+              write("");
+            }}
+          >
+            Clear topics
+          </button>
+        )}
+        {undoable && (
+          <button
+            className="editList"
+            type="button"
+            onClick={() => {
+              change({ ...prefs, interests: cleared.topics });
+              write(cleared.raw);
+              remember(undefined);
+            }}
+          >
+            Undo clear
+          </button>
+        )}
         <span>{draft.topics?.length ?? topics.length}/8</span>
       </div>
       {!!topics.length && (
@@ -120,10 +150,15 @@ export function TuneTopics({
       <div className="topicWord">
         <input
           id="topicWord"
+          name="topic"
+          aria-invalid={!!draft.error}
+          aria-describedby={draft.error ? "preferenceIssue" : undefined}
           ref={input}
           value={raw}
           placeholder={
-            topics.length >= 8 ? "Remove a topic to add another" : "Add a topic"
+            topics.length >= 8
+              ? "Remove a topic to add another"
+              : "Add a topic…"
           }
           autoComplete="off"
           enterKeyHint="done"

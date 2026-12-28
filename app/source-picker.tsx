@@ -5,6 +5,7 @@ import { branding as platforms, sources, type Source } from "../lib/platforms";
 export function Brand({ s }: { s: Source }) {
   return (
     <span
+      role="img"
       className={"brand " + s.replaceAll(" ", "")}
       title={s}
       aria-label={s}

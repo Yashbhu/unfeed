@@ -1,0 +1,42 @@
+# Read a topic and change your mind
+
+The first visit should answer one question quickly. Can I read about something I like? A second visit should make it easy to change that choice while keeping the first topic.
+
+## Findings and changes
+
+Locations refer to the baseline at `22aba62`.
+
+| Location | Observed failure | Revision |
+| --- | --- | --- |
+| `lib/tour.ts:175` | The public home page offered “And” as an interest. | Filter common connectors from suggestions. Keep deliberate input valid. |
+| `app/landing.tsx:207` | A returning reader's second topic opened the editor. | Add ordinary topics to the existing feed. A separate feed, custom mix or paused personalization still opens a preview. Empty input without suggestions opens the reader. |
+| `app/home.tsx:4257` | A test with one match immediately displayed 19 unrelated posts. | End the topic list at its last match. Offer other posts separately. Reveal and collapse them in place. |
+| `app/home.tsx:4899` | A source with no matches promoted sign-in before removing the filter. | Offer “Show all sources” first. Keep secondary exits in More options. |
+| `app/home.tsx:1989` | The phone header hid the current topic and active restrictions. | Keep the primary topic and count in the header. Show only changed filters. Each filter can be reset separately. |
+| `app/feed-tuning.tsx:120` | Invalid input had no error association. Replacing a list required removing every item. | Associate the error with the input. Allow Clear topics and Undo clear until the draft changes. |
+
+## Decisions challenged
+
+- Permanent filter controls competed with posts. Hiding every setting also hid the reason a feed was empty. The compromise is a compact default bar with removable active filters. This applies [progressive disclosure](https://www.nngroup.com/articles/progressive-disclosure/) and adapts [Baymard's filter research](https://baymard.com/blog/ecommerce-filter-ui) to feed reading.
+- Showing every recovery action at once gave the first empty state four competing buttons. Show one direct exit first when several are available. [No-results research](https://baymard.com/research-articles/no-results-page) informed the alternatives. Whether readers find More options is still an open question.
+- Truncating suggestions fit the phone but concealed what Mix all would save. Wrap long sets into two rows. A first pass at the topic dropdown hid the full list behind “For you”. The sheet now lists the selected topics beside Edit topics. See [recognition over recall](https://www.nngroup.com/articles/recognition-and-recall/).
+- The [Impeccable critique workflow](https://github.com/pbakaus/impeccable) informed the hierarchy review. A visual inspection alone missed labeling and heading-order issues found by axe.
+
+## Verification
+
+- [x] Build and type-check. Run the local PostgreSQL integration suite with external provider calls mocked. Two graph checks require a separate retained-post database.
+- [x] Use a disposable guest in Chrome with local test posts. Start with Makeup, reveal and hide other posts, choose an empty YouTube view, restore sources, change dates, refresh and reset dates.
+- [x] Add Cats, refresh, reach both interests through the options sheet, clear, undo, cancel and reopen. Change the quality filter and refresh. Check 50- and 51-character input.
+- [x] At 320, 360, 390, 430, 740, 741, 960 and 1360 CSS pixels, check page width. Check the first post starts within the first 94 pixels on phones. Scroll past 20 posts.
+- [x] Run axe-core on the landing page, reader, Tune, feed options, empty source and dark Tune. This automated sample cannot establish accessibility conformance.
+
+## Next test with people
+
+No participant sessions were conducted. Use [neutral task prompts](https://www.gov.uk/service-manual/user-research/using-moderated-usability-testing). Give a first-time reader a phone with a fresh session. Ask them to think aloud. Avoid naming controls or guiding their first tap.
+
+1. “Find something about a hobby you like. Open the original.”
+2. “Keep that interest and add a different one. Show me what you expect to see tomorrow.”
+3. Start on a source with no matches. “Get your posts back without losing your interests.”
+4. “Try changing the topics. Now leave them the way you found them.”
+
+Record first tap, time to first relevant post, backtracking, accidental editor opens and whether help was needed. Ask which posts they expected and which they would remove. Revisit the dropdown and empty-state labels if readers miss the recovery action. Do not infer success from traffic or badge counts.

@@ -18,6 +18,16 @@ const stop = new Set(
     " ",
   ),
 );
+// A frequent connector is poor evidence for a suggested interest. Never
+// prevent readers from deliberately entering a term from this list.
+export function fillerTerm(term: string) {
+  return (
+    stop.has(term.trim().normalize("NFKC").toLowerCase()) ||
+    /^(?:a|an|is|of|to|as|it|in|at|by|we|on|if|or|my|do|me|hey|yes|no|us|so|be|up|via|https?|www|amp|rt)$/i.test(
+      term.trim(),
+    )
+  );
+}
 type Text = Pick<Post, "title" | "body" | "community">;
 // Reuse only public text analysis, keyed by the exact input (including edits).
 // Never store a reader's graph or corpus-dependent IDF weights.

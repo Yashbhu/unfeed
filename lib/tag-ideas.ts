@@ -1,7 +1,7 @@
 import { channelSubscriptions } from "./channels";
-import type { Post } from "./content";
+import { fillerTerm } from "./vectors";
 import { lowSignal } from "./post-quality";
-import { relatedTerms } from "./topic-context";
+import { relatedTerms, type TopicEvidence } from "./topic-context";
 import { expand, subject, tokens } from "./topics";
 import { knownTerms, laneTerms } from "./twins";
 
@@ -14,7 +14,7 @@ const calendar =
   /^(?:today|yesterday|january|february|march|april|may|june|july|august|september|october|november|december|open|show|new|first|update|post|video|watch|news|best|link|thread|more|learn|here|just)$/i;
 
 // Index the reader's current snapshot once. No query leaves the device.
-export function tagIndex(items: Post[], recipes: string[][]) {
+export function tagIndex(items: TopicEvidence[], recipes: string[][]) {
   const posts = items
     .slice(0, 80)
     .filter((p) => !lowSignal(p.source, p.title + " " + p.body))
@@ -60,6 +60,7 @@ export function tagIndex(items: Post[], recipes: string[][]) {
         !k ||
         avoid.has(k) ||
         k.length > 50 ||
+        fillerTerm(k) ||
         calendar.test(k) ||
         !/\p{L}/u.test(k)
       )

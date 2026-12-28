@@ -4,7 +4,11 @@ import { features } from "./vectors";
 
 // Infer short, specific related terms from matching public titles. Use the
 // current candidate pool only. Repetition by one author is not corroboration.
-export function relatedTerms(posts: Post[], topics: string[]) {
+export type TopicEvidence = Pick<
+  Post,
+  "source" | "creator" | "title" | "body" | "community"
+>;
+export function relatedTerms(posts: TopicEvidence[], topics: string[]) {
   const out = new Map<string, string[]>();
   if (!topics.length || posts.length < 3) return out;
   const seeds = topics.map((t) => ({

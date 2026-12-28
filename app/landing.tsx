@@ -1,3 +1,5 @@
+import { tagIndex } from "../lib/tag-ideas";
+import { knownTerms } from "../lib/twins";
 import { DarkMode } from "./dark-mode";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { answers } from "../lib/public-pages";
@@ -137,7 +139,11 @@ export function Landing({
     () =>
       samples
         ? []
-        : starterTopics(suggestions, examples, prefs.muted).filter(
+        : starterTopics(
+            [...suggestions, ...knownTerms],
+            examples,
+            prefs.muted,
+          ).filter(
             (t) =>
               !prefs.muted.some((m) => m.toLowerCase() === t.toLowerCase()),
           ),
@@ -196,19 +202,12 @@ export function Landing({
       document.querySelector<HTMLInputElement>("#start input")?.focus();
       return;
     }
-    if (!editor && !result.topics.length) {
-      showError("Type a topic first, like travel or cooking.");
-      document.querySelector<HTMLInputElement>("#start input")?.focus();
-      return;
-    }
+    if (!editor && !result.topics.length && choice.kind !== "editor")
+      return navigate("Home");
     const next = { ...mix, topics: [...result.topics] };
     update(next);
     const action = firstAction(next, prefs);
-    if (
-      editor ||
-      action.kind === "editor" ||
-      (prefs.interests.length && action.kind === "save")
-    )
+    if (editor || action.kind === "editor")
       return build({
         ...mixRule(
           next,
@@ -220,7 +219,7 @@ export function Landing({
       action.kind === "browse" &&
       (!canLookup ||
         !next.topics.length ||
-        (!lookup && prefs.topicSearch === false))
+        lookup === (prefs.topicSearch ?? true))
     )
       return navigate("Home");
     save(true);
@@ -240,19 +239,25 @@ export function Landing({
   }
   const parts = input.split(/[,，]/);
   const last = (parts.pop() || "").trim().toLowerCase();
-  const typed =
-    topic !== undefined &&
-    !!last &&
-    !starters.some((t) => t.toLowerCase() === last);
-  const close = typed
-    ? starters.filter(
-        (t) =>
-          t.toLowerCase().startsWith(last) &&
-          !parts.some((p) => p.trim().toLowerCase() === t.toLowerCase()),
-      )
-    : [];
-  const picks = close.length
-    ? close
+  // Use the same related-topic logic as Tune. Completions replace only
+  // the unfinished final phrase. Related interests append to the list.
+  const suggest = useMemo(
+    () =>
+      tagIndex(
+        samples
+          ? []
+          : examples
+              .slice(0, 80)
+              .map((entry) => ({ ...entry, title: "", body: entry.excerpt })),
+        pool.map((f) => f.config.topics),
+      ),
+    [samples, examples, pool],
+  );
+  const current = parsed.topics ?? [];
+  const seed = last || current.at(-1) || "";
+  const adding = !!seed;
+  const picks = adding
+    ? suggest(seed, current, prefs.muted)
     : [...starters.slice(startAt), ...starters.slice(0, startAt)];
   // The mix action and the topic shortcuts must use the same visible
   // selection, even immediately after shuffling. Never infer a saved interest.
@@ -269,7 +274,8 @@ export function Landing({
       .split(/[,，]/)
       .some((t) => t.trim().toLowerCase() === term.toLowerCase());
   function toggleTerm(term: string) {
-    const parsed = addTopics([], close.length ? parts.join(", ") : input);
+    const completing = last && term.toLowerCase().startsWith(last);
+    const parsed = addTopics([], completing ? parts.join(", ") : input);
     if (!parsed.topics) return showError(parsed.error);
     const next = selected(term)
       ? {
@@ -288,9 +294,14 @@ export function Landing({
       : "Opening…"
     : starterMix
       ? starterLabel
-      : choice.kind === "browse" && parsed.topics?.length
-        ? "Open feed"
-        : "Create feed";
+      : choice.kind === "editor"
+        ? "Preview feed"
+        : choice.kind === "browse" &&
+            !prefs.interests.length &&
+            !signed &&
+            !prefs.paused
+          ? "Browse feed"
+          : choice.label;
   return (
     <div className="front folio" onClick={localLink} id="top">
       <a className="skipPage" href="#start">
@@ -310,8 +321,8 @@ export function Landing({
             Explore
           </a>
           <DarkMode compact />
-          <a className="myFeeds" href="/?view=My%20feeds">
-            My feeds
+          <a className="myFeeds" href="/?view=Home">
+            {prefs.interests.length || signed ? "My feed" : "Browse feed"}
           </a>
         </nav>
         <main className="coverIntro">
@@ -354,9 +365,11 @@ export function Landing({
             </span>
           </h1>
           <p>
-            {!signed && starters.length
-              ? "Pick a topic or type your own. Get videos, articles and posts in one feed. No signup needed."
-              : "Unfeed brings videos, articles and posts from across the web into a feed you control."}
+            {prefs.interests.length && !prefs.paused
+              ? "Add a topic to your feed or open the editor to make a separate one."
+              : signed
+                ? "Choose what you want to see from across the web."
+                : "Videos, posts and articles from across the web. No signup needed."}
           </p>
           <form
             className="topicForm"
@@ -377,7 +390,9 @@ export function Landing({
               maxLength={414}
               disabled={saving}
               enterKeyHint="go"
-              placeholder="Type a topic"
+              placeholder={
+                prefs.interests.length ? "Add a topic…" : "Type a topic…"
+              }
               aria-describedby={error ? "topicError" : undefined}
               aria-invalid={!!error}
               value={input}
@@ -396,47 +411,58 @@ export function Landing({
               {label}
             </button>
           </form>
-          {!!picks.length && (
-            <div
-              id="topics"
-              className="quickPicks"
-              role="group"
-              aria-label={
-                instant ? "Create a feed in one tap" : "Add topics to your feed"
-              }
-            >
-              {visiblePicks.map((term) => (
-                <button
-                  key={term}
-                  type="button"
-                  disabled={saving}
-                  aria-pressed={instant ? undefined : selected(term)}
-                  aria-label={
-                    instant ? "Build my " + term + " feed" : undefined
-                  }
-                  onClick={() =>
-                    instant ? void submit(term) : toggleTerm(term)
-                  }
-                  title={instant ? "Build my " + term + " feed" : term}
-                >
-                  {!instant && (selected(term) ? <Check /> : <Plus />)}
-                  <span>{term}</span>
-                  {instant && <ArrowRight aria-hidden />}
-                </button>
-              ))}
-              {picks.length > 3 && !close.length && (
-                <button
-                  className="nextKeys"
-                  disabled={saving}
-                  aria-label="Show other topics"
-                  title="Show other topics"
-                  onClick={() => rotate((startAt + 3) % starters.length)}
-                >
-                  <Shuffle />
-                </button>
-              )}
-            </div>
-          )}
+          {!!picks.length &&
+            !error &&
+            !!parsed.topics &&
+            current.length < 8 && (
+              <div
+                id="topics"
+                className="quickPicks"
+                data-wide={
+                  visiblePicks.join("").length > (instant ? 31 : 22) ||
+                  visiblePicks.some((t) => t.length > 15) ||
+                  undefined
+                }
+                role="group"
+                aria-label={
+                  instant
+                    ? "Create a feed in one tap"
+                    : "Add topics to your feed"
+                }
+              >
+                {visiblePicks.map((term) => (
+                  <button
+                    key={term}
+                    type="button"
+                    disabled={saving}
+                    aria-pressed={instant ? undefined : selected(term)}
+                    aria-label={
+                      instant ? "Build my " + term + " feed" : undefined
+                    }
+                    onClick={() =>
+                      instant ? void submit(term) : toggleTerm(term)
+                    }
+                    title={instant ? "Build my " + term + " feed" : term}
+                  >
+                    {!instant && (selected(term) ? <Check /> : <Plus />)}
+                    <span>{term}</span>
+                    {instant && <ArrowRight aria-hidden />}
+                  </button>
+                ))}
+                {picks.length > 3 && !adding && (
+                  <button
+                    className="nextKeys"
+                    disabled={saving}
+                    aria-label="Show other topics"
+                    title="Show other topics"
+                    onClick={() => rotate((startAt + 3) % starters.length)}
+                  >
+                    <Shuffle />
+                    <span>Shuffle</span>
+                  </button>
+                )}
+              </div>
+            )}
           {canLookup && !!parsed.topics?.length && (
             <div className="publicLookup">
               <label>
@@ -480,6 +506,16 @@ export function Landing({
               <ArrowUpRight aria-hidden />
             </a>
           )}
+          {choice.kind === "save" && !!prefs.interests.length && (
+            <button
+              type="button"
+              className="separateFeed"
+              disabled={saving}
+              onClick={() => void submit(input, true)}
+            >
+              Make a separate feed <ArrowRight aria-hidden />
+            </button>
+          )}
           {prefs.paused && (
             <p className="topicNote">
               Personalization is paused. New topics open in the editor.
@@ -494,10 +530,13 @@ export function Landing({
         </main>
         <TopicFolder look={look} />
         <div className="topicExtras">
-          <div className="extraLinks">
-            {!signed && !starters.length && <span>No signup needed.</span>}
+          <div
+            className="extraLinks"
+            role="navigation"
+            aria-label="More ways to use Unfeed"
+          >
             <a href="/twins">Play Scrollmates</a>
-            <a href="/?view=Home">{instant ? "Browse feed" : "Show my feed"}</a>
+            <a href="/?view=My%20feeds">My feeds</a>
             <button disabled={saving} onClick={() => void submit(input, true)}>
               Open feed editor
             </button>
@@ -540,7 +579,11 @@ export function Landing({
           </button>
         </div>
       </section>
-      <section className="folioSection exploreScene" id="explore">
+      <section
+        className="folioSection exploreScene"
+        id="explore"
+        aria-label="Explore public feeds"
+      >
         <PublicGlobe feeds={samples ? [] : pool} day={day} />
         <div>
           <h2>
@@ -556,19 +599,21 @@ export function Landing({
           </a>
         </div>
       </section>
-      <details className="folioDirectory" ref={restoreDirectory}>
-        <summary>
-          Search feeds, people and posts <Search />
-        </summary>
-        <FeedMap
-          findPosts={findPosts}
-          day={day}
-          feeds={pool}
-          entries={entries}
-          samples={samples}
-          create={create}
-        />
-      </details>
+      <section aria-label="Directory">
+        <details className="folioDirectory" ref={restoreDirectory}>
+          <summary>
+            Search feeds, people and posts <Search />
+          </summary>
+          <FeedMap
+            findPosts={findPosts}
+            day={day}
+            feeds={pool}
+            entries={entries}
+            samples={samples}
+            create={create}
+          />
+        </details>
+      </section>
       <section
         id="questions"
         className="folioSection folioFAQ"

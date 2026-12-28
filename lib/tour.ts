@@ -1,3 +1,4 @@
+import { fillerTerm } from "./vectors";
 import { freshness } from "./freshness";
 import { z } from "zod";
 import { subject, tokens } from "./topics";
@@ -178,7 +179,14 @@ export function starterTopics(
   const rows: { term: string; hits: number[]; sources: number }[] = [];
   for (const term of terms) {
     const key = term.trim().normalize("NFKC").toLowerCase();
-    if (!key || used.has(key) || key.length > 50 || /[,，]/.test(key)) continue;
+    if (
+      !key ||
+      fillerTerm(key) ||
+      used.has(key) ||
+      key.length > 50 ||
+      /[,，]/.test(key)
+    )
+      continue;
     used.add(key);
     const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const re = new RegExp(
