@@ -17,7 +17,6 @@ import {
 } from "lucide-react";
 import {
   clean,
-  examples,
   invite,
   kinds,
   match,
@@ -32,6 +31,7 @@ import { api } from "../client-api";
 import { DarkMode } from "../dark-mode";
 import { TasteCard, cardPNG } from "./card";
 import { SparkSticker } from "./art";
+import { PickMachine } from "./machine";
 import { Picker } from "./picker";
 
 type Result = { mine: Taste; other?: Taste; run?: FeedRun };
@@ -199,9 +199,10 @@ function Help({ pop }: { pop: React.RefObject<HTMLDialogElement | null> }) {
         </button>
         <h2 id="ttHow">How it works</h2>
         <p>
-          <b>Pick three interests.</b> Your most common category sets your card.
-          Your first recognized pick breaks a tie. Add a nickname after the
-          reveal if you like.
+          <b>Pick three interests.</b> Tap one again to remove it. Shuffle keeps
+          your picks. Reveal your card when all three are in. Your most common
+          category sets your card. Your first recognized pick breaks a tie. Add
+          a nickname after the reveal if you like.
         </p>
         <p>
           <b>Compare with a friend.</b> Send an invite or pass them your phone.
@@ -228,7 +229,6 @@ export default function Twins() {
   const [other, setOther] = useState<Taste>();
   const [done, setDone] = useState<Taste>();
   const [nickname, setName] = useState("");
-  const [example, shuffle] = useState(0);
   const [status, tell] = useState("");
   const photo = useRef<HTMLDialogElement>(null);
   const [png, setPng] = useState("");
@@ -242,12 +242,7 @@ export default function Twins() {
   const resultTitle = useRef<HTMLDivElement>(null);
   const name = clean(nickname);
   const mine = done && { ...done, name: validName(name) ? name : "" };
-  const display = mine ||
-    other || {
-      name: picks.length ? "You" : "Alex",
-      picks: picks.length ? picks : examples[example],
-    };
-  const identity = kinds[persona(display.picks)];
+  const identity = mine && kinds[persona(mine.picks)];
   const pair = !!mine && !!other;
   // A result only exists after hydration, so SSR never needs a request host.
   const url =
@@ -395,55 +390,52 @@ export default function Twins() {
                 </>
               ) : (
                 <>
-                  Pick <b>3 interests</b> to get your internet personality and
-                  compare your taste with a friend.
+                  What could you scroll forever? Make your card and see how much
+                  you and a friend have in common.
                 </>
               )}
             </p>
           </div>
         )}
         <div className="ttScene">
-          <div className="ttStack" ref={deck}>
-            <div
-              className="ttPrint"
-              key={persona(display.picks) + String(!!mine) + String(pair)}
-            >
-              <TasteCard
-                profile={display}
-                url={url}
-                friend={mine ? other : undefined}
-                hidden={!mine && !!other}
-              />
+          {!mine ? (
+            <PickMachine picks={picks} />
+          ) : (
+            <div className="ttReveal" key={pair ? "pair" : "solo"}>
+              <div className="ttStack" ref={deck}>
+                <div className="ttPrint">
+                  <TasteCard profile={mine} url={url} friend={other} />
+                </div>
+                <div className="ttSticker">
+                  <SparkSticker />
+                </div>
+                <svg className="ttRays" viewBox="0 0 58 53" aria-hidden="true">
+                  <path d="M8 41 39 43 M16 15 43 32 M43 5 52 23" />
+                </svg>
+              </div>
+              <div className="ttBurst" aria-hidden="true">
+                {Array.from({ length: 16 }, (_, i) => (
+                  <i
+                    key={i}
+                    style={
+                      {
+                        "--ray": i * 22.5 + "deg",
+                        "--radius": (i % 2 ? 63 : 77) + "%",
+                      } as React.CSSProperties
+                    }
+                  />
+                ))}
+              </div>
             </div>
-            <div className="ttSticker">
-              <SparkSticker />
-            </div>
-            <svg className="ttRays" viewBox="0 0 58 53" aria-hidden="true">
-              <path d="M8 41 39 43 M16 15 43 32 M43 5 52 23" />
-            </svg>
-          </div>
-          {!mine && !other && !picks.length && (
-            <button
-              className="ttDoodle"
-              onClick={() => shuffle((i) => (i + 1) % examples.length)}
-            >
-              <svg viewBox="0 0 65 46" aria-hidden="true">
-                <path d="M63 40Q14 42 10 5M2 22 10 4 25 17" />
-              </svg>
-              See another card
-            </button>
           )}
-          {!mine && !!picks.length && !other && (
-            <span className="ttDoodle">Your card in progress</span>
-          )}
-          {!mine && other && <span className="ttDoodle">The mystery card</span>}
         </div>
         {!mine ? (
           <div className="ttControls">
             <Picker
+              key={other ? invite(other) : "solo"}
               picks={picks}
               setPicks={setPicks}
-              friend={other}
+              comparing={!!other}
               submit={generate}
             />
             {other && (
@@ -461,16 +453,13 @@ export default function Twins() {
                   <button
                     className="ttQuiet ttJump"
                     onClick={() =>
-                      document
-                        .querySelector(".ttFeed")
-                        ?.scrollIntoView({
-                          block: "center",
-                          behavior: matchMedia(
-                            "(prefers-reduced-motion: reduce)",
-                          ).matches
-                            ? "instant"
-                            : "smooth",
-                        })
+                      document.querySelector(".ttFeed")?.scrollIntoView({
+                        block: "center",
+                        behavior: matchMedia("(prefers-reduced-motion: reduce)")
+                          .matches
+                          ? "instant"
+                          : "smooth",
+                      })
                     }
                   >
                     Swap feeds ↓
@@ -483,8 +472,8 @@ export default function Twins() {
                   <Sparkles />
                   Your internet personality
                 </div>
-                <h1>{identity.title}</h1>
-                <p className="ttIntro">{identity.bio}</p>
+                <h1>{identity?.title}</h1>
+                <p className="ttIntro">{identity?.bio}</p>
               </>
             )}
             {!shared && (

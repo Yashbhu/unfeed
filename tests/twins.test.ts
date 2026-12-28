@@ -5,15 +5,16 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { NextRequest } from "next/server";
 import { POST } from "../app/api/route";
+import Twins from "../app/twins/twins";
 import { TasteCard } from "../app/twins/card";
 import {
   clean,
-  examples,
   invite,
   match,
   parseInvite,
   persona,
   suggestions,
+  topicDeck,
   validName,
   validPicks,
 } from "../lib/twins";
@@ -22,6 +23,15 @@ import { service } from "../lib/service";
 import { ingest } from "../lib/import";
 import samples from "./samples.json";
 import { twinFeed } from "../lib/twin-feed";
+const examples = [
+  ["Music", "Vinyl", "Indie rock"],
+  ["Anime", "Movies", "Horror"],
+  ["Gaming", "Chess", "Indie games"],
+  ["Open source", "Coding", "AI"],
+  ["Art", "Books", "Design"],
+  ["Travel", "Coffee", "Food"],
+  ["Memes", "Podcasts", "Cats"],
+];
 const a = { name: "रोहन", picks: ["Music", "Chess", "Indie rock"] };
 const b = { name: "Zoë", picks: ["indie rock", "Gaming", "Python"] };
 
@@ -72,7 +82,37 @@ test("exact matches reserve their topics before partial credit, with no reuse", 
     }
   }
 });
-test("the preview deck covers every persona, and an invite keeps the answers hidden", () => {
+test("Twins starts with topics and no example or answer card", () => {
+  const markup = renderToStaticMarkup(createElement(Twins));
+  assert.match(markup, /Pick 3 interests/);
+  assert.equal((markup.match(/aria-pressed="false"/g) ?? []).length, 12);
+  assert.match(markup, /data-picks="0"/);
+  assert.doesNotMatch(
+    markup,
+    /tasteCard|The Crate Digger|Alex|Reveal my card|ttResult|See another card/,
+  );
+});
+
+test("shuffle holds selected keys steady, including custom topics", () => {
+  const [first, next] = suggestions;
+  const picks = ["Chess", "Music", "Window gardens"];
+  const deck = topicDeck(first, first, picks);
+  const shuffled = topicDeck(deck, next, picks);
+  for (const label of picks) {
+    assert(deck.includes(label));
+    assert.equal(deck.indexOf(label), shuffled.indexOf(label));
+  }
+  assert.equal(new Set(shuffled).size, 12);
+  assert.deepEqual(
+    topicDeck(first, first, ["music", "CHESS"]).map((t) => t.toLowerCase()),
+    first.map((t) => t.toLowerCase()),
+  );
+  const repeated = topicDeck(shuffled, first, picks);
+  assert.equal(new Set(repeated).size, 12);
+  assert.deepEqual(topicDeck(shuffled, next, []), next);
+});
+
+test("the test cases cover every persona, and an invite keeps the answers hidden", () => {
   assert.equal(persona(["Music", "Gaming", "Chess"]), "play");
   assert.equal(persona(["Unknown", "Art", "Gaming"]), "art");
   assert.equal(new Set(examples.map(persona)).size, 7);

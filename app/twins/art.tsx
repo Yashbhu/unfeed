@@ -28,7 +28,7 @@ export function Star({
   );
 }
 
-function Phones({ accent, color }: { accent: string; color: string }) {
+export function Phones({ accent, color }: { accent: string; color: string }) {
   return (
     <>
       <path d="M-112 14C-133-155 120-161 113 14" fill="none" strokeWidth="24" />

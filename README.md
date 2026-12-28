@@ -10,7 +10,7 @@ See [feed performance](PERFORMANCE.md) for the request flow, caching boundaries,
 
 ## Internet Twins
 
-Open `/twins` or choose **Find your internet twin** on the homepage. Pick three interests to make an illustrated card. **Challenge a friend** shares an invitation. **Pass the phone** lets a second player choose on the same device. Each exact match earns two points and each remaining pair from the same category earns one, out of six. **Save image** creates a PNG with a QR code for the invitation or the two-person result.
+Open `/twins` or choose **Find your internet twin** on the homepage. Choose three interests or type your own. Shuffle keeps the selected topics in place. Tap **Reveal my card** to flip the card over. The reveal respects reduced motion settings. **Challenge a friend** shares an invitation. **Pass the phone** lets a second player choose on the same device. Each exact match earns two points and each remaining pair from the same category earns one, out of six. **Save image** creates a PNG with a QR code for the invitation or the two-person result.
 
 Anyone with a link or QR code can read the included picks and optional nicknames. The link stores them in a URL fragment. The browser calculates the score and sends only the picks to `twinFeed` to rank up to three posts from the existing library. It prioritizes shared topics and verified Mindcase imports, respects the reader's filters and never starts a paid search. Opening a shared result displays the two cards without running another feed request.
 

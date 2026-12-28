@@ -47,8 +47,7 @@ html[data-mode="pitch"] .twins {
   transform: translateY(2px);
 }
 .twins .ttQuiet,
-.twins .modeIcon,
-.twins .ttDoodle {
+.twins .modeIcon {
   font-weight: 600;
   background: transparent;
   padding: 0;
@@ -198,59 +197,62 @@ html:not([data-mode="pitch"]) .ttNav .lucide-sun {
 }
 .ttTags {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px 9px;
-}
-.ttTags button[data-wide="true"] {
-  grid-column: span 2;
-}
-.ttTags button[data-long="true"] {
-  grid-column: 1/-1;
-}
-.ttTags button:is([data-wide="true"], [data-long="true"]) span {
-  white-space: normal;
-  line-height: 1.05;
-  overflow-wrap: anywhere;
-}
-.ttTags button[data-long="true"] {
-  height: auto;
-  min-height: 42px;
-}
-.ttTags button svg.lucide-volleyball,
-.ttTags button svg.lucide-pizza,
-.ttTags button svg.lucide-gamepad-2,
-.ttTags button svg.lucide-globe {
-  fill: none;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
 }
 .ttTags button {
-  max-width: 100%;
-  padding: 0 6px;
-  border: 1.5px solid var(--tt-line);
+  position: relative;
+  border: 1.6px solid var(--tt-ink);
+  border-radius: 15px;
+  padding: 0 9px;
+  height: clamp(48px, 6.2vh, 58px);
   background: var(--tt-paper);
-  height: 43px;
-  font-weight: 570;
-  border-radius: 50px;
-  gap: 8px;
+  gap: 9px;
+  box-shadow: 0 3px 0 var(--tt-ink);
+  font-weight: 660;
+  letter-spacing: -0.035em;
+  min-width: 0;
 }
-.ttTags button span {
-  text-overflow: ellipsis;
-  overflow: hidden;
+.ttTags .ttLabel {
+  overflow-wrap: anywhere;
+  white-space: normal;
+  line-height: 1.04;
 }
-.ttTags button svg {
-  width: 18px;
-  height: 18px;
-  stroke-width: 2.1;
-  fill: var(--chip);
+.ttTags button[data-long="true"] .ttLabel {
+  font-size: 13px;
 }
-html[data-mode="pitch"] .ttTags button[aria-pressed="false"] svg {
-  fill: none;
-  color: var(--chip);
+.ttTags button[data-wide="true"] {
+  gap: 5px;
+  padding-inline: 4px;
+}
+.ttGlyph {
+  display: block;
+  flex-shrink: 0;
+  width: 29px;
+  height: 29px;
+  transform: rotate(-6deg);
+}
+.ttGlyph svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.ttTags button:nth-child(2n) .ttGlyph {
+  transform: rotate(5deg);
+}
+.ttTags button[data-wide="true"] .ttGlyph {
+  width: 23px;
+  height: 23px;
+}
+html[data-mode="pitch"] .ttTags button:not([aria-pressed="true"]) .ttGlyph {
+  filter: drop-shadow(1px 0 #faf8ed) drop-shadow(-1px 0 #faf8ed)
+    drop-shadow(0 1px #faf8ed) drop-shadow(0 -1px #faf8ed);
 }
 @media (hover: hover) {
-  .ttTags button:hover {
+  .ttTags button:hover:not(:disabled):not([aria-pressed="true"]) {
+    background: color-mix(in srgb, var(--chip) 30%, var(--tt-paper));
     transform: translateY(-2px);
-    border-color: var(--tt-ink);
-    box-shadow: 0 2px var(--tt-ink);
+    box-shadow: 0 5px var(--tt-ink);
   }
   .ttBox:hover,
   .ttCustom button:hover:not(:disabled) {
@@ -258,13 +260,31 @@ html[data-mode="pitch"] .ttTags button[aria-pressed="false"] svg {
   }
 }
 .ttTags button[aria-pressed="true"] {
-  background: var(--chip);
-  border-color: #171519;
   color: #171519;
-  box-shadow: 0 2px #171519;
+  background: var(--chip);
+  transform: translateY(2px);
+  box-shadow: 0 1px var(--tt-ink);
 }
-.ttTags button[aria-pressed="true"] svg {
-  stroke-width: 2.8;
+.ttTags button:disabled {
+  opacity: 0.59;
+}
+.ttTick {
+  position: absolute;
+  right: -5px;
+  top: -7px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 21px;
+  height: 21px;
+  background: #171519;
+  color: #fff;
+  border: 1.5px solid var(--tt-bg);
+}
+.ttTick svg {
+  width: 13px;
+  height: 13px;
+  stroke-width: 3.5;
 }
 .twins .ttCustom,
 .twins .ttName {
@@ -336,7 +356,8 @@ html[data-mode="pitch"] .ttHint {
   font-size: 19px;
 }
 .ttPicker .ttMain {
-  margin-top: 17px;
+  margin-top: 18px;
+  height: 51px;
   width: 100%;
 }
 .ttMain svg {
@@ -400,7 +421,6 @@ html[data-mode="pitch"] .ttMain svg {
 }
 .ttPrint {
   filter: drop-shadow(2px 4px 0 #171519);
-  animation: ttFlip 0.34s cubic-bezier(0.15, 0.65, 0.5, 1.25);
 }
 .ttStack .tasteCard {
   display: block;
@@ -443,38 +463,276 @@ html[data-mode="pitch"] .ttMain svg {
 .ttSticker {
   transition: transform 0.32s;
 }
-.twins .ttDoodle {
+.ttBoard:not(.ttResult) .ttScene {
+  padding: 0;
+}
+.ttMachine {
+  display: block;
+  width: 112%;
+  height: auto;
+  stroke-width: 4.4;
+  margin-inline: -5%;
+  overflow: visible;
+}
+.ttLanded > svg {
+  width: 64px;
+  height: 64px;
+}
+.ttLanded svg svg {
+  width: 100%;
+  height: 100%;
+}
+.ttGlyph svg:not(.lucide),
+.ttLanded svg svg:not(.lucide) {
+  stroke-width: 2.45;
+}
+.ttMachine .ttPupil {
+  transition:
+    cx 0.22s ease,
+    cy 0.22s ease;
+}
+.ttReveal {
+  position: relative;
+  perspective: 1100px;
+}
+.ttBurst {
   position: absolute;
-  bottom: -4%;
-  left: 46%;
-  display: flex;
-  align-items: center;
-  height: 48px;
-  transform: rotate(-6deg);
-  white-space: nowrap;
-  font:
-    600 clamp(20px, 2vw, 30px)/1 Caveat,
-    cursive;
-  letter-spacing: -0.025em;
+  inset: 0;
+  pointer-events: none;
+  display: none;
 }
-.twins button.ttDoodle:hover {
-  text-decoration: underline;
-  text-underline-offset: 4px;
+.ttBurst i {
+  position: absolute;
+  inset: 0;
+  rotate: var(--ray);
 }
-.ttDoodle svg {
-  width: 2.5em;
-  height: 1.7em;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  transform: translate(-4px, -16px);
+.ttBurst i::before {
+  content: "";
+  display: block;
+  position: absolute;
+  width: 2.6%;
+  height: 5%;
+  top: 48%;
+  left: 49%;
+  border: 2px solid #181619;
+  border-radius: 25%;
+  background: #ff91bc;
 }
-@keyframes ttFlip {
-  from {
-    opacity: 0.55;
-    transform: rotate(-9deg) translate(-5px, -4px) scale(0.94);
+.ttBurst i:nth-child(3n + 1)::before {
+  background: #ffdf39;
+  border-radius: 99px;
+}
+.ttBurst i:nth-child(3n + 2)::before {
+  background: #b59aff;
+}
+.ttBurst i:nth-child(4n)::before {
+  background: #81f3cb;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ttMachine {
+    animation: ttHello 0.54s cubic-bezier(0.2, 0.82, 0.25, 1.22) both;
+    transform-origin: 50% 85%;
+  }
+  .ttMachine .ttLid {
+    animation: ttBlink 5.5s 1s infinite;
+    transform-origin: center;
+    transform-box: fill-box;
+  }
+  .ttMachine .ttLanded {
+    animation: ttLand 0.44s cubic-bezier(0.18, 0.76, 0.32, 1.2) both;
+    transform-origin: center;
+    transform-box: fill-box;
+  }
+  .ttMachine[data-picks="3"] .ttPeek {
+    animation: ttNod 0.55s ease-in-out both;
+  }
+  .ttMachine[data-picks="3"] .ttOrbit {
+    animation: ttBoop 0.58s ease-out;
+  }
+  .ttTags button:not([aria-pressed="true"]) .ttGlyph {
+    animation: ttKeyIn 0.28s var(--delay) both;
+  }
+  .ttTags button[aria-pressed="true"] .ttGlyph,
+  .ttTick {
+    animation: ttBoop 0.36s cubic-bezier(0.25, 0.56, 0.38, 1.33) backwards;
+  }
+  .ttPicker .ttRevealButton {
+    animation: ttReady 0.43s cubic-bezier(0.2, 0.78, 0.23, 1.32) both;
+  }
+  .ttReveal .ttStack {
+    animation: ttUnwrap 0.91s cubic-bezier(0.23, 0.72, 0.26, 1) backwards;
+  }
+  .ttReveal .ttPrint {
+    animation: ttFaceUp 0.91s both;
+  }
+  .ttReveal .ttStack::before,
+  .ttReveal .ttStack::after {
+    animation: ttFan 0.42s 0.48s backwards;
+  }
+  .ttReveal .ttSticker,
+  .ttReveal .ttRays {
+    animation: ttBoop 0.45s 0.58s cubic-bezier(0.25, 0.56, 0.38, 1.33) backwards;
+  }
+  .ttBurst {
+    display: block;
+    animation: ttClear 1.2s both;
+  }
+  .ttBurst i::before {
+    animation: ttSpray 0.68s 0.45s cubic-bezier(0.08, 0.66, 0.22, 1) both;
+  }
+  .ttDetails {
+    animation: ttDetailsIn 0.42s 0.48s both;
+  }
+  @keyframes ttHello {
+    from {
+      opacity: 0;
+      transform: translateY(6%) rotate(5deg) scale(0.91);
+    }
+  }
+  @keyframes ttKeyIn {
+    from {
+      opacity: 0;
+      translate: 0 4px;
+      scale: 0.65;
+    }
+  }
+  @keyframes ttBlink {
+    0%,
+    33%,
+    37%,
+    100% {
+      scale: 1 1;
+    }
+    35% {
+      scale: 1 0.07;
+    }
+  }
+  @keyframes ttNod {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    24% {
+      transform: translateY(6px);
+    }
+    58% {
+      transform: translateY(-11px) rotate(4deg);
+    }
+  }
+  @keyframes ttLand {
+    0% {
+      opacity: 0;
+      translate: 0 -24px;
+      scale: 0.65;
+    }
+    65% {
+      translate: 0 3px;
+      scale: 1.06 0.91;
+    }
+    100% {
+      opacity: 1;
+      translate: 0 0;
+      scale: 1;
+    }
+  }
+  @keyframes ttBoop {
+    from {
+      opacity: 0;
+      scale: 0.45;
+      rotate: -22deg;
+    }
+    70% {
+      scale: 1.12;
+      rotate: 5deg;
+    }
+    to {
+      opacity: 1;
+      scale: 1;
+      rotate: 0deg;
+    }
+  }
+  @keyframes ttReady {
+    from {
+      opacity: 0;
+      scale: 0.9;
+      translate: 0 8px;
+    }
+    to {
+      opacity: 1;
+      scale: 1;
+      translate: 0 0;
+    }
+  }
+  @keyframes ttUnwrap {
+    0% {
+      opacity: 0;
+      transform: rotate(-10deg) translateY(13%) rotateY(-170deg) scale(0.54);
+    }
+    15% {
+      opacity: 1;
+      transform: rotate(-8deg) translateY(5%) rotateY(-163deg) scale(0.82);
+    }
+    43% {
+      transform: rotate(-2deg) translateY(-1%) rotateY(-90deg) scale(0.96);
+    }
+    75% {
+      transform: rotate(9deg) translateY(-3%) rotateY(7deg) scale(1.05);
+    }
+    100% {
+      transform: rotate(6deg);
+    }
+  }
+  @keyframes ttFaceUp {
+    0%,
+    42% {
+      visibility: hidden;
+    }
+    43%,
+    100% {
+      visibility: visible;
+    }
+  }
+  @keyframes ttFan {
+    from {
+      transform: none;
+    }
+  }
+  @keyframes ttClear {
+    0%,
+    99% {
+      visibility: visible;
+    }
+    100% {
+      visibility: hidden;
+    }
+  }
+  @keyframes ttSpray {
+    0% {
+      opacity: 0;
+      top: 40%;
+      rotate: 0deg;
+      scale: 0.1;
+    }
+    40% {
+      opacity: 1;
+      scale: 1;
+    }
+    100% {
+      top: calc(50% - var(--radius));
+      opacity: 0;
+      rotate: 180deg;
+      scale: 0.5;
+    }
+  }
+  @keyframes ttDetailsIn {
+    from {
+      opacity: 0;
+      translate: 0 12px;
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+    }
   }
 }
 .ttDetails {
@@ -683,7 +941,7 @@ html[data-mode="pitch"] .ttResult h1 span::before {
     column-gap: 6%;
   }
   .ttTags {
-    gap: 8px;
+    gap: 11px 8px;
   }
   .ttTags button {
     font-size: 15px;
@@ -691,9 +949,9 @@ html[data-mode="pitch"] .ttResult h1 span::before {
     gap: 6px;
     height: 40px;
   }
-  .ttScene .ttDoodle {
-    left: 40%;
-    bottom: -7%;
+  .ttGlyph {
+    width: 25px;
+    height: 25px;
   }
 }
 @media (max-width: 830px) {
@@ -754,7 +1012,6 @@ html[data-mode="pitch"] .ttResult h1 span::before {
   .ttScene .ttStack {
     width: 85%;
   }
-  .ttScene .ttDoodle,
   .ttRays {
     display: none;
   }
@@ -840,7 +1097,42 @@ html[data-mode="pitch"] .ttResult h1 span::before {
 }
 @media (min-width: 831px) and (max-width: 1000px), (max-width: 530px) {
   .ttTags {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 11px 8px;
+  }
+  .twins .ttTags button {
+    flex-direction: column;
+    height: 72px;
+    font-size: 14px;
+    gap: 5px;
+    padding: 3px;
+    border-radius: 14px;
+  }
+  .ttTags .ttGlyph {
+    width: 28px;
+    height: 28px;
+  }
+  .ttTags button[data-wide="true"] .ttLabel {
+    font-size: 12px;
+  }
+  .ttTags button[data-long="true"] .ttLabel {
+    font-size: 12px;
+  }
+  .ttTags button[data-long="true"] .ttGlyph {
+    display: none;
+  }
+}
+@media (max-width: 830px) {
+  .ttBoard:not(.ttResult) {
+    grid-template-columns: minmax(0, 1fr) 39%;
+    padding-top: 9px;
+  }
+  .ttBoard:not(.ttResult) .ttMachine {
+    width: 111%;
+    margin-left: -7%;
+  }
+  .ttBoard:not(.ttResult) .ttIntro {
+    margin-top: 14px;
   }
 }
 @media (max-width: 500px) {
@@ -856,16 +1148,6 @@ html[data-mode="pitch"] .ttResult h1 span::before {
   }
   .ttHeader .ttIntro {
     margin-top: 25px;
-  }
-  .ttTags button {
-    font-size: 15px;
-    height: 40px;
-    gap: 6px;
-    padding: 0 6px;
-  }
-  .ttTags button svg {
-    width: 17px;
-    height: 17px;
   }
   .ttNav .ttQuiet svg {
     display: none;
@@ -894,21 +1176,12 @@ html[data-mode="pitch"] .ttResult h1 span::before {
   .ttPickHead .ttQuiet {
     font-size: 14px;
   }
-  .ttTags button svg {
-    width: 15px;
-    height: 15px;
-  }
-
   .ttNav {
     gap: 11px;
   }
-  .ttTags {
-    gap: 7px 6px;
-  }
-  .ttTags button {
-    font-size: 14px;
-    padding: 0 4px;
-    gap: 5px;
+  .twins .ttTags button {
+    font-size: 13px;
+    height: 63px;
   }
   .ttNav .ttBrand {
     font-size: 26px;
@@ -927,13 +1200,6 @@ html[data-mode="pitch"] .ttResult h1 span::before {
 
 @media (max-width: 345px) {
   .ttResult .ttMain svg {
-    display: none;
-  }
-  .ttTags button {
-    font-size: 14px;
-    gap: 3px;
-  }
-  .ttTags button[aria-pressed="false"] svg {
     display: none;
   }
   .ttBoard:not(.ttResult) h1 {
@@ -1050,15 +1316,6 @@ html[data-mode="pitch"] .ttResult h1 span::before {
   }
   .ttPairs svg {
     animation: ttPulse 0.45s 0.9s 2;
-  }
-  .ttBoard:not(.ttResult) .ttStack .ttSticker {
-    animation: ttBob 3s ease-in-out infinite;
-  }
-  @keyframes ttBob {
-    50% {
-      translate: 0 -5px;
-      rotate: 6deg;
-    }
   }
   @keyframes ttPulse {
     50% {

@@ -81,15 +81,6 @@ export function persona(picks: string[]): Kind {
     "wild"
   );
 }
-export const examples = [
-  ["Music", "Vinyl", "Indie rock"],
-  ["Anime", "Movies", "Horror"],
-  ["Gaming", "Chess", "Indie games"],
-  ["Open source", "Coding", "AI"],
-  ["Art", "Books", "Design"],
-  ["Travel", "Coffee", "Food"],
-  ["Memes", "Podcasts", "Cats"],
-];
 export const suggestions = [
   [
     "Music",
@@ -134,6 +125,19 @@ export const suggestions = [
     "Nature",
   ],
 ];
+// Preserve the position of every pick through shuffle and custom entry.
+// Only the vacant keys get replaced. The order of picks still breaks ties.
+export function topicDeck(current: string[], page: string[], picks: string[]) {
+  const chosen = new Map(picks.map((tag) => [keyOf(tag), tag]));
+  const keys = current.map((tag) => chosen.get(keyOf(tag)));
+  for (const tag of picks) {
+    if (!keys.includes(tag)) keys[keys.indexOf(undefined)] = tag;
+  }
+  const rest = page.filter((tag) => !chosen.has(keyOf(tag)));
+  let i = 0;
+  return keys.map((tag) => tag ?? rest[i++]);
+}
+
 function label(value: unknown, limit: number) {
   return (
     typeof value === "string" &&
