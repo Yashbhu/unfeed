@@ -465,53 +465,6 @@
 .shell .stream .post .thumb {
   border-radius: 13px;
 }
-.shell .railPanel .orderDeck {
-  margin: 21px 0 0;
-}
-.shell .railPanel .orderDeck h3 {
-  font:
-    650 16px/1.25 Geist,
-    sans-serif;
-  margin: 0 0 10px;
-  letter-spacing: -0.025em;
-}
-.shell .railPanel .orderDeck > div {
-  display: flex;
-  gap: 3px;
-  background: var(--mist);
-  padding: 4px;
-  border-radius: 30px;
-  flex-wrap: wrap;
-}
-.shell .railPanel .orderDeck > div button {
-  margin: 0;
-  font:
-    610 13px/1.12 Geist,
-    sans-serif;
-  color: var(--ink);
-  padding: 8px 9px;
-  border-radius: 30px;
-  min-height: 35px;
-  background: none;
-  box-shadow: none;
-  border: none;
-  letter-spacing: -0.02em;
-}
-.shell .railPanel .orderDeck > div button[aria-pressed="true"] {
-  background: var(--ink);
-  color: var(--paper);
-}
-.shell .railPanel .orderDeck > div button[aria-pressed="false"]:hover {
-  background: var(--wash);
-}
-.shell .railPanel .orderDeck p {
-  font:
-    450 14px/1.45 Geist,
-    sans-serif;
-  letter-spacing: -0.01em;
-  color: inherit;
-  margin: 9px 2px 6px;
-}
 .shell .railPanel .weights {
   gap: 12px;
 }
@@ -1025,19 +978,6 @@
     width: 18px;
   }
 }
-.shell .railPanel .orderDeck > div {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  align-items: stretch;
-  border-radius: 18px;
-}
-.shell .railPanel .orderDeck > div button {
-  font-size: clamp(12px, 0.98vw, 15px);
-  padding-inline: 2px;
-  white-space: normal;
-  min-width: 0;
-  line-height: 1.25;
-}
 .shell .railPanel .weights label span b {
   font-weight: 540;
 }
@@ -1257,24 +1197,11 @@
   }
 }
 
-.shell .railPanel .orderDeck button:focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 1px;
-}
 .shell .termInput button svg {
   pointer-events: none;
 }
 .shell .feedForm .topicChoices button {
   scroll-margin-block: 130px;
-}
-@media (min-width: 1080px) {
-  .shell[data-canvas="false"]:has(.orderDeck)
-    .stream
-    .readerBar
-    .sorter
-    select.compactSort {
-    display: none;
-  }
 }
 @media (max-width: 740px) {
   .shell.studioView .studioPanel .studioBar {

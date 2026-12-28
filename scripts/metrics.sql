@@ -42,5 +42,9 @@ with guest_day as (
 select day, count(*) as guest_landings,
   count(*) filter (where built) as builds_requested,
   count(*) filter (where built and matched) as saw_matches,
+  count(*) filter (where not built) as without_request,
+  -- Missing confirmation also includes abandoned or interrupted builds.
+  count(*) filter (where built and not matched) as without_confirmed_match,
+  round(100.0 * count(*) filter (where built and matched) / nullif(count(*) filter(where built),0),1) as request_to_match_pct,
   round(100.0 * count(*) filter (where built and matched) / count(*),1) as activation_pct
 from guest_day where landed group by day order by day desc;

@@ -7,7 +7,12 @@ import { marketFeeds } from "./market";
 export type Entry = Pick<
   Post,
   "id" | "source" | "author" | "creator" | "url" | "community"
-> & { excerpt: string; date?: string; kind?: import("./media").MediaKind };
+> & {
+  excerpt: string;
+  thumbnail?: string;
+  date?: string;
+  kind?: import("./media").MediaKind;
+};
 export type Group = {
   id: string;
   label: string;

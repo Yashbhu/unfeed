@@ -6,8 +6,7 @@
 .shell .stream .readerTools .agePicker {
   display: none;
 }
-.shell .tuneTip,
-.shell .orderDeck .sortTip {
+.shell .tuneTip {
   font:
     500 14px/1.45 Geist,
     sans-serif;
@@ -15,10 +14,6 @@
   color: var(--ink);
   margin: 6px 0 12px;
   text-wrap: pretty;
-}
-.shell .orderDeck .sortTip {
-  font-size: 13px;
-  margin: 9px 0 0;
 }
 .shell .editPrefs .topicIdeas {
   display: flex;

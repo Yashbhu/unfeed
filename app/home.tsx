@@ -2292,6 +2292,9 @@ export default function Home({
       onClick={localLink}
       data-reading={focusHome ? "home" : undefined}
       data-simple={simpleHome || undefined}
+      data-inline-controls={
+        (focusHome && (simpleHome || canvas?.Controls[2] === 0)) || undefined
+      }
       data-skin={theme.skin ?? "Butter"}
       data-tinted={!!theme.tint}
       data-canvas={!!canvas}
@@ -2626,7 +2629,36 @@ export default function Home({
           !catalog && (
             <div className="railPanel" style={layoutStyle(canvas, "Controls")}>
               {grip("Controls")}
-              {active?.blendWith ? (
+              {focusHome ? (
+                <section className="readerSettings" aria-label="Feed controls">
+                  <h2>{interests.length ? "Your topics" : "For you"}</h2>
+                  {data.prefs.paused ? (
+                    <p>Personalization paused</p>
+                  ) : (
+                    !!interests.length && (
+                      <p dir="auto">{interests.join(", ")}</p>
+                    )
+                  )}
+                  <button
+                    className="primary"
+                    aria-haspopup="dialog"
+                    onClick={() => preferences()}
+                  >
+                    <SlidersHorizontal />
+                    {interests.length || data.prefs.paused
+                      ? "Tune feed"
+                      : "Pick topics"}
+                  </button>
+                  <button
+                    className="railFilters"
+                    aria-haspopup="dialog"
+                    aria-expanded={showOptions}
+                    onClick={() => setOptions(true)}
+                  >
+                    Filters <ChevronDown />
+                  </button>
+                </section>
+              ) : active?.blendWith ? (
                 <BlendRoom
                   key={JSON.stringify([
                     data.handle,
@@ -2717,24 +2749,13 @@ export default function Home({
                         ? "Tune this feed"
                         : "Your feed"}
                   </h2>
-                  {data.handle && page === "Home" && (
-                    <span className="ownerLine">@{data.handle}</span>
-                  )}
                   {similar ? (
                     <p>Recommendations from posts you liked.</p>
                   ) : active?.config.description ? (
                     <p>{active.config.description}</p>
                   ) : !imported.length ? (
                     <p>No posts imported yet.</p>
-                  ) : page === "Home" && data.prefs.paused ? (
-                    <p>Personalization paused.</p>
                   ) : null}
-                  {focusHome && !interests.length && !data.prefs.paused && (
-                    <p className="whyTune">
-                      Choose a topic to follow across apps. See new posts and
-                      videos together here.
-                    </p>
-                  )}
                   <div className="topicStack">
                     {(active?.config.topics ?? data.prefs.interests)
                       .slice(0, 5)
@@ -2781,22 +2802,6 @@ export default function Home({
                     )}
                     <ArrowRight />
                   </button>
-                  {page === "Home" && (
-                    <div className="orderDeck">
-                      <h3>Feed order</h3>
-                      <div role="group" aria-label="Feed order">
-                        {sorts.map(([key, label]) => (
-                          <button
-                            key={key}
-                            aria-pressed={sort === key}
-                            onClick={() => chooseOrder(key)}
-                          >
-                            {label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
                   {!designing && (
                     <div className="mixNote">
                       <button
@@ -2808,9 +2813,7 @@ export default function Home({
                       </button>
                       {data.prefs.paused ? (
                         <p>Personalization paused.</p>
-                      ) : sort !== "personal" ? (
-                        <p>Switch to Ranked to use feedback.</p>
-                      ) : activeNodes.length ? (
+                      ) : sort === "personal" && activeNodes.length ? (
                         <div className="branchTease">
                           {activeNodes
                             .filter(
@@ -3411,10 +3414,10 @@ export default function Home({
 
               {focusHome && (
                 <div className="readerLine">
-                  <h1 dir="auto">
+                  <span dir="auto" aria-hidden="true" className="readerSubject">
                     {viewLabel}
                     {extraTopics}
-                  </h1>
+                  </span>
                   <button
                     onClick={() => setOptions(true)}
                     aria-haspopup="dialog"

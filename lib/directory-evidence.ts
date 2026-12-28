@@ -14,6 +14,7 @@ export function recentEntries(platforms: "$1" | "$6") {
     cross join lateral (
       select p.id,p.source,p.data->>'author' author,p.data->>'creator' creator,
         p.data->>'community' community,p.data->>'url' url,p.data->>'date' date,p.data->'media'->>'kind' kind,
+        case when length(p.data#>>'{media,images,0}') <= 384 then p.data#>>'{media,images,0}' end thumbnail,
         left(coalesce(nullif(p.data->>'title',''),p.data->>'body',''),320) excerpt,
         p.published
       from posts p join runs r on r.id=p.run and r.source=p.source

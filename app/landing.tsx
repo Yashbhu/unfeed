@@ -7,6 +7,7 @@ import { HowItWorks } from "./how";
 import type { PostLookup } from "./use-post-lookup";
 import { FeedMap } from "./feed-map";
 import { TopicFolder } from "./topic-folder";
+import { topicPreviews } from "../lib/topic-preview";
 import { Mixer, MixPreview, PublicGlobe } from "./tour";
 import { NavbarPins } from "./decals";
 
@@ -151,6 +152,13 @@ export function Landing({
     () => (samples ? [] : libraryTopics(examples, pool, day ?? 0, prefs.muted)),
     [samples, pool, examples, day, prefs.muted],
   );
+  const groups = useMemo(
+    () =>
+      samples || prefs.paused
+        ? []
+        : topicPreviews(examples, starters, platforms, prefs.muted),
+    [samples, prefs.paused, examples, starters, platforms, prefs.muted],
+  );
   const [startAt, rotate] = useState(0);
   const input = topic ?? mix.topics.join(", ");
   const [saving, save] = useState(false);
@@ -269,6 +277,7 @@ export function Landing({
     : [...starters.slice(startAt), ...starters.slice(0, startAt)];
   const visiblePicks = picks.slice(0, 3);
   const shared = !!invitation && input === invitation;
+  const showFolder = !shared && !input.trim() && groups.length > 0;
   // The invitation stays read-only until the recipient explicitly submits.
   const sharedPosts = useMemo(() => {
     if (!shared || deferred !== input || samples || prefs.paused) return [];
@@ -347,10 +356,14 @@ export function Landing({
           </a>
         </nav>
         <main className="coverIntro">
-          <h1>
-            {subjectTitle ? "Follow" : shared ? "Try this" : "Your topics."}{" "}
+          <h1 className={shared ? undefined : "topicHeadline"}>
+            {subjectTitle
+              ? "Follow"
+              : shared
+                ? "Try this"
+                : "Stop letting apps"}{" "}
             <span dir="auto">
-              {subjectTitle || (shared ? "feed." : "One feed.")}
+              {subjectTitle || (shared ? "feed." : "decide what you see.")}
               <svg
                 viewBox="0 0 460 110"
                 preserveAspectRatio="none"
@@ -396,8 +409,8 @@ export function Landing({
               "Follow another interest across the web. Your other topics stay in your feed."
             ) : (
               <>
-                Follow what you love across apps. Pick a topic to see posts,
-                videos and articles together.
+                Pick a topic. Get posts and videos from across the web in one
+                feed.
                 {!signed && (
                   <span className="joinNote"> No signup needed.</span>
                 )}
@@ -427,7 +440,7 @@ export function Landing({
                 prefs.interests.length ? "Add a topic…" : "Type a topic…"
               }
               aria-describedby={
-                error ? "topicError" : instant ? "topics" : undefined
+                error ? "topicError" : instant ? "topicHelp" : undefined
               }
               aria-invalid={!!error}
               value={input}
@@ -444,6 +457,11 @@ export function Landing({
               {label}
             </button>
           </form>
+          {instant && (
+            <span className="screenReader" id="topicHelp">
+              Type a topic to see posts or preview one of the topics below.
+            </span>
+          )}
           {shared && (
             <section
               className="sharedPreview"
@@ -479,6 +497,7 @@ export function Landing({
             </section>
           )}
           {!shared &&
+            !showFolder &&
             !!picks.length &&
             (!error || instant) &&
             !!parsed.topics &&
@@ -596,7 +615,19 @@ export function Landing({
             </button>
           )}
         </main>
-        {!shared && <TopicFolder look={look} />}
+        {showFolder && (
+          <TopicFolder
+            look={look}
+            groups={groups}
+            saving={saving}
+            instant={instant}
+            open={(term) => {
+              if (instant) return void submit(term);
+              toggleTerm(term);
+              document.querySelector<HTMLInputElement>("#start input")?.focus();
+            }}
+          />
+        )}
         {!shared && (
           <div className="topicExtras">
             <div

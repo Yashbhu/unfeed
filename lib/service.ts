@@ -15,6 +15,7 @@ import { markAvailable, recentEntries } from "./directory-evidence";
 import { computeRanking, defaultHome, emptyHistory } from "./feed-ranking";
 import { neutralReader, publicRanks, rankingWindow } from "./public-ranks";
 import { lowSignal } from "./post-quality";
+import { allowedImage } from "./media";
 import type { Entry } from "./discovery";
 import { layoutRows } from "./graph-layout";
 import { defaults, previewSchema, type Mix } from "./tuning";
@@ -855,6 +856,9 @@ async function readFeed(
     let entries: Entry[] = (snapshot.entries ?? []).filter(
       (p: Entry) => !lowSignal(p.source, p.excerpt),
     );
+    for (const entry of entries) {
+      if (!allowedImage(entry.source, entry.thumbnail)) delete entry.thumbnail;
+    }
     if (version && !samples) {
       if (prior?.version === version) entries = structuredClone(prior.entries);
       else if (Buffer.byteLength(JSON.stringify(entries)) <= 2 * 1024 * 1024)

@@ -1,43 +1,13 @@
 import { useRef, useState } from "react";
-import { ArrowUpRight, Film, ForkKnife, Send } from "lucide-react";
+import { ArrowUpRight, ArrowRight, Shuffle } from "lucide-react";
+import type { Entry } from "../lib/discovery";
+import { postImage } from "../lib/platforms";
+import { allowedImage } from "../lib/media";
+import { Brand } from "./source-picker";
+import type { TopicPreview } from "../lib/topic-preview";
 import type { Theme } from "../lib/model";
 import { useEyes } from "./use-eyes";
 import { Rider } from "./mix-art";
-
-// An editorial sampler, deliberately separate from ingested posts and ranking.
-// The covers are illustrations. Every example opens the original publication.
-const examples = [
-  {
-    topic: "Travel",
-    Icon: Send,
-    video: ["By train through the Swiss Alps", "H5yK_9nNL8s"],
-    article: [
-      "A weekend on the Amalfi Coast",
-      "Medium",
-      "https://medium.com/@madison.oakley/amalfi-coast-c657c7d8bf6d",
-    ],
-  },
-  {
-    topic: "Cinema",
-    Icon: Film,
-    video: ["How to light a scene with neon", "f0OjOMkeca8"],
-    article: [
-      "Why filmmakers still shoot on film",
-      "American Cinematographer",
-      "https://theasc.com/article/state-of-shooting-on-film-part-1/",
-    ],
-  },
-  {
-    topic: "Food",
-    Icon: ForkKnife,
-    video: ["Margherita pizza, Naples style", "xKDnD8sJsuY"],
-    article: [
-      "Shoyu ramen from Tokyo",
-      "Just One Cookbook",
-      "https://www.justonecookbook.com/shoyu-ramen/",
-    ],
-  },
-] as const;
 
 function FolderFace({ look }: { look: Theme["character"] }) {
   const ref = useRef<SVGSVGElement>(null);
@@ -116,38 +86,83 @@ function FolderFace({ look }: { look: Theme["character"] }) {
   );
 }
 
-export function TopicFolder({ look }: { look: Theme["character"] }) {
-  const [current, select] = useState(0);
-  const { topic, video, article } = examples[current];
+function PreviewLink({ post }: { post: Entry }) {
+  const image =
+    postImage(post) ??
+    (allowedImage(post.source, post.thumbnail) ? post.thumbnail : undefined);
+  return (
+    <a href={post.url} target="_blank" rel="noreferrer">
+      <span className="folderSource">
+        <Brand s={post.source} />
+        <span>{post.source}</span>
+        {post.author && post.author !== post.source && (
+          <small dir="auto">{post.author}</small>
+        )}
+        <ArrowUpRight aria-hidden />
+      </span>
+      <strong dir="auto">{post.excerpt}</strong>
+      {image && (
+        <img
+          key={image}
+          alt=""
+          src={image}
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          onError={(e) => {
+            e.currentTarget.hidden = true;
+          }}
+        />
+      )}
+    </a>
+  );
+}
+
+export function TopicFolder({
+  look,
+  groups,
+  saving,
+  open,
+  instant,
+}: {
+  look: Theme["character"];
+  groups: TopicPreview[];
+  saving: boolean;
+  open: (term: string) => void;
+  instant: boolean;
+}) {
+  const [pick, select] = useState(0);
+  const [offset, rotate] = useState(0);
+  const tabs = groups.slice(offset).concat(groups.slice(0, offset)).slice(0, 3);
+  if (!tabs.length) return null;
+  const current = pick < tabs.length ? pick : 0;
+  const { topic, posts } = tabs[current];
   return (
     <section
+      id="topics"
       className="topicFolder"
-      aria-label="Example feeds"
-      data-example={topic}
+      aria-label="Topic previews"
+      data-tab={current}
     >
       <div className="folderTop">
-        <div
-          role="tablist"
-          aria-label="Switch example feeds"
-          className="folderTabs"
-        >
-          {examples.map(({ topic: name, Icon }, i) => (
+        <div role="tablist" aria-label="Preview a topic" className="folderTabs">
+          {tabs.map(({ topic: name }, i) => (
             <button
-              key={name}
+              key={i}
+              title={name}
               type="button"
               role="tab"
               aria-controls="folderContent"
-              id={"tab-" + name}
+              id={"preview-tab-" + i}
               tabIndex={current === i ? 0 : -1}
               aria-selected={current === i}
               onClick={() => select(i)}
               onKeyDown={(e) => {
-                const last = examples.length - 1;
+                const last = tabs.length - 1;
                 const next =
                   e.key === "ArrowLeft"
-                    ? (i + last) % examples.length
+                    ? (i + last) % tabs.length
                     : e.key === "ArrowRight"
-                      ? (i + 1) % examples.length
+                      ? (i + 1) % tabs.length
                       : e.key === "Home"
                         ? 0
                         : e.key === "End"
@@ -156,7 +171,7 @@ export function TopicFolder({ look }: { look: Theme["character"] }) {
                 if (next < 0) return;
                 e.preventDefault();
                 select(next);
-                document.getElementById("tab-" + examples[next].topic)?.focus();
+                document.getElementById("preview-tab-" + next)?.focus();
               }}
             >
               <svg
@@ -170,17 +185,10 @@ export function TopicFolder({ look }: { look: Theme["character"] }) {
                   vectorEffect="non-scaling-stroke"
                 />
               </svg>
-              <Icon aria-hidden />
-              {name}
+              <span dir="auto">{name}</span>
             </button>
           ))}
         </div>
-        <span className="folderHint">
-          <svg viewBox="0 0 65 35" aria-hidden="true">
-            <path d="M62 7 Q39 7 5 26M17 11L4 27L21 29" />
-          </svg>
-          Switch examples
-        </span>
         {look === "Skate" ? (
           <div className="folderSkate">
             <Rider look={look} />
@@ -192,32 +200,38 @@ export function TopicFolder({ look }: { look: Theme["character"] }) {
       <div
         role="tabpanel"
         id="folderContent"
-        aria-labelledby={"tab-" + topic}
+        aria-labelledby={"preview-tab-" + current}
         className="folderContent"
       >
-        <a
-          href={"https://www.youtube.com/watch?v=" + video[1]}
-          target="_blank"
-          rel="noreferrer"
-        >
-          <span className="folderPhoto" aria-hidden="true" />
-          <span className="folderSource">
-            <svg viewBox="0 0 34 24" aria-hidden="true">
-              <rect width="34" height="24" rx="7" fill="#ff001d" />
-              <path d="M14 6.8L23 12 14 17.2Z" fill="white" />
-            </svg>
-            YouTube <ArrowUpRight aria-hidden />
-          </span>
-          <strong>{video[0]}</strong>
-        </a>
-        <a href={article[2]} target="_blank" rel="noreferrer">
-          <span className="folderPhoto" aria-hidden="true" />
-          <span className="folderSource">
-            <b aria-hidden="true">{article[1][0]}</b>
-            {article[1]} <ArrowUpRight aria-hidden />
-          </span>
-          <strong>{article[0]}</strong>
-        </a>
+        <div className="folderPosts" aria-live="polite" aria-atomic="true">
+          {posts.map((post) => (
+            <PreviewLink post={post} key={post.id} />
+          ))}
+        </div>
+        <div className="folderActions">
+          <button
+            className="openTopic"
+            type="button"
+            disabled={saving}
+            onClick={() => open(topic)}
+          >
+            {instant ? "Open " + topic + " feed" : "Use " + topic}{" "}
+            <ArrowRight aria-hidden />
+          </button>
+          {groups.length > 3 && (
+            <button
+              className="otherTopics"
+              type="button"
+              disabled={saving}
+              onClick={() => {
+                select(0);
+                rotate((offset + 3) % groups.length);
+              }}
+            >
+              <Shuffle aria-hidden /> More topics
+            </button>
+          )}
+        </div>
       </div>
     </section>
   );

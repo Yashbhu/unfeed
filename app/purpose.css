@@ -24,15 +24,6 @@
 .shell .bar .openMenu {
   flex: none;
 }
-.shell .whyTune {
-  font:
-    440 15px/1.42 Geist,
-    sans-serif;
-  letter-spacing: -0.015em;
-  color: var(--muted);
-  text-transform: none;
-  margin: 0 0 16px;
-}
 .shell .topicInvite {
   margin: -8px 0 6px;
 }
@@ -722,18 +713,18 @@ html .front.folio .coverIntro h1 {
     border: 0;
     box-shadow: none;
   }
-  .shell[data-simple] #readerPreview > :is(.row, .readerTools, .feedInfo) {
+  .shell[data-reading] #readerPreview > :is(.row, .readerTools, .feedInfo) {
     display: none;
   }
-  .shell[data-simple] #readerPreview .readerLine {
-    display: flex;
+  .shell[data-reading] #readerPreview .readerLine {
+    display: none;
     align-items: center;
     gap: 9px;
     padding: 16px 0;
     margin: 0;
     border-bottom: 1px solid var(--hairline);
   }
-  .shell[data-simple] #readerPreview .readerLine h1 {
+  .shell[data-reading] #readerPreview .readerLine .readerSubject {
     font:
       735 clamp(21px, 2vw, 26px)/1.22 Geist,
       sans-serif;
@@ -744,7 +735,7 @@ html .front.folio .coverIntro h1 {
     white-space: nowrap;
     margin: 0 auto 0 0;
   }
-  .shell[data-simple] #readerPreview .readerLine button {
+  .shell[data-reading] #readerPreview .readerLine button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -762,10 +753,10 @@ html .front.folio .coverIntro h1 {
     text-transform: none;
     flex: none;
   }
-  .shell[data-simple] #readerPreview .readerLine button svg {
+  .shell[data-reading] #readerPreview .readerLine button svg {
     width: 16px;
   }
-  .shell[data-simple] #readerPreview .readerLine button.pickAction {
+  .shell[data-reading] #readerPreview .readerLine button.pickAction {
     background: var(--active);
     color: var(--selected);
     padding: 0 18px;
@@ -979,5 +970,152 @@ html .front.folio .coverIntro h1 {
   }
   .folio .coverIntro .topicForm input {
     min-width: 0;
+  }
+}
+
+/* The same two controls live in the user's chosen rail on wider layouts. */
+.shell[data-reading] #content .railPanel .readerSettings {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  color: var(--ink);
+  text-align: left;
+}
+.shell[data-reading] .railPanel .readerSettings h2 {
+  margin: 0;
+  font:
+    700 20px/1.2 Geist,
+    sans-serif;
+  letter-spacing: -0.04em;
+  text-transform: none;
+}
+.shell[data-reading] .railPanel .readerSettings p {
+  font:
+    480 15px/1.5 Geist,
+    sans-serif;
+  color: var(--muted);
+  margin: 0 0 4px;
+  overflow-wrap: anywhere;
+  letter-spacing: -0.02em;
+  text-transform: none;
+}
+.shell[data-reading] #content .railPanel .readerSettings button {
+  font:
+    620 15px/1.2 Geist,
+    sans-serif;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  letter-spacing: -0.02em;
+  text-transform: none;
+  width: 100%;
+  min-height: 42px;
+  gap: 7px;
+  margin: 0;
+  padding: 8px;
+  border-radius: 28px;
+  border: 0;
+  transform: none;
+  box-shadow: none;
+}
+.shell[data-reading] #content .readerSettings .railFilters {
+  color: var(--ink);
+  background: transparent;
+}
+.shell[data-reading] #content .readerSettings .railFilters:hover {
+  background: var(--soft);
+}
+.shell[data-reading] #content .railPanel .readerSettings button svg {
+  margin: 0;
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+html .front.folio .coverIntro h1.topicHeadline {
+  font-size: clamp(26px, 8.75vw, 64px);
+  line-height: 1.12;
+  max-width: 11em;
+  text-wrap: balance;
+}
+.folio .coverIntro h1.topicHeadline span {
+  margin-left: 0;
+}
+.folio .coverIntro h1.topicHeadline svg {
+  width: 104%;
+  left: -2%;
+}
+.folio .topicFolder {
+  width: min(91%, 920px);
+  margin-top: clamp(26px, 3vw, 42px);
+  --tab-height: clamp(43px, 4vw, 51px);
+}
+.folio .topicFolder .folderTabs {
+  width: 82%;
+}
+.folio .topicFolder .folderTabs button {
+  width: 35%;
+  margin-left: -2.55%;
+  padding: 0 2.9%;
+  font-size: clamp(12px, 3.15vw, 19px);
+  min-width: 0;
+}
+.folio .topicFolder .folderTabs button:first-child {
+  margin-left: 0;
+}
+.folio .topicFolder .folderTabs button span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.folio .topicFolder .folderFace {
+  width: 14%;
+  right: 2%;
+}
+@media (max-width: 740px) {
+  .folio .topicFolder .folderFace {
+    width: 17%;
+    right: 0.3%;
+  }
+  .folio .topicFolder .folderContent {
+    padding: 12px;
+  }
+  .folio .topicFolder .folderPosts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .folio .folderPosts a {
+    padding: 12px;
+    gap: 8px;
+  }
+  .folio .folderPosts a strong {
+    -webkit-line-clamp: 3;
+  }
+  .folio .folderPosts img {
+    aspect-ratio: 3.25;
+  }
+  .folio .folderSource {
+    font-size: 13px;
+  }
+  .folio .folderActions {
+    margin-top: 12px;
+    gap: 4px;
+  }
+  .folio .folderActions button {
+    font-size: 14px;
+  }
+  .folio .folderActions button.openTopic {
+    padding-inline: 12px;
+  }
+}
+
+@media (min-width: 741px) {
+  .shell[data-inline-controls] #readerPreview .readerLine {
+    display: flex;
+  }
+}
+@media (min-width: 741px) and (max-width: 960px) {
+  .shell[data-reading][data-resize="true"] #readerPreview .readerLine {
+    display: flex;
   }
 }

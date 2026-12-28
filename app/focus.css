@@ -797,11 +797,6 @@
 .shell .focusSheet .fieldTitle .editList:hover {
   color: var(--ink);
 }
-@media (min-width: 741px) {
-  .mobileReaderTitle {
-    display: none;
-  }
-}
 .shell .feedOptions .viewFields .optionTopics {
   display: flex;
   justify-content: space-between;

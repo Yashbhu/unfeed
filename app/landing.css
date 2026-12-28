@@ -268,7 +268,7 @@ html .front.folio .coverTop .topicForm input {
   vertical-align: middle;
 }
 
-/* The tab and folder share the same seam. All six covers share one asset. */
+/* The active tab meets the folder along an unbroken edge. */
 .folio .topicFolder {
   --folder-color: var(--tab-one);
   --paper-edge: var(--line-art);
@@ -279,10 +279,10 @@ html .front.folio .coverTop .topicForm input {
   width: min(86vw, 1370px);
   margin-top: clamp(50px, 3.76vw, 64px);
 }
-.folio .topicFolder[data-example="Cinema"] {
+.folio .topicFolder[data-tab="1"] {
   --folder-color: var(--tab-two);
 }
-.folio .topicFolder[data-example="Food"] {
+.folio .topicFolder[data-tab="2"] {
   --folder-color: var(--tab-three);
 }
 .folio .folderTop {
@@ -355,26 +355,6 @@ html .front.folio .coverTop .topicForm input {
 .folio .folderTabs button svg.lucide {
   stroke-width: 2.6;
 }
-.folio .folderHint {
-  display: flex;
-  align-items: center;
-  gap: 0.38em;
-  font:
-    600 clamp(21px, 2.15vw, 35px)/1 Caveat,
-    cursive;
-  white-space: nowrap;
-  transform: rotate(-7deg) translate(8%, -16%);
-}
-.folio .folderHint svg {
-  width: 1.83em;
-  height: 1.15em;
-  fill: none;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 3;
-  transform: translateY(0.18em);
-}
 .folio .folderFace,
 .folio .folderSkate {
   --folder-ink: var(--print);
@@ -409,81 +389,117 @@ html .front.folio .coverTop .topicForm input {
   height: 100%;
 }
 .folio .folderContent {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 2.75%;
   border: var(--stroke) solid var(--paper-edge);
-  border-radius: clamp(16px, 1.6vw, 28px);
-  box-shadow: 0.33vw 0.38vw 0 var(--line-art);
-  padding: 3.07% 3.15% 2.25%;
+  border-radius: clamp(16px, 1.6vw, 24px);
+  box-shadow: 4px 5px 0 var(--line-art);
+  padding: clamp(16px, 2.1vw, 26px);
   background: var(--folder-fill);
   color: var(--card-ink);
-  font-size: clamp(19px, 1.97vw, 32px);
 }
-.folio .folderContent a {
+.folio .folderPosts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  align-items: stretch;
+  gap: 20px;
+}
+.folio .folderPosts a {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: stretch;
+  gap: 11px;
+  text-align: left;
   min-width: 0;
-  gap: 0.15em;
+  padding: 16px;
+  background: var(--panel);
+  color: var(--print);
+  border-radius: 15px;
 }
-.folio .folderPhoto {
-  display: block;
+.folio .folderPosts img {
   width: 100%;
-  aspect-ratio: 2.36;
-  border-radius: clamp(10px, 1.2vw, 21px);
-  background-image: url(/topic-covers.webp);
-  background-size: 201% auto;
-  background-position: 0 1.1%;
-  margin-bottom: 0.2em;
+  object-fit: cover;
+  border-radius: 9px;
+  aspect-ratio: 2.55;
 }
-.folio .folderContent a:nth-child(2) .folderPhoto {
-  background-position-x: 100%;
-}
-.folio [data-example="Cinema"] .folderPhoto {
-  background-position-y: 50%;
-}
-.folio [data-example="Food"] .folderPhoto {
-  background-position-y: 98.9%;
+.folio .folderPosts img[hidden] {
+  display: none;
 }
 .folio .folderSource {
   display: flex;
   align-items: center;
-  gap: 0.44em;
-  font-size: 0.71em;
-  letter-spacing: -0.03em;
-  font-weight: 800;
-  padding-inline: 0.25em;
+  gap: 7px;
+  font:
+    660 14px/1.3 Geist,
+    sans-serif;
+  letter-spacing: -0.02em;
 }
-.folio .folderSource > svg:first-child {
-  width: 1.55em;
-  height: 1.15em;
+.folio .folderSource .brand {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  font-size: 13px;
 }
-.folio .folderSource b {
-  background: #111015;
-  color: white;
-  border-radius: 50%;
-  width: 1.32em;
-  height: 1.32em;
-  display: grid;
-  place-items: center;
-  font-weight: 820;
-  border: 1px solid #ffffff66;
+.folio .folderSource small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 480;
+  color: color-mix(in srgb, var(--print) 72%, var(--panel));
 }
-.folio .folderSource .lucide {
-  opacity: 0;
-  transform: translate(-35%, 35%);
-}
-.folio .folderContent a:is(:hover, :focus-visible) .lucide {
-  opacity: 1;
-  transform: none;
+.folio .folderSource > svg {
+  flex: none;
+  margin-left: auto;
+  width: 17px;
+  height: 17px;
 }
 .folio .folderContent strong {
-  font-weight: 770;
-  line-height: 1.15;
-  letter-spacing: -0.038em;
-  margin-inline: 0.2em;
-  text-wrap: balance;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font:
+    660 clamp(17px, 1.45vw, 21px)/1.35 Geist,
+    sans-serif;
+  letter-spacing: -0.025em;
+}
+.folio .folderPosts a:has(img:not([hidden])) strong {
+  -webkit-line-clamp: 2;
+}
+.folio .folderActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 14px;
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+.folio .folderActions button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 7px;
+  padding: 0 4px;
+  color: var(--card-ink);
+  font:
+    620 15px/1.2 Geist,
+    sans-serif;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.folio .folderActions button.openTopic {
+  color: var(--sheet);
+  background: var(--print);
+  border-radius: 40px;
+  padding: 11px 18px;
+}
+.folio .folderActions svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+.folio .folderActions .otherTopics:hover {
+  text-decoration: underline;
 }
 .folio .folderContent a:hover strong {
   text-decoration: underline;
@@ -511,7 +527,7 @@ html .front.folio .coverTop .topicForm input {
 .folio .extraLinks button {
   min-height: 32px;
 }
-/* Real topic choices sit with the form. The folder below is editorial. */
+/* Suggested completions for a typed topic. */
 .folio .quickPicks {
   display: flex;
   align-items: center;
@@ -1117,9 +1133,6 @@ html[data-mode="pitch"] .folio .folioDirectory .directory {
   .folio .folderTabs button svg.lucide {
     width: 1.15em;
   }
-  .folio .folderHint {
-    font-size: 2.43vw;
-  }
   .folio .folderFace {
     width: 12.8%;
   }
@@ -1194,9 +1207,6 @@ html[data-mode="pitch"] .folio .folioDirectory .directory {
   }
   .folio .folderFace {
     width: 12.6%;
-  }
-  .folio .folderHint {
-    font-size: 2.86vw;
   }
   .folio .folioSection {
     font-size: 2.37vw;
@@ -1293,17 +1303,6 @@ html[data-mode="pitch"] .folio .folioDirectory .directory {
     width: var(--content);
     margin-top: clamp(46px, 11vw, 60px);
   }
-  .folio .folderHint {
-    position: absolute;
-    left: 26%;
-    top: -2.15em;
-    transform: rotate(-5deg);
-    font-size: 17px;
-    gap: 0.18em;
-  }
-  .folio .folderHint svg {
-    width: 1.4em;
-  }
   .folio .folderTabs button {
     width: 25.65vw;
     font-size: clamp(13px, 3.55vw, 19px);
@@ -1326,12 +1325,6 @@ html[data-mode="pitch"] .folio .folioDirectory .directory {
     box-shadow: 3px 4px 0 var(--line-art);
     padding: 5% 4.6%;
     font-size: clamp(19px, 4.7vw, 25px);
-  }
-  .folio .folderContent a {
-    gap: 0.19em;
-  }
-  .folio .folderContent .folderPhoto {
-    margin-bottom: 0.28em;
   }
   .folio .folderSource {
     font-size: 0.74em;

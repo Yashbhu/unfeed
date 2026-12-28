@@ -66,3 +66,17 @@ For the next test, send a topic link to a small group that follows the subject. 
 - For a single topic with zero matches, signed-in readers can request one search from the preview. Recheck cached posts, try direct adapters, then use the existing bounded Mindcase fallback. Typing never requests a provider.
 - Draw suggestions from varied interests with evidence in the shared library. Suggestions reflect available posts and can still miss after personal filters or strict matching.
 - Check the topic buttons, preview links, source controls and save actions at phone and desktop widths. The Graph menu item keeps its name across views.
+
+## First visit and Home controls
+
+Use Geist for posts and the headline, the existing heavy wordmark for the brand, and the hand-drawn mascot at the folder edge. Paper #fcfaf4, ink #100f11, lilac #eccaff, butter #ffe587 and peach #ffab8b keep the landing page recognizable. Respect the existing dark palette.
+
+    Landing                       Reader
+    [wordmark           Browse]   [topic +2   Filters   Tune]
+    [problem and topic input  ]   [first post               ]
+    [topic | topic | topic   ]   [second post              ]
+    [linked posts by source  ]
+
+Center the invitation and align real post excerpts left. Repeating the same topics in a separate chip row would give two different actions the same label. Use folder tabs for previewing without saving, then one explicit action to open a feed. Keep sorting in Filters and Graph in the menu. Custom layouts keep their chosen Controls position.
+
+The daily guest query in scripts/metrics.sql separates visits with no first-feed request from requests without a confirmed result. A network interruption can look like a missing result. Use the percentage of requests with confirmed matches alongside the share of landing visitors who reached a match. Opening a topic preview tab never records a build or changes an interest. A confirmed match only means a result was displayed. It does not establish that the reader liked it.

@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { topicPreviews } from "../lib/topic-preview";
 import { Landing } from "../app/landing";
 import { base, original, schema, theme, type Algo } from "../lib/model";
 import type { Entry } from "../lib/discovery";
@@ -98,13 +99,17 @@ test("The illustrated guide, interactive scenes, directory and footer lead to pu
   assert.match(guide, /href="#tune"/);
   assert.match(page, /href="\/\?view=Explore"/);
   assert.match(page, /class="folderFace"/);
-  assert.equal(page.match(/role="tab"/g)?.length, 3);
+  assert.equal(page.match(/role="tab"/g)?.length, 1);
   assert.equal(page.match(/aria-selected="true"/g)?.length, 1);
-  assert.match(page, /aria-label="Example feeds"/);
-  assert.match(page, /Your topics\./);
-  assert.match(page, /One feed\./);
-  assert.match(page, /href="https:\/\/www.youtube.com\/watch/);
-  assert.match(page, /href="https:\/\/medium.com/);
+  assert.match(page, /aria-label="Topic previews"/);
+  assert.match(page, /Stop letting apps/);
+  assert.match(page, /decide what you see/);
+  const preview = page.slice(
+    page.indexOf('id="folderContent"'),
+    page.indexOf('id="how"'),
+  );
+  assert.match(preview, /href="https:\/\/example.org\/1"/);
+  assert.doesNotMatch(preview, /youtube\.com|medium\.com|Amalfi|Swiss Alps/);
   assert.match(page, /Create feed/);
   assert.match(page, /Open feed editor/);
   assert.match(page, /No signup needed/);
@@ -231,35 +236,60 @@ test("the primary action reflects how many topics have matching posts", () => {
       page.indexOf("</form>"),
     );
     assert.ok(form.includes(label), label);
-    assert.equal(form.includes('aria-describedby="topics"'), !!excerpt);
+    assert.equal(form.includes('aria-describedby="topicHelp"'), !!excerpt);
   }
 });
 
-test("only fresh guests get direct topic builds and existing choices remain editable", () => {
-  const build = /aria-label="Build my [^"]+ feed"/;
-  const page = landing();
-  assert.match(page, build);
-  const terms = [...page.matchAll(/aria-label="Build my ([^"]+) feed"/g)].map(
-    (m) => m[1],
-  );
-  assert.equal(terms.length, 3);
-  assert.doesNotMatch(page, /Mix all 3|Mix both|Build a feed with/);
-  const form = page.slice(page.indexOf('id="start"'), page.indexOf("</form>"));
-  assert.match(form, /aria-describedby="topics"/);
-  assert.match(form, /Show posts/);
-  assert.ok(page.indexOf("Build my ") < page.indexOf('id="folderContent"'));
-  assert.match(page, /Browse feed/);
+test("topic tabs preview real posts and only a fresh guest can build in one click", () => {
+  const entries = ["Football", "Photography", "Skincare"].map((term, i) => ({
+    ...post(i),
+    excerpt: term + " highlights from our first year",
+    community: "",
+  }));
+  const page = landing(original, false, [], false, false, entries);
+  assert.equal(page.match(/role="tab"/g)?.length, 3);
+  assert.equal(page.match(/role="tabpanel"/g)?.length, 1);
+  assert.match(page, /Open (Football|Photography|Skincare) feed/);
+  assert.doesNotMatch(page, /class="quickPicks"/);
+  assert.match(page, /Show posts/);
+  assert.match(page, /aria-describedby="topicHelp"/);
   for (const html of [
     landing(original, false, ["music"]),
     landing(original, false, [], true),
-    landing(original, false, [], false, true),
   ]) {
-    assert.doesNotMatch(html, build);
-    assert.doesNotMatch(html, /Mix all 3|Mix both/);
+    assert.match(html, /class="openTopic"[^>]*>Use /);
+    assert.doesNotMatch(html, /class="openTopic"[^>]*>Open /);
     assert.match(html, /Show my feed/);
-    assert.match(html, /aria-pressed="false"/);
   }
-  assert.doesNotMatch(landing(original, true), build);
+  for (const html of [
+    landing(original, true),
+    landing(original, false, [], false, true),
+    landing(original, false, [], false, false, []),
+  ]) {
+    assert.doesNotMatch(html, /class="topicFolder"/);
+  }
+});
+test("previews respect muted, unavailable and repeated posts across tabs", () => {
+  const docs = [
+    { ...post(1), excerpt: "Pottery and art in the ceramic studio" },
+    { ...post(2), excerpt: "Pottery lesson, sponsored by Erica" },
+    { ...post(3, "X"), excerpt: "Pottery on film" },
+    {
+      ...post(4),
+      excerpt: "Art and pottery",
+      url: "http://example.org/insecure",
+    },
+  ];
+  const groups = topicPreviews(
+    docs,
+    ["Pottery", "Art", "Nothing"],
+    ["Reddit"],
+    ["Erica"],
+  );
+  assert.deepEqual(
+    groups.map((g) => [g.topic, g.posts.map((p) => p.id)]),
+    [["Pottery", ["1"]]],
+  );
 });
 test("one-tap topics require content beyond URLs, handles and muted posts", () => {
   const entry = {
@@ -356,4 +386,36 @@ test("starters rotate independent subjects even in a tech-heavy directory", () =
   assert.ok(!run(6).includes("Books") && !run(6).includes("Yoga"));
   assert.deepEqual(run(6), run(6));
   assert.notDeepEqual(run(6).slice(0, 6), run(7).slice(0, 6));
+});
+
+test("folder links only use verified entry text and supported image hosts", () => {
+  const photo = {
+    ...post(3),
+    excerpt: "Pottery made on a wheel",
+    thumbnail: "https://i.redd.it/photo.jpg",
+  };
+  assert.match(
+    landing(original, false, [], false, false, [photo]),
+    /src="https:\/\/i.redd.it\/photo.jpg"/,
+  );
+  const unexpected = { ...photo, thumbnail: "https://example.org/tracker.png" };
+  assert.doesNotMatch(
+    landing(original, false, [], false, false, [unexpected]),
+    /tracker.png/,
+  );
+  const clip = {
+    ...post(6, "YouTube"),
+    id: "YouTube:abcdefghijk",
+    excerpt: "Pottery throwing lesson",
+  };
+  const groups = topicPreviews(
+    [photo, clip],
+    ["Pottery"],
+    ["Reddit", "YouTube"],
+    [],
+  );
+  assert.deepEqual(groups[0].posts.map((p) => p.id).sort(), [
+    photo.id,
+    clip.id,
+  ]);
 });
