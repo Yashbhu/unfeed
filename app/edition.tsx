@@ -114,6 +114,14 @@ export function Edition({
     <>
       <button
         className="five"
+        aria-haspopup="dialog"
+        aria-label={
+          index >= ids.length
+            ? "Daily picks, all read"
+            : index
+              ? "Daily picks, resume at " + (index + 1) + " of " + ids.length
+              : "Daily picks"
+        }
         title="Up to five picks from your feed each day"
         onClick={() => {
           move(index);
@@ -121,11 +129,16 @@ export function Edition({
         }}
       >
         <Stack />
-        {index >= ids.length
-          ? "All read"
-          : index
-            ? "Resume " + (index + 1) + "/" + ids.length
-            : "Daily picks"}
+        Daily picks
+        {index >= ids.length ? (
+          <Check aria-hidden />
+        ) : (
+          index > 0 && (
+            <span className="editionPosition">
+              {index + 1}/{ids.length}
+            </span>
+          )
+        )}
       </button>
       <dialog
         ref={ref}

@@ -1727,6 +1727,28 @@ export default function Home({
       choose={(homeHours) => settings({ homeHours })}
     />
   );
+  const languageControl = data && (
+    <LanguagePicker
+      available={data.languages ?? []}
+      value={pendingLanguage ?? data.prefs.language ?? "all"}
+      disabled={busy || loading}
+      pending={!!pendingLanguage}
+      choose={(language) => settings({ language })}
+    />
+  );
+  const graphControl = (
+    <button
+      className="readerGraph"
+      {...graphTrigger(ready)}
+      aria-haspopup="dialog"
+      onClick={() => {
+        setOptions(false);
+        openMap("");
+      }}
+    >
+      <Network aria-hidden /> Graph
+    </button>
+  );
   const personalTitle = (
     <div className="personalTitle">
       <h1>{similar ? "Similar to likes" : "For you"}</h1>
@@ -3434,6 +3456,49 @@ export default function Home({
                   </button>
                 </div>
               )}
+              {focusHome && (
+                <div
+                  className="readingShortcuts"
+                  role="group"
+                  aria-label="Reading shortcuts"
+                >
+                  {!data.samples && !!shownItems.length && (
+                    <Edition
+                      key={viewKey + filter + data.day + !!data.prefs.paused}
+                      storageKey={
+                        data.prefs.paused
+                          ? undefined
+                          : "edition." + viewKey + "." + filter
+                      }
+                      day={data.day ?? 0}
+                      items={shownItems}
+                      saved={data.history.saved}
+                      save={(post, on) =>
+                        void act({
+                          op: "react",
+                          kind: "saved",
+                          id: post,
+                          on,
+                          scope,
+                        })
+                      }
+                      busy={busy || loading}
+                      fail={error}
+                    />
+                  )}
+                  {languageControl}
+                  {ageControl}
+                  {graphControl}
+                  <button
+                    className="readerFiltersButton"
+                    aria-haspopup="dialog"
+                    aria-expanded={showOptions}
+                    onClick={() => setOptions(true)}
+                  >
+                    Filters <ChevronDown aria-hidden />
+                  </button>
+                </div>
+              )}
               <FeedControls
                 home={focusHome}
                 opened={showOptions}
@@ -3543,33 +3608,6 @@ export default function Home({
                   <>
                     <div className="row">
                       {personalTitle}
-                      {!showOptions && ageControl}
-                      {!data.samples && !!shownItems.length && (
-                        <Edition
-                          key={
-                            viewKey + filter + data.day + !!data.prefs.paused
-                          }
-                          storageKey={
-                            data.prefs.paused
-                              ? undefined
-                              : "edition." + viewKey + "." + filter
-                          }
-                          day={data.day ?? 0}
-                          items={shownItems}
-                          saved={data.history.saved}
-                          save={(post, on) =>
-                            void act({
-                              op: "react",
-                              kind: "saved",
-                              id: post,
-                              on,
-                              scope,
-                            })
-                          }
-                          busy={busy || loading}
-                          fail={error}
-                        />
-                      )}
                       {refresh}
                       <button
                         className="mobileTune"
@@ -3804,15 +3842,18 @@ export default function Home({
                             ))}
                           </select>
                         </label>
-                        {!canvas && (
-                          <button
-                            className="viewLayout"
-                            onClick={() => displayGrid(!masonry)}
-                          >
-                            {masonry ? <List /> : <LayoutGrid />}
-                            {masonry ? "List view" : "Grid view"}
-                          </button>
-                        )}
+                        <div className="viewActions">
+                          {!canvas && (
+                            <button
+                              className="viewLayout"
+                              onClick={() => displayGrid(!masonry)}
+                            >
+                              {masonry ? <List /> : <LayoutGrid />}
+                              {masonry ? "List view" : "Grid view"}
+                            </button>
+                          )}
+                          {graphControl}
+                        </div>
                       </div>
                     ) : (
                       <div
@@ -3949,14 +3990,8 @@ export default function Home({
                           </button>
                         </div>
                       )}
-                    {page === "Home" && !editor && ageControl}
-                    <LanguagePicker
-                      available={data.languages ?? []}
-                      value={pendingLanguage ?? data.prefs.language ?? "all"}
-                      disabled={busy || loading}
-                      pending={!!pendingLanguage}
-                      choose={(language) => settings({ language })}
-                    />
+                    {page === "Home" && !editor && showOptions && ageControl}
+                    {(!focusHome || showOptions) && languageControl}
                   </div>
                 )}
                 {!studio && !editor && !collection && (

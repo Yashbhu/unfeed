@@ -33,6 +33,7 @@ import "./landing.css";
 import "./blend.css";
 import "./focus.css";
 import "./purpose.css";
+import "./reader-shortcuts.css";
 import { paintBeforeHydration } from "../lib/appearance";
 import { origin } from "../lib/indexing";
 import { homeTitle, about } from "../lib/public-pages";

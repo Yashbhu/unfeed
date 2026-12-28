@@ -1,0 +1,125 @@
+/* Keep common reading actions in reach. Size against the feed column so
+   Studio's custom panels can use the same controls as a phone. */
+.shell[data-reading] #readerPreview .readingShortcuts {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 3cqi, 24px);
+  min-width: 0;
+  min-height: 49px;
+  padding-block: 3px;
+  border-bottom: 1px solid var(--hairline);
+}
+.shell[data-reading]
+  #readerPreview
+  .readingShortcuts
+  > :is(button, .languagePicker),
+.shell .stream .feedOptions .viewActions .readerGraph {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  height: 42px;
+  min-height: 42px;
+  min-width: 0;
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font:
+    580 14px/1.2 Geist,
+    sans-serif;
+  letter-spacing: -0.018em;
+  text-transform: none;
+  white-space: nowrap;
+  margin: 0;
+}
+.shell[data-reading] #readerPreview .readingShortcuts > .languagePicker {
+  flex: 0 1 auto;
+  max-width: 40%;
+}
+.shell[data-reading]
+  #readerPreview
+  .readingShortcuts
+  > .languagePicker[data-active="true"]
+  span {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.shell[data-reading] #readerPreview .readingShortcuts > .five {
+  font-weight: 670;
+}
+.shell[data-reading]
+  #readerPreview
+  .readingShortcuts
+  > button
+  svg:not(.fiveArt),
+.shell .stream .feedOptions .readerGraph svg {
+  width: 17px;
+  height: 17px;
+}
+.shell[data-reading] #readerPreview .readingShortcuts > .readerGraph,
+.shell[data-reading] #readerPreview .readingShortcuts > .readerFiltersButton {
+  margin-left: auto;
+}
+.shell[data-reading] #readerPreview .readingShortcuts > .readerFiltersButton {
+  display: none;
+}
+.shell .stream .feedOptions .viewActions {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  justify-content: space-between;
+}
+@media (hover: hover) {
+  .shell .stream .readingShortcuts > :is(label, button):hover,
+  .shell .stream .feedOptions .readerGraph:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+}
+@container reader (width < 540px) {
+  .shell[data-reading] #readerPreview .readingShortcuts > .agePicker,
+  .shell[data-reading] #readerPreview .readingShortcuts .editionPosition {
+    display: none;
+  }
+}
+@media (max-width: 740px) {
+  .shell[data-reading] #readerPreview .readingShortcuts > .readerGraph {
+    display: none;
+  }
+  .shell[data-reading] #readerPreview .readingShortcuts > .readerFiltersButton {
+    display: inline-flex;
+  }
+}
+@container reader (width < 392px) {
+  .shell[data-reading] #readerPreview .readingShortcuts {
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .shell[data-reading]
+    #readerPreview
+    .readingShortcuts
+    > :is(button, .languagePicker) {
+    margin: 0;
+    font-size: 13px;
+    gap: 4px;
+  }
+  .shell[data-reading]
+    #readerPreview
+    .readingShortcuts
+    > .languagePicker
+    > svg:first-child {
+    display: none;
+  }
+}
+@container reader (width < 320px) {
+  .shell[data-reading] #readerPreview .readingShortcuts > .five .fiveArt,
+  .shell[data-reading]
+    #readerPreview
+    .readingShortcuts
+    > .readerFiltersButton
+    svg {
+    display: none;
+  }
+}

@@ -17,6 +17,12 @@ Off by default. Check matches before engagement normalization, diversity and pag
 
 This estimates usefulness, not truth. English promotional patterns miss some other languages, can misread quotations, and can reduce the result count. Small creators and new posts can qualify without any engagement. An empty Home view offers a way to turn the filter off.
 
+## Reading shortcuts
+
+- [x] Keep Daily picks and the post language selector above the first Home post. Show only available languages and retain a saved language so readers can clear an empty result.
+- [x] On phones, open Filters for source, order, layout, post age, feed details and Graph. Wider feeds also have direct shortcuts for Graph and post age.
+- [x] Test the first render, saved pick position, bookmarks, language reset, Graph and the filter sheet. Keep the picks tied to real eligible posts. If none qualify, leave the pick button out.
+
 ## Checks
 
 Run npm run build and npm run integration with a disposable PostgreSQL instance. Tests in tests/feed-focus.test.ts cover ordering, eligibility, topic suggestions, viewer isolation and persistence. The two optional graph checks need TEST_GRAPH_DB and the graph fixtures. Browser checks cover 320–1360px, dark mode, the post menu, cancel, source filters, advanced settings and refresh. Local browser tests use isolated test rows with provider calls disabled.
