@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { db } from "./db";
+import { isAccountViewer } from "./person";
+import { configuredLookups } from "./topic-feeds";
 import type { Post } from "./content";
 import { postImage, sources } from "./platforms";
 import { allowedImage } from "./media";
@@ -33,8 +35,8 @@ const visible = `p.id=p.data->>'id' and p.source=p.data->>'source' and p.data->>
 async function settings(person: string) {
   const {
     rows: [prefs],
-  } = await db.query<Pick<Pref, "muted" | "platforms" | "language">>(
-    "select preferences->'muted' muted,preferences->'platforms' platforms,preferences->>'language' language from profiles where person=$1",
+  } = await db.query<Pick<Pref, "muted" | "platforms" | "language" | "paused">>(
+    "select preferences->'muted' muted,preferences->'platforms' platforms,preferences->>'language' language, preferences->'paused' paused from profiles where person=$1",
     [person],
   );
   const lang =
@@ -42,6 +44,7 @@ async function settings(person: string) {
       ? await languageFilter(prefs.language)
       : undefined;
   return {
+    canSearch: isAccountViewer(person) && !prefs?.paused,
     accepts: (r: Row) => !lang || lang.matches(r.data),
     platforms: prefs?.platforms ?? [...sources],
     muted: prefs?.muted ?? [],
@@ -187,12 +190,20 @@ export async function twinDeck(person: string, page: number) {
   };
 }
 
+// Read recent matches and a small extra window from completed Mindcase
+// imports. A fast-moving source can otherwise displace every social post
+// before ranking. Both windows use the same provenance and viewer checks.
+const candidatesForInterest = `
+      select p.data,r.provider='mindcase' as mindcase from posts p join runs r on r.id=p.run
+      where p.source=any($2::text[]) and (p.document @@ plainto_tsquery('simple',terms.topic)
+        or (terms.variant<>'' and p.document @@ plainto_tsquery('simple',terms.variant))) and ${visible}`;
+
 export async function twinMix(
   person: string,
   picks: string[],
   friend: string[] = [],
 ) {
-  const { platforms, muted, accepts } = await settings(person);
+  const { platforms, muted, accepts, canSearch } = await settings(person);
   const shared = new Set(friend.map(keyOf));
   const topics = Array.from(
     new Map(picks.concat(friend).map((t) => [keyOf(t), t])).values(),
@@ -202,10 +213,10 @@ export async function twinMix(
     `
     select hit.* from unnest($3::text[],$4::text[]) as terms(topic,variant)
     cross join lateral (
-      select p.data,r.provider='mindcase' as mindcase from posts p join runs r on r.id=p.run
-      where p.source=any($2::text[]) and (p.document @@ plainto_tsquery('simple',terms.topic)
-        or (terms.variant<>'' and p.document @@ plainto_tsquery('simple',terms.variant))) and ${visible}
-      order by p.published desc,p.id limit 16
+      (${candidatesForInterest} order by p.published desc,p.id limit 16)
+      union all
+      (${candidatesForInterest} and r.provider='mindcase'
+        order by p.published desc,p.id limit 4)
     ) hit`,
     [person, platforms, topics, topics.map((t) => expand([t])[0] ?? "")],
   );
@@ -237,5 +248,9 @@ export async function twinMix(
   // Surface one mutual find first, then retain the ranker's topic and source diversity.
   const first = posts.findIndex((post) => common.has(keyOf(post.topic)));
   if (first > 0) posts.unshift(...posts.splice(first, 1));
-  return { posts, platforms };
+  return {
+    posts,
+    platforms,
+    topicProviders: canSearch ? configuredLookups() : null,
+  };
 }

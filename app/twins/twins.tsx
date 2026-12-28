@@ -214,6 +214,14 @@ export default function Twins() {
     return () => clearTimeout(timer);
   }, [status]);
 
+  function beginFeed(chosen: string[]) {
+    if (differentSelection(chosen, previous.current)) {
+      const build = new FeedRun();
+      build.begin(window.mindcase);
+      setRun(build);
+      previous.current = chosen;
+    }
+  }
   function generate() {
     const topics = choices.map((c) => c.topic);
     if (topics.length < (other?.picks.length ?? 3)) return;
@@ -221,12 +229,7 @@ export default function Twins() {
       choices.flatMap((c) => (c.rival ? [c.topic, c.rival] : [c.topic])),
     );
     const chosen = [...topics, ...(other?.picks ?? [])];
-    if (differentSelection(chosen, previous.current)) {
-      const build = new FeedRun();
-      build.begin(window.mindcase);
-      setRun(build);
-      previous.current = chosen;
-    }
+    beginFeed(chosen);
     setDone(
       other && !other.v
         ? { name: "", picks: topics }
@@ -495,6 +498,7 @@ export default function Twins() {
               <button
                 className="tdSave"
                 onClick={() => {
+                  beginFeed([...mine.picks, ...(other?.picks ?? [])]);
                   openFeed(true);
                   requestAnimationFrame(() =>
                     document
@@ -503,7 +507,7 @@ export default function Twins() {
                   );
                 }}
               >
-                Open our mix
+                Build our feed
               </button>
             )}
             {!shared && (

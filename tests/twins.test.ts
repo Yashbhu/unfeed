@@ -357,6 +357,28 @@ test(
           ),
         );
       }
+      // The overlapping recent and Mindcase windows must not duplicate posts.
+      const guest = await twinMix(person, picks);
+      assert.equal(
+        new Set(guest.posts.map((post) => post.url)).size,
+        guest.posts.length,
+      );
+      assert.equal(guest.topicProviders, null);
+      const member = randomUUID();
+      assert.ok(Array.isArray((await twinMix(member, picks)).topicProviders));
+      await db.query("insert into profiles values($1,$2)", [
+        member,
+        { interests: [], muted: [], paused: true },
+      ]);
+      assert.equal((await twinMix(member, picks)).topicProviders, null);
+      assert.equal(
+        (
+          await db.query("select from write_window where person like $1", [
+            "pick:" + member + ":%",
+          ])
+        ).rowCount,
+        0,
+      );
       const { posts } = await read();
       assert.ok(posts.length > 0 && posts.length <= 2);
       assert.ok(

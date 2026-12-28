@@ -623,7 +623,7 @@ html[data-mode="pitch"] .tdVersus {
   margin-bottom: 15px;
 }
 .tdTopics form input,
-.tdConfirm input {
+.tdConfirm input:not([type="checkbox"]) {
   background: var(--tt-paper);
   border: 0;
   color: var(--tt-ink);
@@ -777,12 +777,30 @@ html[data-mode="pitch"] .tdVersus {
   margin: 20px 0;
   font-weight: 680;
 }
-.tdConfirm input {
+.tdConfirm input:not([type="checkbox"]) {
   display: block;
   margin-top: 8px;
   border: 1.5px solid var(--tt-line);
   padding: 12px;
   border-radius: 10px;
+}
+.tdConfirm .topicSearch label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 16px 0 6px;
+}
+.tdConfirm .topicSearch input {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--tt-ink);
+}
+.tdConfirm small {
+  display: block;
+  line-height: 1.4;
+  color: var(--tt-sub);
+  margin-top: 5px;
 }
 .tdConfirm .ttMain {
   width: 100%;

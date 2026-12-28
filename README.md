@@ -14,7 +14,7 @@ Open `/twins` or choose **Find your internet twin**. Keep a post’s topic with 
 
 Exact matches earn two points, related interests one, and each pick is used once. The score divides points by the total number of picks across both cards. Older links retain the original scoring. Anyone with a link or QR code can read the included interests, alternatives and optional nicknames in the URL fragment. A two-person result omits alternatives.
 
-`twinDeck` reads recent verified posts from the library. Answers stay on the device until reveal. `twinMix` takes only the chosen topics, respects muted terms, platform settings and hidden posts, and returns up to 24 matches. Neither starts provider searches. A shared result waits for **Open our mix**. Compare both feeds or save an editable, private copy of either player’s feed or the combined mix. Guest saves stay with that browser. Shared interests get first priority for the eight slots, followed by alternating picks.
+`twinDeck` reads recent verified posts from the library. Answers stay on the device until reveal. `twinMix` takes only the chosen topics, respects muted terms, platform settings and hidden posts, and returns up to 24 matches. Neither starts provider searches. A shared result waits for **Build our feed**. Compare both feeds or save an editable, private copy of either player’s feed or the combined mix. Guest saves stay with that browser. Signed-in players may opt in to **Find new posts for my topics** on save. The normal source checks and worker budget apply. Shared interests get first priority for the eight slots, followed by alternating picks.
 
 ## Editing and exploring
 

@@ -32,14 +32,18 @@ export default function Privacy() {
         <p>
           Matchups come from Unfeed’s verified library. Picks stay in the page
           until you reveal your card. Ranking a feed sends the selected topics
-          to Unfeed, without your nickname. It does not request a provider search.
-          Saving a feed adds the topics you confirm to your private library.
+          to Unfeed, without your nickname. It does not request a provider
+          search. Saving a feed adds the topics you confirm to your private
+          library. Signed-in readers can also opt into topic search when saving.
+          This can send those topics to search services as described below.
           Anyone with your link can read the included topics and nickname.
-          Invitations may include alternative topics so a friend can play
-          the same matchups. Result links include both sets of picks.
-          The cards live after the # in the link. Opening a result does not
-          send those topics to the server until you open the mix.
-          The same Mindcase start and completion rules apply when building a feed.
+          Invitations may include alternative topics so a friend can play the
+          same matchups. Result links include both sets of picks. The cards live
+          after the # in the link. Opening a result does not send those topics
+          to the server until you open the mix. Revealing your card or building
+          a feed from a shared result starts a feed build. We signal completion
+          when the ranked posts appear, regardless of which source supplied
+          them.
         </p>
         <h2>Traffic and speed</h2>
         <p>

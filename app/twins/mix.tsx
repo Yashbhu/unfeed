@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, BookmarkPlus, X } from "lucide-react";
 import { api } from "../client-api";
+import { TopicSearch } from "../source-picker";
 import { base } from "../../lib/model";
 import { feedPath } from "../../lib/public-pages";
 import { type Source } from "../../lib/platforms";
@@ -40,6 +41,7 @@ function Keep({
   picks,
   friend,
   platforms,
+  topicProviders,
   saved,
   setSaved,
 }: {
@@ -48,9 +50,11 @@ function Keep({
   picks: string[];
   friend?: string[];
   platforms: Source[];
+  topicProviders: Source[] | null;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
 
+  const [lookup, enableLookup] = useState(false);
   const [busy, working] = useState(false);
   const [error, fail] = useState(false);
   const [name, rename] = useState(
@@ -72,7 +76,7 @@ function Keep({
         publish: false,
         config: {
           ...base,
-          topicSearch: false,
+          topicSearch: !!topicProviders && lookup,
           topics: chosen,
           sources: platforms,
           diversity: 85,
@@ -141,6 +145,22 @@ function Keep({
               </button>
             ))}
           </nav>
+          {topicProviders && (
+            <>
+              <TopicSearch
+                providers={topicProviders}
+                selected={platforms}
+                enabled={lookup}
+                onChange={enableLookup}
+              />
+              {lookup && (
+                <small>
+                  Unfeed checks the shared library first. Mindcase can fill
+                  eligible gaps within the import budget.
+                </small>
+              )}
+            </>
+          )}
           {error && (
             <p role="alert">Couldn’t save your feed. Please try again.</p>
           )}
@@ -162,7 +182,11 @@ export function ResultFeed({ mine, other, run }: Props) {
   const [view, switchView] = useState(0);
   const picks = view === 2 && other ? other.picks : mine.picks;
   const friend = view === 0 ? other?.picks : undefined;
-  type Result = { posts: PickPost[]; platforms: Source[] };
+  type Result = {
+    posts: PickPost[];
+    platforms: Source[];
+    topicProviders: Source[] | null;
+  };
   const [pages, store] = useState<Record<number, Result>>({});
   const [saved, remember] = useState<Record<number, string>>({});
   const data = pages[view];
@@ -176,14 +200,19 @@ export function ResultFeed({ mine, other, run }: Props) {
       .then((res) => {
         if (controller.signal.aborted) return;
         store((prev) => ({ ...prev, [view]: res }));
-        if (view === 0 && res.posts.some((p: PickPost) => p.mindcase))
-          run?.result(false, res.posts.length);
       })
       .catch(() => {
         if (!controller.signal.aborted) fail(true);
       });
     return () => controller.abort();
-  }, [view, picks, friend, revision, run, data]);
+  }, [view, picks, friend, revision, data]);
+
+  // The main action is delivering a personalized feed. All rows have verified
+  // imports. Attribute individual posts separately from measuring completion.
+  useEffect(() => {
+    if (view === 0 && data?.posts.length)
+      run?.result(false, Math.min(take, data.posts.length));
+  }, [view, data, run, take]);
   const common = new Set(friend?.map(keyOf));
   return (
     <section className="tdFeed" aria-label="Ranked posts" id="twins-feed">
@@ -197,6 +226,7 @@ export function ResultFeed({ mine, other, run }: Props) {
             saved={saved[view]}
             setSaved={(id) => remember((prev) => ({ ...prev, [view]: id }))}
             platforms={data.platforms}
+            topicProviders={data.topicProviders}
           />
         )}
       </div>
