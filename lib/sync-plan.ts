@@ -9,8 +9,13 @@ import { z } from "zod";
 import { db } from "./db";
 import { paidConnector, type Source } from "./platforms";
 
-// Only operator-approved labels can become search terms. No reader input is
-// interpolated into SQL, written to a new queue, or forwarded to the provider.
+// The scheduled worker only handles approved labels. It can compare them
+// with live imports without obtaining any reader's actual topic words.
+const sameSearch = (source: string, stored: string, term: string) => {
+  const compact = (word: string) =>
+    `case when ${source}='Instagram' then replace(${word},' ','') else ${word} end`;
+  return `(${compact(stored)}=${compact(term)} or ${stored}='q:'||encode(sha256(convert_to(${compact(term)},'UTF8')),'hex'))`;
+};
 export function approvedTopics(raw: string) {
   const list = new Map<string, string>();
   for (const value of raw.split(",")) {
@@ -117,9 +122,9 @@ export async function worklist(
         (select case when bool_or(l.status in ('pending','queued','running')) then 'pending'
           when max(l.created)>now()-q.cooldown*interval '1 minute'
             or ($2 and bool_or(l.created>now()-interval '2 hours' and
-              (case when q.source='Instagram' then replace(l.term,' ','')=replace(q.term,' ','') else l.term=q.term end)))
+              (${sameSearch("q.source", "l.term", "q.term")})))
             then 'warm' end from ledger l where l.source=q.source
-          and ($5 or case when q.source='Instagram' then replace(l.term,' ','')=replace(q.term,' ','') else l.term=q.term end)) as cached
+          and ($5 or ${sameSearch("q.source", "l.term", "q.term")})) as cached
       from targets q
     )
     select topic,source,rows,demand,recent,
@@ -138,7 +143,7 @@ export async function worklist(
            when exists(select from runs where slot=$3||source_name.source) then 'slot'
            else 'ready' end state
     from jobs source_name order by
-          (select max(created) from ledger l where l.source=source_name.source and l.term=source_name.term) asc nulls first,
+          (select max(created) from ledger l where l.source=source_name.source and ${sameSearch("source_name.source", "l.term", "source_name.term")}) asc nulls first,
           demand desc, recent asc, price,topic,
           array_position($4::text[],source)`,
     [
@@ -168,9 +173,7 @@ export async function worklist(
 export const unclaimed = `not exists (
   select from runs prior where prior.provider='mindcase' and prior.source=$2
     and (prior.status in ('pending','queued','running') or prior.created>now()-$7::int*interval '1 minute')
-    and (coalesce($8::text like 'scheduled%',false) or case when $2='Instagram'
-      then replace(${normalize("prior.query")},' ','')=replace(${normalize("$3::text")},' ','')
-      else ${normalize("prior.query")}=${normalize("$3::text")} end)
+    and (coalesce($8::text like 'scheduled%',false) or ${sameSearch("$2", normalize("prior.query"), normalize("$3::text"))})
 )`;
 
 // One scheduled batch per slot. A second invocation after a partially

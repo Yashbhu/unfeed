@@ -1,4 +1,5 @@
-import { fillTopics, type SearchReport } from "./topic-search";
+import { liveEnabled, searchTopics } from "./live-mindcase";
+import { type SearchReport } from "./topic-search";
 import { configuredLookups } from "./topic-feeds";
 import { z } from "zod";
 import { db } from "./db";
@@ -11,6 +12,7 @@ export { choices, coveredRows, normalTerm } from "./topic-coverage";
 export type Selection = {
   missing: Source[];
   checking?: boolean;
+  background?: boolean;
   unavailable?: boolean;
   search?: SearchReport;
   libraryOnly?: Source[];
@@ -37,7 +39,7 @@ export function selectionTarget() {
   return n;
 }
 
-// Called after commit, never from a preview or passive read. Free imports and
+// Called after commit, never from a preview. Provider imports and
 // worker notifications must never turn a successful save into a failed save.
 export async function requestSources(
   person: string,
@@ -45,9 +47,17 @@ export async function requestSources(
   search: boolean | null = false,
   only?: Source[],
   advancing = false,
+  explicit = !only,
+  defer?: (task: () => Promise<void>) => void,
 ): Promise<Selection | undefined> {
   if (search === null) return;
   if (!isAccountViewer(person)) return;
+  if (search && explicit && !advancing && defer && liveEnabled()) {
+    defer(async () => {
+      await requestSources(person, feed, true, only, false, true);
+    });
+    return { missing: [], background: true };
+  }
   const scope = feed ? "feed-" + feed : "home";
   try {
     const limits = JSON.stringify(sourceLimits());
@@ -105,34 +115,39 @@ export async function requestSources(
       // honors the selected date window. Static publishers have no topic endpoint.
       let result: SearchReport | undefined;
       try {
+        const topics = await searchTopics(
+          person,
+          scope,
+          only,
+          advancing,
+          explicit,
+        );
+        result = topics;
         const initial = await inspect(false);
         const fixed = initial.filter(
           (s) => publicSources.some((p) => p === s) && !available.includes(s),
         );
-        const [topics, feeds] = await Promise.allSettled([
-          fillTopics(person, scope, only, advancing),
-          fixed.length ? checkFreeSources(fixed) : Promise.resolve(),
-        ]);
-        if (topics.status === "fulfilled") {
-          result = topics.value;
-          if (feeds.status === "rejected") result.failed.push(...fixed);
-          else result.checked.push(...fixed);
+        if (fixed.length) {
+          try {
+            await checkFreeSources(fixed);
+            result.checked.push(...fixed);
+          } catch {
+            result.failed.push(...fixed);
+          }
         }
       } catch {
         console.warn("Could not check public topics");
       }
-      // Only after free checks finish. Mark remaining gaps by digest. A reader
-      // can never supply a paid query or start the paid worker. Exclude blocked,
-      // unavailable and deferred free providers, and all archive-only sources.
-      const defer = sources.filter(
+      // Live mode owns topic gaps. Never queue a second paid job for them.
+      const deferredSources = sources.filter(
         (s) =>
           (available.includes(s) && !result?.checked.includes(s)) ||
           (s === "YouTube" && !available.includes(s) && !advancing) ||
           result?.continuing?.includes(s),
       );
-      const missing = await inspect(!!result, [
+      const missing = await inspect(!!result && !liveEnabled(), [
         ...directOnly,
-        ...defer,
+        ...deferredSources,
         ...(result?.failed ?? []),
       ]);
       return {

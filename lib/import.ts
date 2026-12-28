@@ -8,10 +8,9 @@ export const mindcase: ContentAdapter = {
   provider: "mindcase",
   decode: normalize,
 };
-export async function ingest(
+export function normalizedPosts(
   source: Source,
   rows: unknown[],
-  run: string | null,
   adapter: ContentAdapter = mindcase,
 ) {
   const valid = new Map<string, Post>();
@@ -24,6 +23,15 @@ export async function ingest(
       continue;
     }
   }
+  return valid;
+}
+export async function ingest(
+  source: Source,
+  rows: unknown[],
+  run: string | null,
+  adapter: ContentAdapter = mindcase,
+) {
+  const valid = normalizedPosts(source, rows, adapter);
   const result = await db.query(
     `insert into posts(id,source,published,data,run)
 select item->>'id',$1,(item->>'date')::timestamptz,item,$2 from jsonb_array_elements($3::jsonb) item

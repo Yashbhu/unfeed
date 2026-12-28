@@ -1,5 +1,5 @@
 // The connector catalog is independent of current coverage. UI and ingestion
-// use the same names. Only the explicit worker can initiate a paid run.
+// use the same names. Only the server can initiate a paid run.
 export const defaultSources = ["X", "Reddit", "YouTube"] as const;
 export const paidSources = [
   ...defaultSources,

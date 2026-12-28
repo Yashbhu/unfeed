@@ -69,8 +69,10 @@ export default function Privacy() {
         <p>
           Guests browse the shared library. When you sign in and save your feed,
           Unfeed checks that library first. With “Find new posts for my topics”
-          enabled, Unfeed can send topic words to the selected search services
-          on submit, as you scroll and during signed-in refreshes. Hacker News
+          enabled, Unfeed can send topic words to Mindcase for selected sources
+          with too few matches. This happens on a feed build, an explicit search
+          or a manual refresh. Direct search services can fill remaining gaps
+          and check for updates as you scroll or refresh. Hacker News
           search uses Algolia. Mastodon looks up hashtags on mastodon.social.
           PeerTube searches use Sepia Search. News searches can send those words
           to Global Voices, Mongabay and NASA. YouTube channel checks use only
@@ -88,8 +90,7 @@ export default function Privacy() {
           can connect your browser to the image host. Turn this off before
           saving sensitive topics. Unfeed sends no account identifier, muted
           words or reactions with these searches. A separate scheduled importer
-          can use Mindcase for approved public topics. It checks for gaps after
-          free lookups. Public posts may be cached for 15 minutes in Redis and
+          can use Mindcase for approved public topics. Public posts may be cached for 15 minutes in Redis and
           appear in other feeds. The cache does not include your likes or
           account details.
         </p>

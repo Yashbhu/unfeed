@@ -1,6 +1,6 @@
 # Unfeed sources and costs
 
-The web app reads a shared PostgreSQL library. Opening a feed, language filtering, changing sources and saving a remix add **$0 in Mindcase charges**. Vercel and database usage are separate. Reader concurrency still affects latency and capacity.
+The web app reads a shared PostgreSQL library. Browsing, previewing and filtering do not buy posts. A signed-in feed build with topic search enabled, manual refresh or explicit Discover search can buy missing rows from Mindcase under the [shared limits](SYNC.md#live-mindcase). Vercel and database usage are separate. Reader concurrency still affects latency and capacity.
 
 ## Check the price offline
 

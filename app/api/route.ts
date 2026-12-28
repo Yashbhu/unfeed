@@ -1,5 +1,5 @@
 import { sessionCookie } from "../../lib/session-cookie";
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { randomBytes } from "node:crypto";
 import { compactResponse } from "../../lib/post-transfer";
 import { RefreshLoginRequired, service } from "../../lib/service";
@@ -19,6 +19,7 @@ import {
   changedViewer,
 } from "../../lib/request-policy";
 import { ZodError } from "zod";
+export const maxDuration = 60;
 export async function POST(req: NextRequest) {
   if (
     !trustedPost(req) ||
@@ -65,7 +66,15 @@ export async function POST(req: NextRequest) {
       return limited();
     const auth = ["register", "login", "logout"].includes(body?.op);
     if (auth) token = await account(token, body);
-    const result = auth ? { ok: true } : await service(person, body);
+    const result = auth
+      ? { ok: true }
+      : await service(
+          person,
+          body,
+          body.op === "checkTopics" || (reading && !body.refresh)
+            ? undefined
+            : after,
+        );
     const payload =
       body?.op === "read" || body?.op === "react"
         ? compactResponse(result, body.postKeys)

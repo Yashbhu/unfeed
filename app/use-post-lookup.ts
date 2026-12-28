@@ -119,17 +119,9 @@ export function usePostLookup(
           ? "Library only. No connected search for this selection."
           : !direct
             ? "Source searches are off."
-            : (enter
-                ? "If the library is empty, Enter sends this search to "
-                : "Sends this search once to ") +
-              sources
-                .map((s) =>
-                  s === "YouTube" && options.channelsOnly
-                    ? "YouTube channel feeds"
-                    : s,
-                )
-                .join(", ") +
-              ".";
+            : enter
+              ? "If the library is empty, Enter checks Mindcase and connected sources with this topic."
+              : "This sends your topic once to Mindcase or connected sources.";
   // Keep the existing review flow for a thin but nonempty library. One-time
   // direct checks only fill a complete miss.
   const review = valid &&

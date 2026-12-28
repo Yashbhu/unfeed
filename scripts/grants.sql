@@ -89,3 +89,5 @@ grant execute on function public.unfeed_publisher_window(text,timestamptz) to un
 grant execute on function public.unfeed_claim_public(text[],boolean), public.unfeed_finish_public(uuid,text,jsonb) to unfeed_web, unfeed_worker;
 
 grant execute on function public.unfeed_library_claim(text[],text[],boolean), public.unfeed_library_pause(uuid,timestamptz), public.unfeed_page_finish(uuid,text,jsonb,text) to unfeed_worker;
+
+grant execute on function public.unfeed_live_claim(text,text,text[],integer,text,text,integer), public.unfeed_live_finish(uuid,text,text,numeric,jsonb) to unfeed_web;

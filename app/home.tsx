@@ -274,7 +274,10 @@ export default function Home({
       return;
     }
     track(
-      result.search || result.missing.length || result.unavailable
+      result.background ||
+        result.search ||
+        result.missing.length ||
+        result.unavailable
         ? { ...result, handle: data.handle, scope, at: Date.now() }
         : undefined,
     );
@@ -293,7 +296,11 @@ export default function Home({
     if (!selection) return;
     const timer = setTimeout(
       () => track(undefined),
-      selection.search || selection.settled ? 15000 : 180000,
+      selection.background || selection.checking
+        ? 45000
+        : selection.search || selection.settled
+          ? 15000
+          : 180000,
     );
     return () => clearTimeout(timer);
   }, [selection]);
@@ -594,9 +601,13 @@ export default function Home({
           loadingNow(false);
           wait(false);
           extend(false);
-          const noMatches = d.refreshUnavailable
-            ? "Source check failed. Showing the saved library."
-            : "No new matches in the library";
+          if (d.refreshPending)
+            watchSelection({ missing: [], background: true }, i || "");
+          const noMatches = d.refreshPending
+            ? "Checking for fresh posts…"
+            : d.refreshUnavailable
+              ? "Source check failed. Showing the saved library."
+              : "No new matches in the library";
           if (d.unchanged) {
             fail("");
             say(noMatches);
@@ -1072,17 +1083,19 @@ export default function Home({
     };
     // Follow a save with bounded, conditional database reads. These do
     // not activate adapters or renew worker demand.
-    const delays = pendingSelection?.checking
-      ? [750, 2100, 4500]
-      : pendingSelection?.settled
-        ? [100, 1600, 4800]
-        : pendingSelection?.search
-          ? pendingSelection.search.added
-            ? []
-            : [1600, 4800]
-          : pendingSelection?.missing.length
-            ? [4000, 12000, 30000, 65000, 135000]
-            : [];
+    const delays = pendingSelection?.background
+      ? [500, 1800, 4500, 9000, 16000, 26000, 35000, 43000]
+      : pendingSelection?.checking
+        ? [750, 2100, 4500, 9000, 16000, 26000, 35000]
+        : pendingSelection?.settled
+          ? [100, 1600, 4800]
+          : pendingSelection?.search
+            ? pendingSelection.search.added
+              ? []
+              : [1600, 4800]
+            : pendingSelection?.missing.length
+              ? [4000, 12000, 30000, 65000, 135000]
+              : [];
     const timers = pendingSelection
       ? delays
           .map((delay) => pendingSelection.at + delay - Date.now())
@@ -3904,7 +3917,7 @@ export default function Home({
               {pendingSelection && !incoming && !loading && (
                 <aside role="status">
                   <Info />
-                  {pendingSelection.checking ? (
+                  {pendingSelection.checking || pendingSelection.background ? (
                     "Checking for fresh posts…"
                   ) : pendingSelection.search ? (
                     <span>

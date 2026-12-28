@@ -3,7 +3,7 @@ import { twinFeed } from "./twin-feed";
 import { validPicks } from "./twins";
 import { AccountError } from "./account";
 import { searchIndex } from "./index-search";
-import { configuredLookups } from "./topic-feeds";
+import { lookupSources } from "./live-mindcase";
 import { requestSources } from "./source-selection";
 import { findPosts } from "./find-posts";
 import { safeKeyword } from "./topics";
@@ -237,8 +237,14 @@ export async function service(
   warmHome?: Defer,
 ) {
   const b = request.parse(input);
+  const buildSources = (
+    person: string,
+    feed?: string,
+    search: boolean | null = false,
+  ) => requestSources(person, feed, search, undefined, false, true, warmHome);
   if (b.op === "twinDeck") return twinDeck(person, b.page);
-  if (b.op === "twinMix") return twinMix(person, b.picks, b.friend, b.diversity);
+  if (b.op === "twinMix")
+    return twinMix(person, b.picks, b.friend, b.diversity);
   if (b.op === "twinFeed") return twinFeed(person, b.picks, b.friend);
   if (b.op === "indexSearch")
     return { entries: await searchIndex(b.term, b.source) };
@@ -263,7 +269,7 @@ export async function service(
     );
     return {
       selection: rowCount
-        ? await requestSources(person, undefined, true)
+        ? await buildSources(person, undefined, true)
         : undefined,
     };
   }
@@ -432,7 +438,7 @@ export async function service(
     return {
       id,
       selection: sourcesChanged
-        ? await requestSources(
+        ? await buildSources(
             person,
             id,
             b.config.topicSearch === false
@@ -494,7 +500,7 @@ export async function service(
           b.patch.interests ||
           b.patch.topicSearch === true ||
           (updated.topicSearch && b.patch.homeHours !== undefined)
-        ? await requestSources(
+        ? await buildSources(
             person,
             undefined,
             updated.topicSearch === false
@@ -528,7 +534,7 @@ export async function service(
       [person, b.prefs],
     );
     return {
-      selection: await requestSources(
+      selection: await buildSources(
         person,
         undefined,
         b.prefs.topicSearch === false
@@ -546,7 +552,7 @@ export async function service(
     );
     if (b.on && result.rowCount) {
       await record(person, "follow", b.id);
-      return { selection: await requestSources(person, b.id) };
+      return { selection: await buildSources(person, b.id) };
     }
     return {};
   }
@@ -568,6 +574,7 @@ export async function service(
       return {};
     }
   }
+  let background = false;
   if (
     b.refresh &&
     !b.id?.startsWith("blend-") &&
@@ -581,13 +588,14 @@ export async function service(
     (b.home ? !b.id : !!b.id)
   ) {
     try {
-      await refreshLibrary(
+      background = !!(await refreshLibrary(
         person,
         b.id,
         b.channel,
         b.refresh === true,
         b.refresh === "scroll",
-      );
+        warmHome,
+      ));
     } catch {
       console.warn("Source check unavailable. Serving the shared library.");
       return {
@@ -596,7 +604,8 @@ export async function service(
       };
     }
   }
-  return readFeed(person, b, undefined, Date.now(), warmHome);
+  const reader = await readFeed(person, b, undefined, Date.now(), warmHome);
+  return background ? { ...reader, refreshPending: true } : reader;
 }
 async function readFeed(
   person: string,
@@ -816,7 +825,7 @@ async function readFeed(
         ).rows.map((v) => ({ ...v, config: schema.parse(v.config) }))
       : [];
   const empty = {
-    topicProviders: configuredLookups(),
+    topicProviders: lookupSources(),
     syncVersion,
     day: Math.floor(Date.now() / 86_400_000),
     handle,

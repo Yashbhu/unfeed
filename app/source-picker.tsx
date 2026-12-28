@@ -71,25 +71,11 @@ export function TopicSearch({
         {!enabled
           ? "Direct topic search is off. Your library still updates."
           : active.length
-            ? "When needed, send saved topics to " +
-              active
-                .map((s) =>
-                  s === "News"
-                    ? "News (Global Voices, Mongabay, NASA)"
-                    : s === "Mastodon"
-                      ? "Mastodon (mastodon.social)"
-                      : s === "PeerTube"
-                        ? "PeerTube (Sepia Search)"
-                        : s,
-                )
-                .join(", ") +
-              ". Public results are shared and more can load as you scroll."
+            ? "For gaps, Unfeed may send topic words to Mindcase and selected sources. Public posts join the shared library."
             : channels
               ? ""
               : "These sources use the shared library and scheduled imports."}
-        {enabled &&
-          channels &&
-          " YouTube checks matching channels only. Your topics stay off YouTube."}
+        {enabled && channels && " YouTube checks matching channels only."}
       </small>
     </div>
   );

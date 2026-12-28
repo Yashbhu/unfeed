@@ -3,8 +3,7 @@ import { discover } from "./discovery";
 import { searchIndex } from "./index-search";
 import type { Pref } from "./model";
 import type { Source } from "./platforms";
-import { configuredLookups } from "./topic-feeds";
-import { fillTopics } from "./topic-search";
+import { lookupSources, searchTopics } from "./live-mindcase";
 import { safeKeyword } from "./topics";
 
 // Only the signed-in submit action reaches here. Typing, previews and public
@@ -25,7 +24,7 @@ export async function findPosts(
   if (!word || prefs?.paused || prefs?.topicSearch === false)
     return { state: "disabled", entries: [] };
 
-  const connected = new Set<Source>([...configuredLookups(), "YouTube"]);
+  const connected = new Set<Source>([...lookupSources(), "YouTube"]);
   const selected = [...new Set(requested)].filter(
     (s) => !prefs?.platforms || prefs.platforms.includes(s),
   );
@@ -38,7 +37,7 @@ export async function findPosts(
     discover([], await searchIndex(word, selected), word).Posts;
   const cached = await matches();
   if (cached.length) return { state: "cached", entries: cached };
-  const report = await fillTopics(person, "once:" + word, sources);
+  const report = await searchTopics(person, "once:" + word, sources);
   const entries = await matches();
   const state = entries.length
     ? "found"

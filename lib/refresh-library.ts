@@ -6,7 +6,7 @@ import { db } from "./db";
 import { directOnly, sources, type Source } from "./platforms";
 import { feedVisible } from "./visibility";
 
-// Only free adapters run in a reader request. Resolve the recipe
+// Passive refreshes never start a paid job. Resolve the recipe
 // and permissions server-side, before the normal reader snapshot and ETag.
 export async function refreshLibrary(
   person: string,
@@ -14,6 +14,7 @@ export async function refreshLibrary(
   channel?: Source,
   manual = false,
   advancing = false,
+  defer?: (task: () => Promise<void>) => void,
 ) {
   const { rows } = await db.query<{ source: Source; topical: boolean }>(
     `
@@ -61,9 +62,11 @@ export async function refreshLibrary(
       true,
       selected,
       advancing,
+      manual,
+      defer,
     );
     if (result?.unavailable) throw Error("Some sources unavailable");
-    return;
+    return result?.background;
   }
   if (!advancing) await checkFreeSources(selected);
 }

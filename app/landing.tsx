@@ -453,15 +453,8 @@ export function Landing({
                 {channelLookup && "YouTube checks matching channels only. "}
                 {!!connected.length && (
                   <>
-                    When needed, Unfeed can send saved topics to{" "}
-                    {connected
-                      .map((s) =>
-                        s === "News"
-                          ? "News (Global Voices, Mongabay, NASA)"
-                          : s,
-                      )
-                      .join(", ")}
-                    .{" "}
+                    For gaps in the library, Unfeed may send your topic words to
+                    Mindcase and selected sources.{" "}
                   </>
                 )}
                 Only public results are shared. Turn this off for private

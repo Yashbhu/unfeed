@@ -11,7 +11,9 @@ export async function api(body: object, signal?: AbortSignal) {
       headers: { "Content-Type": "application/json", ...viewerHeaders() },
       body: JSON.stringify(body),
     },
-    15000,
+    "op" in body && (body.op === "findPosts" || body.op === "checkTopics")
+      ? 45000
+      : 15000,
   );
   if (res.status === 412) sessionChanged();
   const data = res.data;

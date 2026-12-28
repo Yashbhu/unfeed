@@ -32,6 +32,7 @@ export async function fillTopics(
   scope: string,
   only?: Source[],
   advancing = false,
+  target = 25,
 ): Promise<SearchReport> {
   const report: SearchReport = { checked: [], failed: [], added: 0 };
   const eligible: string[] = configuredLookups().filter(
@@ -42,7 +43,7 @@ export async function fillTopics(
   if (!eligible.length || !isAccountViewer(person)) return report;
   const { rows } = await db.query<Ticket>(
     "select * from unfeed_page_claim($1,$2,$3,$4,$5)",
-    [person, scope, eligible, advancing ? 100 : 25, advancing],
+    [person, scope, eligible, advancing ? 100 : target, advancing],
   );
   return executeTickets(rows, false);
 }

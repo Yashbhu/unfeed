@@ -2,6 +2,16 @@
 
 One PostgreSQL database holds public posts, embeddings and the import ledger. Every worker must use the same database as the reader. Keep the ledger when migrating. Independent ledgers can each spend the full allowance.
 
+## Live Mindcase
+
+Install `mindcaseSchema` from [the migration](scripts/mindcase-schema.ts) as schema owner. New installations use `npm run setup`. The web role gets execute access to two functions and no direct writes to posts or runs. Configure a server-only `MINDCASE_API_KEY` and set `UNFEED_LIVE_MICROS` to the same positive daily limit as the worker, at most 21200. Unset or zero disables this path. Disable `UNFEED_PAID_SYNC` separately for the scheduled worker.
+
+The server checks verified shared posts in the selected window across the 28 Mindcase connectors. For signed-in, opted-in builds, manual refreshes and explicit Discover misses it quotes at most two topic and source pairs, prioritizing the largest gaps, earlier topics and lower cost. It checks balance and contract before claiming up to three missing rows per pair. The ledger lock protects the $0.25 cumulative testing limit, UTC daily allowance and six starts per minute. Live lookups additionally allow four starts per reader per ten minutes. The ledger stores a topic digest. A matching live job suppresses repeat live purchases for two hours, and pending reservations block repeats until reconciled.
+
+Mindcase gets only topic words and fixed search parameters. Verified results enter the shared library. Direct adapters can fill remaining gaps. Empty and uncertain jobs keep their reservation. For a timeout with a known job ID, review the receipt before using `npm run refresh -- --recover RUN_UUID`. Never replay an ambiguous purchase.
+
+- [x] Test offline with disposable PostgreSQL and simulated provider responses in [live-mindcase.test.ts](tests/live-mindcase.test.ts). Check all 28 quotes, cross-reader reuse, consent, source restrictions, fallback, pricing and overrun handling.
+
 ## What a reader sees
 
 | Action | Result |
@@ -9,7 +19,7 @@ One PostgreSQL database holds public posts, embeddings and the import ledger. Ev
 | Open a feed | Rank stored posts using the reader's settings and feedback. Missing coverage can mean an empty feed. |
 | Save sources, interests or a feed | Signed-in readers request missing coverage. The feed opens with available posts. |
 | Scroll | Show 20 posts at a time. Extend the ranked list in steps of 60 up to 240, or stop when matches run out. Near the end, a signed-in reader who enabled topic search can check the next free page. Guests always stay in the library. |
-| Refresh | Sign in to check eligible free sources, then read the shared library. Reuse the displayed result if the private change token still matches. |
+| Refresh | Signed-in manual refresh can check Mindcase for opted-in saved topics, then use direct adapters. Passive refresh uses direct adapters only. |
 | Leave the reader open | Signed-in reading activity checks after 60 seconds, or after 15 seconds since the last check when returning to the tab. Idle and hidden tabs do no background polling. New matches are offered without moving the reading position. |
 | Pause imports | Previously imported posts remain available. Details shows the most recent import per selected source. Archive marks publication dates over 30 days before the current UTC day. |
 
@@ -24,7 +34,7 @@ Only the separate worker can submit a Mindcase search. The browser never receive
 - [x] Search all 28 platform indexes and both archives in PostgreSQL before going upstream. A second GIN index splits paths and punctuation the same way as the reader. Removed records and unverified imports never count toward coverage. Redis holds shared post payloads only.
 - [x] Refresh an operator-approved public topic list on the worker without a reader session. Set the GitHub variable `UNFEED_PUBLIC_TOPICS` to comma-separated public labels. The free job rotates through at most 30 approved labels including `UNFEED_TOPICS`, selects up to eight per run and makes up to three passes of ten claims. It shares provider quotas, host cooldowns, cursors and content receipts with signed-in readers. No guest search can start a job. The worker cannot read private profiles.
 - [x] For platforms without direct public search, the worker also accepts licensed metadata exports. Set `UNFEED_PUBLIC_COLLECTION` to a reviewed public raw.githubusercontent.com JSON file pinned to a full 40-character commit. The format is an array of up to 250 objects (1 MiB total). Each object has `source` from the 28-platform registry, `public` set to true, and `record` matching that source's input schema in `lib/content.ts`. Only use exports with permission to share, verified against the original posts. Operators attest to origin. The importer checks identity, dates and links, records the content hash and revision, skips existing or removed IDs and never follows embedded links. A new revision is required for new data. Leaving this unset disables collection downloads.
-- [x] Run free checks before the optional paid worker. A failed free step blocks the paid step. Scheduled single-endpoint topic providers also require a recent completed direct lookup for a topical gap. A stale marker alone cannot authorize that purchase. The operator still has to configure paid sync separately.
+- [x] Check Mindcase for missing opted-in topics before direct adapters. A scheduled worker can independently request approved public topics. Direct indexing continues after a provider failure.
 - [x] Apply `topicSchema` in `scripts/topic-schema.ts` as the owner before deploying the worker. The public-topic entry point and cooldown function are restricted to the worker, the internal claim function stays owner-only, and reader access stays limited to signed-in committed selections. Run `tests/shared-retrieval.test.ts` on a disposable database to check parallel requests, reuse, source isolation and removals.
 
 ## Using the Unfeed retrieval engine
@@ -46,12 +56,12 @@ For an existing database, apply `scripts/youtube-feed.sql` and then `topicSchema
 
 Unfeed has 32 source choices. The 28 paid connector definitions are separate from four direct-only sources. Eight services support credential-free topic requests. YouTube can also check known channel feeds. Stored coverage, a working search connection and an approved paid search are different things. The source picker shows which services can look for new posts by topic on this deployment. A saved selection can remain empty.
 
-- **Find new posts** appears for signed-in readers when connected sources are available. A fork starts with the option off. Changing the option does not authorize paid searches.
+- **Find new posts** appears for signed-in readers when connected sources are available. A fork starts with the option off. Saving topics with this option enabled can use the server budget.
 - Press Enter to save interests and open Home with existing posts. A separate authenticated request checks the saved preferences and fills missing coverage. The browser checks the database for new matches during and after the search. Active entry can refresh Home or a feed the reader owns. Guests, previews, passive reads and sample databases do not start searches.
 - The authenticated server sends topic words to fixed public endpoints. It excludes handles, links, long numbers, query operators and long phrases. Protected API tokens stay on the server. The shared ledger stores a normalized topic digest and a response digest. Anyone using Unfeed can see the imported public posts.
-- Initial coverage targets 25 matching posts per source and term in the past 24 hours or the reader's shorter window. Continuations target up to 100 matches in the selected window, capped at seven days. Readers share reservations. Imports with new rows have a four-hour cooldown. Empty or failed lookups have a 15-minute cooldown. See [interest lookups](INTERESTS.md) for quotas and limits.
+- Standalone direct searches target 25 matching posts per source and term in the past 24 hours or the reader's shorter window. Continuations target up to 100 matches in the selected window, capped at seven days. Readers share reservations. Imports with new rows have a four-hour cooldown. Empty or failed lookups have a 15-minute cooldown. See [interest lookups](INTERESTS.md) for quotas and limits.
 - New Pins without publication metadata and approved archival images show discovery dates. Direct imports require a matching title or caption and a validated canonical link.
-- Free lookups run first. Unfilled selections can record demand only after the check. The separate paid worker requires credentials, operator-approved topics and a positive budget. The scheduled free publisher checks work independently of reader queries.
+- Direct lookups fill remaining gaps. The scheduled publisher checks work independently of reader queries.
 
 Run `npm run setup` on a new database. For existing deployments, install both sets of functions using [the upgrade below](#shared-publisher-checks). Keep direct table writes disabled. The app runs without the optional credentials below. Enable a protected connector only with permission for the intended public display and storage.
 
@@ -71,23 +81,23 @@ The protected adapters are contract-tested with fixtures. The presence of a cred
 
 ## Source selections
 
-1. Save a platform or topic change in Home or setup, save a new feed, change its platforms or topics, or follow a feed. For a signed-in account, the server reads committed choices, honors global platform restrictions, and skips paused accounts. Guests, drafts, name changes, scrolls and unrelated saves cannot trigger a purchase. Saving topics without a platform list checks only sources already represented in the library. Explicitly selecting all includes empty sources.
+1. Save a platform or topic change in Home or setup, create a feed or update an owned feed. The server rechecks saved choices, honors global platform restrictions and skips paused accounts. Guests, drafts, unrelated setting patches and scrolls cannot start a live job.
 2. PostgreSQL checks verified, nonremoved posts for each selected source and topic. It reuses older imports and recognizes a joined hashtag. Without topics, any verified post on that platform counts. This shared check measures supply before private filters, deduplication and ranking. The row target is a coverage goal. It does not guarantee a number of visible posts.
-3. With direct topic search on, check the selected search services for matching posts. Other selections try the shared free adapters first for Hacker News, YouTube and the active publisher sources. Recheck coverage after those calls. Platform-only saves skip paid demand for sources with direct public feeds. The existing YouTube search connector can cover missing topics beyond known channels.
-4. Missing pairs get two-hour markers in write_window. The key includes the account, scope, source and normalized topic digest. Repeat saves within 15 minutes reuse the marker. PostgreSQL sends one empty notification on unfeed_selection for a batch of new markers. The worker sees only the aggregate view. It rechecks current choices and compares digests to its approved list. Unknown topics remain library-only. A source without a topic uses the first approved label as a single starter search. Choose that label deliberately.
+3. When topic search and live purchases are enabled, check Mindcase first for up to two gaps. Recheck the shared library before direct searches. Platform-only saves without topics still use the direct adapters and approved worker list.
+4. When live purchases are off, eligible gaps can produce two-hour demand markers for the worker after direct checks. The worker sees only aggregate demand and compares topic digests against its approved list.
 5. A worker quotes only missing rows, checks the provider schema, then checks demand and coverage again under the ledger lock. A smaller gap reduces both the reservation and the outgoing row limit. Completed, empty and failed searches suppress repeat scheduled work for that query for at least two hours. Source-wide cooldowns and pending-job blocks also apply. The daily and cumulative caps can prevent some or all jobs. The provider may return duplicates or fewer usable rows.
-6. After saving, the visible reader checks the database up to five times over 135 seconds. These checks authorize no imports. An empty feed fills automatically. A populated feed offers new matches without moving the reading position. Normal activity checks continue after this short window.
+6. After saving, the visible reader checks the database for late arrivals. These bounded checks authorize no imports. An empty feed fills automatically. A populated feed offers new matches without moving the current reading position.
 
 ### Rollout
 
 - Replace the feed_sync_demand view in [grants.sql](scripts/grants.sql) as database owner before starting the new restricted worker. Its selection_v1 field prevents use of the older generic write-based view. The existing write_window table and its expiry index need no change.
-- Set the same UNFEED_ROWS_PER_SOURCE (default 3) and optional UNFEED_SOURCE_LIMITS on the reader and worker. The hosted workflow uses three. The paid key, approved labels and spending cap belong only on the worker.
+- Scheduled imports use UNFEED_ROWS_PER_SOURCE (default 3) and optional UNFEED_SOURCE_LIMITS. Live imports request up to three missing rows per topic and platform.
 - Choose one scheduler. For immediate wake-ups run `npm run refresh -- --watch` with a dedicated session-capable PostgreSQL connection, or enable the Compose sync profile. The listener coalesces notifications and rescans every five minutes. A transaction pool is unsuitable for LISTEN. For serverless hosting, `npm run refresh -- --scheduled` drains the same durable requests when the scheduled workflow runs. There can be a delay before the first batch.
 - Run `npm run refresh -- --check` first. Check shows demand and eligible work without calling the provider. Keep paid sync disabled on an unreconciled database. A zero daily budget always prevents purchases.
 
 ## No-spend checks
 
-Set the worker's database connection to the reader's PostgreSQL instance. Use the same retained receipts. Keep the key off the web server. Replace any key previously pasted into chat before resuming.
+Set the worker database connection to the same PostgreSQL instance as the reader. Keep the retained receipts. Disable both budgets and omit the key for offline checks.
 
 ```sh
 # Example operator choices. Change both lists to suit the audience.
@@ -104,7 +114,7 @@ The plan uses configured reservation amounts offline. Check reads only PostgreSQ
 ## Optional paid sync
 
 - The web deployment has no ingestion timer. A separate worker can invoke `npm run refresh -- --scheduled` every five minutes against the same PostgreSQL database. The opt-in Compose `sync` profile uses the notification listener. Use one scheduler. Leave the profile off until spending is approved.
-- Supply a worker-only MINDCASE_API_KEY, an approved UNFEED_TOPICS list, selected UNFEED_SOURCES and a positive daily reservation cap in microdollars. In Compose, rerun the migration service to install the restricted views. Plain `npm run refresh` and `--probe` are manual paid commands that bypass the demand filter. They still respect reuse, unresolved jobs and budgets.
+- Supply a server-side MINDCASE_API_KEY, an approved UNFEED_TOPICS list, selected UNFEED_SOURCES and a positive daily reservation cap in microdollars. In Compose, rerun the migration service to install the restricted views. Plain `npm run refresh` and `--probe` are manual paid commands that bypass the demand filter. They still respect reuse, unresolved jobs and budgets.
 - A reader contributes at most one vote per platform and topic across matching selections. A manual public feed refresh contributes an extra aggregate vote per feed and source for two hours. This public signal expires if the feed becomes private or is removed.
 - The oldest eligible searches go first, with never-requested pairs first, then higher demand, less coverage and lower typical cost for ties. A scheduled slot can import one topic on up to six sources. Each source has its own job. Scheduled cooldowns cover the whole source, even across topics, including empty results and failures. A pending job blocks further scheduled requests for that source until reconciled. Explicit manual commands check the same cooldown for the normalized topic and source and keep their six-hour rotation slots. An optional UNFEED_REUSE_HOURS value of 6–168 raises the minimum across tiers. Scheduled gap checks use all retained verified matches. Operator-initiated manual searches keep their existing recent-coverage window. Expiry makes work eligible, without guaranteeing an import at that time.
 - A transaction lock checks duplicate searches and the rolling rate, daily and cumulative limits together. An unresolved job blocks repeat purchases beyond the reuse window. Reconcile it using the original job ID as described in [LAUNCH.md](LAUNCH.md). The cumulative test cap remains $0.25. A stopped worker, full budget or unavailable source leaves existing posts readable.
@@ -150,8 +160,8 @@ A statement changing posts, import runs, removals or indexed vectors replaces th
 - [x] Run the [official Hacker News API](https://github.com/HackerNews/API) adapter without Mindcase credentials. Share one rolling one-minute window with the reader. Inspect the first 20 top-story IDs, then request at most two previously unseen items. Retain only valid public discussions up to seven days old. Do not fetch linked sites. Write the receipt and posts atomically. Rejected IDs may be checked on a later run. Successful imports do not continuously refresh scores or detect subsequent upstream deletions. Local removals still apply.
 - [x] Check [YouTube channel feeds](https://developers.google.com/youtube/v3/guides/push_notifications) from completed public imports for reader-initiated checks. Each shared window rotates up to three channels, least recently checked first, from up to 300 channels. Wait at least five minutes per channel. Twenty-three channels take eight successful rounds to scan. Each channel ticket accepts the newest unseen public video up to seven days old. Duplicate IDs preserve the existing record. An upload check cannot discover a new channel. Missing metrics are not displayed. Limit XML bodies to 512 KiB and reject redirects, DTDs and mismatched channel or video IDs.
 - [x] The direct job has its own zero-cost ledger entries. Embedding failures can be repaired by rerunning the job. Neither an empty slot nor a failure initiates a paid fallback.
-- [x] The worker runs free imports first. A failed direct step blocks paid imports. After success, the scheduled pilot checks remaining shared library gaps for X, Reddit and YouTube.
-- [ ] Configure a rotated MINDCASE_API_KEY as an Actions secret. The pilot defaults to open source, AI research and indie games, $0.10 per UTC day and $0.25 cumulative including earlier jobs. Set the repository variable `UNFEED_PAID_SYNC` to `enabled` to opt in. Removing it or setting `disabled` pauses paid jobs. Lower `UNFEED_DAILY_MICROS` to reduce the daily budget. No personal text is submitted automatically.
+- [x] The hosted workflow tries eligible scheduled Mindcase jobs before direct indexing. The direct step can proceed even when Mindcase is unavailable.
+- [ ] Keep the Actions secret rotated and explicitly set UNFEED_DAILY_MICROS for scheduled jobs. Its default is zero.
 - [ ] For future deployment, provision an isolated login with the worker grants from scripts/grants.sql. Store its TLS-verified connection as the UNFEED_WORKER_DATABASE_URL repository secret. Never put the owner's URL in the worker.
 
 
@@ -159,7 +169,7 @@ A statement changing posts, import runs, removals or indexed vectors replaces th
 
 For an existing installation use the schema owner connection with `DATABASE_URL` in an isolated migration environment. Leave `UNFEED_WEB_DATABASE_URL` unset there. Run `node --import tsx scripts/apply-search.ts` once before releasing the reader and worker together. This installs both publisher and topic functions in one transaction. It does not load example data or start any crawls. New setups include both sets of functions. Check that the worker has execute permission on `unfeed_publisher_window(text,timestamptz)` and check the next scheduled direct run before declaring the index live.
 
-News cycles through NASA, Global Voices, Mongabay, The Conversation and The Public Domain Review. Google News remains disabled for new imports. Existing verified links can still be read. The scheduled worker needs only its restricted database login for these five feeds.
+News cycles through NASA, Global Voices, Mongabay, The Conversation and The Public Domain Review. The direct worker skips Google News. Existing verified links can still be read. The scheduled worker needs only its restricted database login for these five feeds.
 
 - [x] Install [publisher-schema.ts](scripts/publisher-schema.ts) via setup as schema owner before deploying the reader and the worker. New installations need the publisher function grants in grants.sql. Existing public installations with unfeed_web and unfeed_worker receive those grants in the migration. No new direct table writes are granted to the reader.
 - [x] The first successful background import activates reader checks. Each minute of signed-in activity can check up to two eligible platforms, least recently checked first. Restrict to the current feed, preferences and source filter. Checks time out after 2.7 seconds. The background worker checks all five active platforms with six-second deadlines. Both use the same three-minute cooldown per platform, including failures. Each check can import up to eight News headlines from one publisher, or two items per other source. No caller triggers a paid fallback.
@@ -173,18 +183,18 @@ News cycles through NASA, Global Voices, Mongabay, The Conversation and The Publ
 - [x] Suggested and Surprise me use evidence from recent verified directory excerpts. Search and other sorting modes still allow fetching niche feeds by name. Hidden posts, language settings and semantic similarity can make a reader’s final count different from the directory indication.
 - [x] A non-strict topic can match a manually reviewed YouTube channel category. The reason is shown in Why this post. The channel label cannot satisfy required phrases, bypass exclusions or change a published recipe. Strict mode checks the post itself.
 - [x] Switching feeds uses a cancellable request with a 15-second deadline on mobile browsers. Empty feeds check the library again when reopened.
-- [ ] Expanding to arbitrary topics still depends on verified coverage. There is no paid fallback when a query has no results.
+- [ ] Expanding to arbitrary topics still depends on verified coverage. Live purchases require an eligible query and remaining budget.
 
 ### Shared Mindcase refresh
 
-Once paid sync is enabled, shared refresh defaults to enabled. Set `UNFEED_SHARED_REFRESH` to
-`disabled` for demand-only imports. Reader requests take
+Idle paid warmups default to disabled. Set `UNFEED_SHARED_REFRESH` to
+`enabled` to opt in. Reader requests take
 priority. With no eligible requests, one approved topic per invocation can
 refresh from X, Reddit and YouTube. Only entries in `UNFEED_TOPICS` matching
 `open source`, `AI research` or `indie games` qualify. A shared refresh checks
 the previous 24 hours of coverage and jobs for each topic and source and
 requests up to three missing rows. The existing $0.25 lifetime reservation
-ceiling includes earlier jobs. Set `UNFEED_PAID_SYNC` to `disabled` to stop all paid work.
+ceiling includes earlier jobs. Set `UNFEED_PAID_SYNC` to `disabled` to stop scheduled purchases.
 
 To measure the first 100 users, save the lifetime totals in the scheduled
 worker log at launch and again after 100 additional verified users. Subtract
