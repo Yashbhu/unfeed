@@ -42,6 +42,8 @@ Run scripts/metrics.sql on production only after reviewing analytics consent and
 
 For a future build, link the existing project with `vercel link --project unfeed --scope yashbhus-projects --yes` in a clean checkout. Check the file list with `vercel deploy --dry` and keep .env files excluded. Use `vercel deploy --prod --skip-domain` for a staged release. Inspect the deployment before promoting. Model files are downloaded during the build and validated against pinned hashes. Test database changes in an isolated database before migrating production. Never run sample or integration scripts on production.
 
+The daily build report includes guests and signed-in readers whose explicit feed builds returned zero matches. If the same reader then finds posts that day, they count once in `build_users` and once in `with_matches`. Only readers with no matching builds that day appear in `empty_only`. A guest browser and a signed-in account can have separate reader IDs. No historical empty results are inferred from missing events.
+
 ## Break the Feed
 
 [Submit through Mindcase](https://mindcase.co/break-the-feed) with the owner's X account and a working public URL. Suggested description for Unfeed is “Build your own feed across X, Reddit and YouTube. Pick the topics, see why each post appears, and remix someone else's algorithm.”

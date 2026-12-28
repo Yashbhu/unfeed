@@ -5,6 +5,8 @@ declare global {
   }
 }
 
+export type BuildOutcome = "build_empty" | "build_matches";
+
 // A single trip through the builder can issue many debounced previews.
 export class FeedRun {
   private active?: Badge;
@@ -12,8 +14,12 @@ export class FeedRun {
 
   private waiting = false;
   private deliveredPosts = 0;
+  private outcome?: "pending" | BuildOutcome;
+
+  constructor(private readonly observe?: (event: BuildOutcome) => void) {}
 
   begin(badge: Badge | undefined) {
+    this.outcome ??= "pending";
     if (this.waiting || this.active || this.complete) return;
     // A fast reader can submit before the deferred script loads. Keep
     // only this explicit run in memory, never a pageview or a retry.
@@ -49,7 +55,24 @@ export class FeedRun {
   }
 
   result(samples: boolean, posts: number) {
-    if (this.complete || samples || !(posts > 0)) return;
+    if (
+      !this.outcome ||
+      this.complete ||
+      samples ||
+      !Number.isInteger(posts) ||
+      posts < 0
+    )
+      return;
+    // A settled empty build is usage even if the badge is blocked. A retry
+    // can still deliver posts. Neither outcome needs a per-keystroke event.
+    if (
+      this.outcome === "pending" ||
+      (this.outcome === "build_empty" && posts > 0)
+    ) {
+      this.outcome = posts ? "build_matches" : "build_empty";
+      this.observe?.(this.outcome);
+    }
+    if (!posts) return;
     if (this.waiting) this.deliveredPosts = posts;
     if (!this.active) return;
     this.complete = true;

@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { ChevronDown, X, ArrowDown } from "lucide-react";
 import { feedIssue } from "../lib/feed-issue";
 import { Recipe } from "./recipe";
+import { recordBuild } from "./client-api";
 import { FeedRun } from "../lib/feed-run";
 import { formats } from "../lib/media";
 import { rankingKey, changedRules } from "../lib/market";
@@ -79,7 +80,7 @@ export function Editor({
   useEffect(() => {
     if (valid) storeView(memoryKey, { ...restore, initial: c, advanced });
   }, [c, valid, advanced, memoryKey]);
-  const [run] = useState(() => new FeedRun());
+  const [run] = useState(() => new FeedRun(recordBuild));
   const priorRules = useRef("");
   useEffect(() => {
     if (!valid) return;

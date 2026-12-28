@@ -222,7 +222,7 @@ export function ResultFeed({ mine, other, run }: Props) {
   // The main action is delivering a personalized feed. All rows have verified
   // imports. Attribute individual posts separately from measuring completion.
   useEffect(() => {
-    if (view === 0 && data?.posts.length)
+    if (view === 0 && data)
       run?.result(false, Math.min(take, data.posts.length));
   }, [view, data, run, take]);
   const common = new Set(friend?.map(keyOf));

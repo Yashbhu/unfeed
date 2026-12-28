@@ -86,7 +86,7 @@ import {
 import { Layer, Mascot, NavbarPins } from "./decals";
 import { dimensions, Dividers } from "./board";
 import { excerpt } from "../lib/excerpt";
-import { api, feedRequest } from "./client-api";
+import { api, feedRequest, recordBuild } from "./client-api";
 import { refreshGate } from "../lib/reader-refresh";
 import { appearance, applyAppearance, saveAppearance } from "../lib/appearance";
 import { readerStyle, original, type Theme } from "../lib/model";
@@ -759,7 +759,7 @@ export default function Home({
   ) {
     if (pendingSettings.current)
       throw Error("A preference update is in progress.");
-    const run = new FeedRun();
+    const run = new FeedRun(recordBuild);
     if (data?.samples === false) run.begin(window.mindcase);
     const save = api({
       op: "settings",
@@ -1105,7 +1105,7 @@ export default function Home({
           patch.platforms ?? sources,
           data.prefs.platforms ?? sources,
         ))
-        ? new FeedRun()
+        ? new FeedRun(recordBuild)
         : undefined;
     build?.begin(window.mindcase);
     setPendingLanguage(patch.language);

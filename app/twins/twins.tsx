@@ -26,6 +26,7 @@ import {
   validName,
   type Taste,
 } from "../../lib/twins";
+import { recordBuild } from "../client-api";
 import { FeedRun, differentSelection } from "../../lib/feed-run";
 import type { Choice } from "../../lib/twin-deal";
 import { ResultFeed, MixSummary } from "./mix";
@@ -246,7 +247,7 @@ export default function Twins() {
 
   function beginFeed(chosen: string[]) {
     if (differentSelection(chosen, previous.current)) {
-      const build = new FeedRun();
+      const build = new FeedRun(recordBuild);
       build.begin(window.mindcase);
       setRun(build);
       previous.current = chosen;

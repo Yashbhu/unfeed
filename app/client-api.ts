@@ -1,3 +1,4 @@
+import type { BuildOutcome } from "../lib/feed-run";
 import { boundedRequest } from "./bounded-request";
 import { heldPosts } from "../lib/reader-session";
 import { viewerHeaders, sessionChanged } from "./session";
@@ -16,6 +17,10 @@ export async function api(body: object, signal?: AbortSignal) {
   const data = res.data;
   if (!res.ok) throw Error(data.error || "Please try again.");
   return data;
+}
+
+export function recordBuild(event: BuildOutcome) {
+  void api({ op: "event", event }).catch(() => {});
 }
 
 export async function feedRequest(

@@ -86,3 +86,35 @@ test("the deferred SDK receives one genuine build, even if it loads after the po
     delete env.window;
   }
 });
+
+test("a genuine zero-match result counts locally once, without completing the badge", () => {
+  const events: string[] = [];
+  const run = new FeedRun((event) => events.push(event));
+  run.result(false, 0);
+  assert.equal(events.length, 0);
+  run.begin({
+    start: () => events.push("start"),
+    finish: () => events.push("finish"),
+  });
+  run.result(true, 0);
+  run.result(false, -1);
+  run.result(false, NaN);
+  assert.deepEqual(events, ["start"]);
+  run.result(false, 0);
+  run.result(false, 0);
+  assert.deepEqual(events, ["start", "build_empty"]);
+  run.result(false, 2);
+  run.result(false, 0);
+  assert.deepEqual(events, ["start", "build_empty", "build_matches", "finish"]);
+});
+
+test("local build usage works independently of the external badge", () => {
+  const events: string[] = [];
+  for (const posts of [0, 4]) {
+    const run = new FeedRun((event) => events.push(event));
+    run.begin(undefined);
+    run.result(false, posts);
+    run.result(false, posts);
+  }
+  assert.deepEqual(events, ["build_empty", "build_matches"]);
+});

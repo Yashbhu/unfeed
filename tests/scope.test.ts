@@ -173,6 +173,19 @@ test(
       );
       assert.equal(funnel.rows.length, 3);
       assert.ok(funnel.rows.every(({ feed }) => feed === ""));
+      // A guest retries, while a signed-in reader only sees empty results.
+      const account = "89f892ef-f771-43d3-b463-226ca3f72440";
+      const empty = { op: "event", event: "build_empty" };
+      await call({ ...empty, id: home.featured });
+      await call(empty);
+      await call({ op: "event", event: "build_matches" });
+      await service(account, empty);
+      const builds = await db.query(
+        "select reader,feed,event from metrics where event in ('build_empty','build_matches')",
+      );
+      assert.equal(builds.rows.length, 3);
+      assert.equal(new Set(builds.rows.map((row) => row.reader)).size, 2);
+      assert.ok(builds.rows.every(({ feed }) => feed === ""));
       await call({ op: "event", event: "read" });
       await call({ op: "event", event: "read" });
       assert.equal(

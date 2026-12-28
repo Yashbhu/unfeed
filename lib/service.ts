@@ -119,6 +119,8 @@ const request = z.discriminatedUnion("op", [
       "share",
       "open",
       "useful",
+      "build_empty",
+      "build_matches",
       "guest_landing",
       "guest_build",
       "guest_matches",
@@ -322,6 +324,8 @@ export async function service(
   if (b.op === "event") {
     if (b.event.startsWith("guest_")) {
       if (!isAccountViewer(person)) await record(person, b.event);
+    } else if (b.event === "build_empty" || b.event === "build_matches") {
+      await record(person, b.event);
     } else await record(person, b.event, b.id);
     return {};
   }

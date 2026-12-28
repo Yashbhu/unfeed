@@ -1,11 +1,19 @@
--- UTC. A reader is a pseudonymous browser or account with a populated feed view.
-with visits as (select distinct reader,day from metrics where event='read'),
+-- UTC. Active readers viewed posts or tried a feed build, including zero matches.
+-- Count each pseudonymous browser or account once per day across outcomes.
+select day,
+  count(distinct reader) as build_users,
+  count(distinct reader) filter (where event='build_matches') as with_matches,
+  count(distinct reader) - count(distinct reader) filter (where event='build_matches') as empty_only
+from metrics where event in ('build_empty','build_matches')
+group by day order by day desc;
+
+with visits as (select distinct reader,day from metrics where event in ('read','build_empty','build_matches')),
 first_day as(select reader,min(day) first_seen from visits group by reader)
 select first_seen,count(*) readers,
  count(*) filter(where exists(select from visits v where v.reader=f.reader and day=first_seen+1)) d1,
  count(*) filter(where exists(select from visits v where v.reader=f.reader and day=first_seen+7)) d7
 from first_day f group by first_seen order by first_seen desc;
-with readers as(select reader,count(distinct day) days from metrics where day>=(now() at time zone 'utc')::date-6 and event='read' group by reader)
+with readers as(select reader,count(distinct day) days from metrics where day>=(now() at time zone 'utc')::date-6 and event in ('read','build_empty','build_matches') group by reader)
 select count(*) active_readers,count(*) filter(where days>=2) weekly_returning_readers,
 (select sum(charged) from runs where created>=date_trunc('day',now() at time zone 'utc') at time zone 'utc'-interval '6 days')/nullif(count(*),0) cost_per_active from readers;
 select day,event,feed,count(distinct reader) people from metrics group by day,event,feed order by day desc,event;
