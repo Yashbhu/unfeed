@@ -32,28 +32,52 @@
   text-transform: none;
   letter-spacing: normal;
 }
-/* Full-screen chat uses a readable conversation width at every zoom. */
+/* The same dialog stays mounted at both sizes, including while typing. */
 dialog.friendsPop:is(.directChat, .blendSheet)[open] {
   --room-width: 780px;
-  position: fixed;
-  inset: calc(var(--chat-offset, 0px) / var(--app-scale, 1)) 0 auto;
-  margin: 0;
-  width: calc(100vw / var(--app-scale, 1));
-  max-width: none;
-  height: min(
+  --view-y: calc(var(--chat-offset, 0px) / var(--app-scale, 1));
+  --view-h: min(
     var(--app-height, 100dvh),
     calc(var(--chat-height, 100dvh) / var(--app-scale, 1))
   );
+  --view-w: calc(100vw / var(--app-scale, 1));
+  --chat-top: clamp(10px, var(--view-h) - 580px, var(--friends-y, 72px));
+  inset: calc(var(--view-y) + var(--chat-top)) var(--friends-right, 20px) auto
+    auto;
+  width: min(426px, var(--view-w) - 28px);
+  height: min(660px, var(--view-h) - var(--chat-top) - 18px);
   max-height: none;
-  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
-  background: var(--fp-paper);
-  color: var(--fp-ink);
-  box-shadow: none;
-  border: 0;
-  border-radius: 0;
+  border: 1px solid var(--fp-line);
+  border-radius: 22px;
+  box-shadow:
+    0 14px 56px #15111f26,
+    0 2px 8px #15111f12;
   font:
     500 15px/1.45 Geist,
     sans-serif;
+}
+@media (max-width: 560px) {
+  dialog.friendsPop:is(.directChat, .blendSheet)[open] {
+    --sheet-h: min(
+      var(--view-h) - 20px,
+      clamp(360px, var(--view-h) * 0.76, 660px)
+    );
+    inset: calc(var(--view-y) + var(--view-h) - var(--sheet-h) - 10px) 10px auto;
+    width: calc(var(--view-w) - 20px);
+    height: var(--sheet-h);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+dialog.friendsPop:is(.directChat, .blendSheet)[open]:has(
+    .fpResize[data-expanded="true"]
+  ) {
+  inset: var(--view-y) 0 auto;
+  width: var(--view-w);
+  height: var(--view-h);
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  box-shadow: none;
+  border: 0;
+  border-radius: 0;
 }
 dialog.friendsPop:is(.directChat, .blendSheet)
   :is(
@@ -70,6 +94,7 @@ dialog.friendsPop:is(.directChat, .blendSheet)
 }
 dialog.friendsPop:is(.directChat, .blendSheet) .fpChatHead {
   padding: 13px 16px;
+  container-type: inline-size;
 }
 dialog.friendsPop:is(.directChat, .blendSheet):has(.fpTuner) {
   --room-width: 540px;
@@ -432,6 +457,28 @@ html[data-mode="pitch"] .friendsPop .fpBubble a.fpShared {
 }
 .friendsPop .fpHead.fpChatHead button:is(.fpToChat, .fpEditTopics):hover {
   filter: brightness(0.86);
+}
+/* Keep the handle and size controls visible on narrow phones. */
+@container (max-width: 400px) {
+  .friendsPop.directChat .fpChatHead .fpInitial {
+    display: none;
+  }
+  .friendsPop .fpHead.fpChatHead button.fpEditTopics {
+    padding: 0;
+    width: 38px;
+    height: 38px;
+  }
+  .friendsPop .fpEditTopics span {
+    display: none;
+  }
+}
+@container (max-width: 325px) {
+  .friendsPop .fpChatHead .fpInitial {
+    display: none;
+  }
+  .friendsPop .fpHead.fpChatHead .fpRow {
+    gap: 1px;
+  }
 }
 .friendsPop .fpTuner {
   display: flex;

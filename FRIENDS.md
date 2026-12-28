@@ -28,7 +28,7 @@ After acceptance, open **Chats** and pick a friend. Text messages have a 1,200-c
 
 Ranking belongs to each reader within each friendship. The server selects only the signed-in reader’s weights. Saving just the sliders creates no message or unread notification. A combined edit shares only the topic change and optional note. Deleting the friendship also deletes its saved weights.
 
-**Chat** opens a full-screen conversation. **Tune** in the header switches to the same controls. Drafts in the reader survive closing chat and resizing. Leaving the feed or reloading discards unsent text. Open chat checks for new messages every seven seconds while visible.
+**Chat** opens a side panel on desktop and a bottom sheet on phones. Use **Full screen** to expand it. **Exit full screen** or Escape restores the panel without losing your draft or attachment. **Tune** in the header switches to the same controls. Drafts in the reader survive closing chat and resizing. Leaving the feed or reloading discards unsent text. Open chat checks for new messages every seven seconds while visible.
 
 The paper plane beside a post opens **Send pick**. Add a note and send it to put your recommendation under **Picks** above the posts. Each friend gets one space. Older picks and notes stay in chat. **Reply** quotes a message from the same room, including a pick you open from the feed. Post previews come from verified library records, with isolated samples labeled explicitly. Removed posts lose their links on the next history read. Sending a pick has no effect on personal likes or bookmarks.
 

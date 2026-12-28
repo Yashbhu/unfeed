@@ -4,6 +4,8 @@ import { useEffect, useRef, useState, useLayoutEffect } from "react";
 import {
   ArrowLeft,
   ArrowUpRight,
+  Maximize2,
+  Minimize2,
   Blend,
   SlidersHorizontal,
   MessageCircle,
@@ -114,6 +116,59 @@ export function FriendChat({
   const intent = reader?.intent;
   const active = reader?.active ?? true;
   const inDialog = !!close;
+  const [expanded, setExpanded] = useState(false);
+  const anchor = useRef<{ row: Element; offset: number } | null>(null);
+
+  // Keep the first visible message in place when lines reflow at the new width.
+  function resizeChat(full: boolean) {
+    const log = history.current;
+    if (log && !atEnd()) {
+      const top = log.getBoundingClientRect().top;
+      const row = Array.from(log.children).find(
+        (node) => node.getBoundingClientRect().bottom > top,
+      );
+      if (row)
+        anchor.current = { row, offset: row.getBoundingClientRect().top - top };
+    }
+    setExpanded(full);
+  }
+  useLayoutEffect(() => {
+    const log = history.current;
+    const prior = anchor.current;
+    anchor.current = null;
+    if (!log) return;
+    if (prior && log.contains(prior.row)) {
+      log.scrollTop +=
+        prior.row.getBoundingClientRect().top -
+        log.getBoundingClientRect().top -
+        prior.offset;
+    } else if (following.current) {
+      log.scrollTop = log.scrollHeight;
+    }
+  }, [expanded]);
+  useLayoutEffect(() => {
+    if (!inDialog || !active) {
+      setExpanded(false);
+      return;
+    }
+    const dialog = header.current?.closest("dialog");
+    if (!dialog || !expanded) return;
+    function restore(event: Event) {
+      event.preventDefault();
+      resizeChat(false);
+    }
+    // A browser may make repeated native cancel events non-cancelable.
+    function escape(event: KeyboardEvent) {
+      if (event.key === "Escape" && !event.isComposing) restore(event);
+    }
+    dialog.addEventListener("keydown", escape);
+    dialog.addEventListener("cancel", restore);
+    return () => {
+      dialog.removeEventListener("keydown", escape);
+      dialog.removeEventListener("cancel", restore);
+    };
+  }, [active, inDialog, expanded]);
+
   // On phones the keyboard can shrink the visual viewport without changing dvh.
   useEffect(() => {
     const element = header.current?.closest("dialog");
@@ -480,17 +535,31 @@ export function FriendChat({
                   aria-label="Tune blend"
                   onClick={() => selectPanel(true)}
                 >
-                  <SlidersHorizontal /> Tune
+                  <SlidersHorizontal /> <span>Tune</span>
                 </button>
               ) : (
                 <button
                   className="fpEditTopics fpLight"
+                  title="Blend"
+                  aria-label="Blend"
                   onClick={() => selectPanel(true)}
                 >
-                  <Blend /> Blend
+                  <Blend /> <span>Blend</span>
                 </button>
               )}
             </>
+          )}
+          {inDialog && (
+            <button
+              type="button"
+              className="fpIcon fpResize"
+              title={expanded ? "Exit full screen" : "Full screen"}
+              aria-label={expanded ? "Exit full screen" : "Full screen"}
+              onClick={() => resizeChat(!expanded)}
+              data-expanded={expanded}
+            >
+              {expanded ? <Minimize2 /> : <Maximize2 />}
+            </button>
           )}
           {close && (
             <button

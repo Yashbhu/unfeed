@@ -42,8 +42,8 @@ export function BlendRoom({
     return () => observer.disconnect();
   }, []);
 
-  // The rail is for tuning. Chat always uses the full viewport, including
-  // when opened from a post. Keep the same React tree and unsent drafts.
+  // Move the same conversation between the tuning rail and the chat
+  // dialog so drafts and attachments survive both layouts.
   useLayoutEffect(() => {
     if (intent) show(true);
   }, [intent]);
@@ -91,6 +91,7 @@ export function BlendRoom({
           ref={modal}
           aria-labelledby="blend-room-title"
           onClose={() => show(false)}
+          closedby="any"
         />,
         document.body,
       )}
