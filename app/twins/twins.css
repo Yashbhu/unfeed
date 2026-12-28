@@ -6,6 +6,7 @@ html:has(.twins) {
   --tt-ink: #151417;
   --tt-paper: #fff;
   --tt-sub: #57555b;
+  --muted: var(--tt-sub);
   --tt-line: #cecac4;
   --tt-yellow: #ffdc37;
   --tt-tag: #ece8df;
@@ -114,14 +115,6 @@ html:not([data-mode="pitch"]) .ttNav .lucide-sun {
   width: min(83%, 1160px);
   padding: clamp(34px, 5vh, 72px) 0 clamp(50px, 7vh, 100px);
 }
-.ttHeader {
-  grid-column: 1;
-  align-self: end;
-}
-.ttControls {
-  grid-column: 1;
-  align-self: start;
-}
 .ttBoard h1 {
   font-size: clamp(48px, 6.04vw, 86px);
   line-height: 0.995;
@@ -129,22 +122,6 @@ html:not([data-mode="pitch"]) .ttNav .lucide-sun {
   font-weight: 815;
   margin: 0 0 0.32em;
   text-wrap: nowrap;
-}
-.ttHeader h1 span {
-  position: relative;
-  display: inline-block;
-  isolation: isolate;
-}
-.ttHeader h1 svg {
-  position: absolute;
-  z-index: -1;
-  width: 111%;
-  height: 0.28em;
-  bottom: -0.105em;
-  left: -3%;
-  fill: var(--tt-yellow);
-  stroke: var(--tt-yellow);
-  overflow: visible;
 }
 .ttIntro {
   max-width: 26em;
@@ -159,134 +136,11 @@ html:not([data-mode="pitch"]) .ttNav .lucide-sun {
   color: var(--tt-ink);
   font-weight: 700;
 }
-.ttPicker {
-  margin-top: clamp(20px, 3.2vh, 36px);
-  max-width: 535px;
-}
-.ttPickHead,
-.ttPickHead h2 {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.ttPickHead {
-  justify-content: space-between;
-  margin-bottom: 10px;
-}
-.ttPickHead h2 {
-  font-size: 18px;
-  font-weight: 730;
-  letter-spacing: -0.035em;
-}
-.ttPickHead h2 span {
-  padding: 5px 10px;
-  border-radius: 22px;
-  background: var(--tt-tag);
-  font-size: 14px;
-  font-weight: 650;
-  letter-spacing: 0.01em;
-}
-.ttPickHead .ttQuiet {
-  font-size: 15px;
-  height: 34px;
-}
-.ttPickHead .ttQuiet svg {
-  width: 16px;
-  height: 16px;
-  stroke-width: 2.3;
-}
-.ttTags {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-}
-.ttTags button {
-  position: relative;
-  border: 1.6px solid var(--tt-ink);
-  border-radius: 15px;
-  padding: 0 9px;
-  height: clamp(48px, 6.2vh, 58px);
-  background: var(--tt-paper);
-  gap: 9px;
-  box-shadow: 0 3px 0 var(--tt-ink);
-  font-weight: 660;
-  letter-spacing: -0.035em;
-  min-width: 0;
-}
-.ttTags .ttLabel {
-  overflow-wrap: anywhere;
-  white-space: normal;
-  line-height: 1.04;
-}
-.ttTags button[data-long="true"] .ttLabel {
-  font-size: 13px;
-}
-.ttTags button[data-wide="true"] {
-  gap: 5px;
-  padding-inline: 4px;
-}
-.ttGlyph {
-  display: block;
-  flex-shrink: 0;
-  width: 29px;
-  height: 29px;
-  transform: rotate(-6deg);
-}
-.ttGlyph svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-.ttTags button:nth-child(2n) .ttGlyph {
-  transform: rotate(5deg);
-}
-.ttTags button[data-wide="true"] .ttGlyph {
-  width: 23px;
-  height: 23px;
-}
-html[data-mode="pitch"] .ttTags button:not([aria-pressed="true"]) .ttGlyph {
-  filter: drop-shadow(1px 0 #faf8ed) drop-shadow(-1px 0 #faf8ed)
-    drop-shadow(0 1px #faf8ed) drop-shadow(0 -1px #faf8ed);
-}
 @media (hover: hover) {
-  .ttTags button:hover:not(:disabled):not([aria-pressed="true"]) {
-    background: color-mix(in srgb, var(--chip) 30%, var(--tt-paper));
-    transform: translateY(-2px);
-    box-shadow: 0 5px var(--tt-ink);
-  }
-  .ttBox:hover,
-  .ttCustom button:hover:not(:disabled) {
+  .ttBox:hover {
     transform: translateY(-2px);
   }
 }
-.ttTags button[aria-pressed="true"] {
-  color: #171519;
-  background: var(--chip);
-  transform: translateY(2px);
-  box-shadow: 0 1px var(--tt-ink);
-}
-.ttTags button:disabled {
-  opacity: 0.59;
-}
-.ttTick {
-  position: absolute;
-  right: -5px;
-  top: -7px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  width: 21px;
-  height: 21px;
-  background: #171519;
-  color: #fff;
-  border: 1.5px solid var(--tt-bg);
-}
-.ttTick svg {
-  width: 13px;
-  height: 13px;
-  stroke-width: 3.5;
-}
-.twins .ttCustom,
 .twins .ttName {
   display: flex;
   align-items: center;
@@ -298,11 +152,11 @@ html[data-mode="pitch"] .ttTags button:not([aria-pressed="true"]) .ttGlyph {
   margin: 18px 0 0;
   gap: 7px;
 }
-.twins :is(.ttCustom, .ttName):focus-within {
+.twins .ttName:focus-within {
   border-color: var(--tt-ink);
   box-shadow: 0 0 0 1px var(--tt-ink);
 }
-.twins :is(.ttCustom, .ttName) input {
+.twins .ttName input {
   padding: 0;
   margin: 0;
   background: transparent;
@@ -318,23 +172,6 @@ html[data-mode="pitch"] .ttTags button:not([aria-pressed="true"]) .ttGlyph {
 .twins input::placeholder {
   color: var(--tt-sub);
   opacity: 0.86;
-}
-.ttCustom button {
-  border-radius: 10px;
-  width: 38px;
-  height: 38px;
-  border: 0;
-  background: var(--tt-ink);
-  color: var(--tt-bg);
-}
-.ttCustom button:disabled {
-  color: var(--tt-ink);
-  background: var(--tt-tag);
-  opacity: 1;
-}
-.ttCustom button svg {
-  width: 21px;
-  height: 21px;
 }
 .ttHint {
   color: #ae392c;
@@ -354,11 +191,6 @@ html[data-mode="pitch"] .ttHint {
   gap: 10px;
   letter-spacing: -0.03em;
   font-size: 19px;
-}
-.ttPicker .ttMain {
-  margin-top: 18px;
-  height: 51px;
-  width: 100%;
 }
 .ttMain svg {
   width: 21px;
@@ -463,9 +295,6 @@ html[data-mode="pitch"] .ttMain svg {
 .ttSticker {
   transition: transform 0.32s;
 }
-.ttBoard:not(.ttResult) .ttScene {
-  padding: 0;
-}
 .ttMachine {
   display: block;
   width: 112%;
@@ -482,7 +311,6 @@ html[data-mode="pitch"] .ttMain svg {
   width: 100%;
   height: 100%;
 }
-.ttGlyph svg:not(.lucide),
 .ttLanded svg svg:not(.lucide) {
   stroke-width: 2.45;
 }
@@ -548,16 +376,6 @@ html[data-mode="pitch"] .ttMain svg {
   }
   .ttMachine[data-picks="3"] .ttOrbit {
     animation: ttBoop 0.58s ease-out;
-  }
-  .ttTags button:not([aria-pressed="true"]) .ttGlyph {
-    animation: ttKeyIn 0.28s var(--delay) both;
-  }
-  .ttTags button[aria-pressed="true"] .ttGlyph,
-  .ttTick {
-    animation: ttBoop 0.36s cubic-bezier(0.25, 0.56, 0.38, 1.33) backwards;
-  }
-  .ttPicker .ttRevealButton {
-    animation: ttReady 0.43s cubic-bezier(0.2, 0.78, 0.23, 1.32) both;
   }
   .ttReveal .ttStack {
     animation: ttUnwrap 0.91s cubic-bezier(0.23, 0.72, 0.26, 1) backwards;
@@ -850,45 +668,6 @@ html[data-mode="pitch"] .ttResult h1 span::before {
   background: #b5edc9;
   color: #171519;
 }
-.ttFeed {
-  margin: 20px auto 60px;
-  border-top: 1.5px solid var(--tt-line);
-  padding-top: 26px;
-  width: min(83%, 1160px);
-}
-.ttFeed h2 {
-  margin: 0 0 20px;
-  font-size: 26px;
-}
-.ttFeed > div {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 24px;
-}
-.ttFeed a {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.ttFeed a:hover strong {
-  text-decoration: underline;
-}
-.ttFeed span {
-  font-size: 14px;
-  color: var(--tt-sub);
-}
-.ttFeed span:first-child {
-  font-weight: 650;
-}
-.ttFeed span svg {
-  width: 15px;
-}
-.ttFeed strong {
-  font-weight: 670;
-  font-size: 18px;
-}
 .ttFoot {
   font-size: 14px;
   color: var(--tt-sub);
@@ -933,25 +712,11 @@ html[data-mode="pitch"] .ttResult h1 span::before {
   background: #14131878;
 }
 @media (max-width: 1130px) {
-  .ttBoard,
-  .ttFeed {
+  .ttBoard {
     width: 90%;
   }
   .ttBoard {
     column-gap: 6%;
-  }
-  .ttTags {
-    gap: 11px 8px;
-  }
-  .ttTags button {
-    font-size: 15px;
-    padding: 0 6px;
-    gap: 6px;
-    height: 40px;
-  }
-  .ttGlyph {
-    width: 25px;
-    height: 25px;
   }
 }
 @media (max-width: 830px) {
@@ -979,27 +744,10 @@ html[data-mode="pitch"] .ttResult h1 span::before {
     gap: 0 2%;
     padding: 30px 0 25px;
   }
-  .ttBoard .ttHeader {
-    display: contents;
-  }
   .ttBoard h1 {
     font-size: clamp(38px, 8.85vw, 56px);
     line-height: 1.045;
     margin-bottom: 0;
-  }
-  .ttBoard:not(.ttResult) h1 {
-    text-wrap: wrap;
-  }
-  .ttHeader h1 span {
-    white-space: nowrap;
-  }
-  .ttHeader .ttIntro,
-  .ttHeader .ttHint {
-    grid-column: 1/-1;
-    max-width: none;
-  }
-  .ttHeader .ttHint {
-    grid-row: 3;
   }
   .ttIntro {
     font-size: 17px;
@@ -1014,13 +762,6 @@ html[data-mode="pitch"] .ttResult h1 span::before {
   }
   .ttRays {
     display: none;
-  }
-  .ttControls {
-    grid-column: 1/-1;
-  }
-  .ttPicker {
-    max-width: none;
-    margin-top: 21px;
   }
   .ttFoot {
     padding: 16px 0 calc(66px + env(safe-area-inset-bottom));
@@ -1052,14 +793,6 @@ html[data-mode="pitch"] .ttResult h1 span::before {
   }
   .ttKicker {
     display: none;
-  }
-  .ttFeed {
-    width: min(90%, 570px);
-    margin-bottom: 20px;
-  }
-  .ttFeed > div {
-    grid-template-columns: 1fr;
-    gap: 20px;
   }
   .ttDetails .ttName {
     margin-top: 14px;
@@ -1095,93 +828,17 @@ html[data-mode="pitch"] .ttResult h1 span::before {
     width: 20px;
   }
 }
-@media (min-width: 831px) and (max-width: 1000px), (max-width: 530px) {
-  .ttTags {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 11px 8px;
-  }
-  .twins .ttTags button {
-    flex-direction: column;
-    height: 72px;
-    font-size: 14px;
-    gap: 5px;
-    padding: 3px;
-    border-radius: 14px;
-  }
-  .ttTags .ttGlyph {
-    width: 28px;
-    height: 28px;
-  }
-  .ttTags button[data-wide="true"] .ttLabel {
-    font-size: 12px;
-  }
-  .ttTags button[data-long="true"] .ttLabel {
-    font-size: 12px;
-  }
-  .ttTags button[data-long="true"] .ttGlyph {
-    display: none;
-  }
-}
-@media (max-width: 830px) {
-  .ttBoard:not(.ttResult) {
-    grid-template-columns: minmax(0, 1fr) 39%;
-    padding-top: 9px;
-  }
-  .ttBoard:not(.ttResult) .ttMachine {
-    width: 111%;
-    margin-left: -7%;
-  }
-  .ttBoard:not(.ttResult) .ttIntro {
-    margin-top: 14px;
-  }
-}
 @media (max-width: 500px) {
-  .ttBoard:not(.ttResult) h1 {
-    font-size: clamp(37px, 10vw, 52px);
-    letter-spacing: -0.056em;
-  }
-  .ttHeader h1 span {
-    display: table;
-  }
   .ttScene .ttStack {
     width: 92%;
-  }
-  .ttHeader .ttIntro {
-    margin-top: 25px;
   }
   .ttNav .ttQuiet svg {
     display: none;
   }
-  .ttPicker .ttMain {
-    height: 53px;
-    font-size: 18px;
-  }
-  .ttPickHead h2 {
-    font-size: 17px;
-  }
 }
 @media (max-width: 380px) {
-  .ttPickHead,
-  .ttPickHead h2 {
-    gap: 6px;
-    white-space: nowrap;
-  }
-  .ttPickHead h2 {
-    font-size: 16px;
-  }
-  .ttPickHead h2 span {
-    padding: 5px 7px;
-    font-size: 13px;
-  }
-  .ttPickHead .ttQuiet {
-    font-size: 14px;
-  }
   .ttNav {
     gap: 11px;
-  }
-  .twins .ttTags button {
-    font-size: 13px;
-    height: 63px;
   }
   .ttNav .ttBrand {
     font-size: 26px;
@@ -1201,9 +858,6 @@ html[data-mode="pitch"] .ttResult h1 span::before {
 @media (max-width: 345px) {
   .ttResult .ttMain svg {
     display: none;
-  }
-  .ttBoard:not(.ttResult) h1 {
-    font-size: 34px;
   }
 }
 .ttDialog.ttExport {
@@ -1274,6 +928,10 @@ html[data-mode="pitch"] .ttResult h1 span::before {
   margin: 15px 0;
 }
 .ttSwitch button {
+  white-space: normal;
+  height: auto;
+  min-height: 40px;
+  line-height: 1.2;
   color: var(--tt-ink);
   border: 1.5px solid currentColor;
   background: var(--tt-paper);
@@ -1299,16 +957,13 @@ html[data-mode="pitch"] .ttResult h1 span::before {
   .ttMeter i {
     animation: ttFill 1.3s cubic-bezier(0.22, 0.8, 0.35, 1) both;
   }
-  .ttPairs > div:not(:first-child),
-  .ttDeal a {
+  .ttPairs > div:not(:first-child) {
     animation: ttDrop 0.45s cubic-bezier(0.21, 0.85, 0.35, 1.22) both;
   }
-  .ttPairs > div:nth-child(2),
-  .ttDeal a:nth-child(2) {
+  .ttPairs > div:nth-child(2) {
     animation-delay: 0.16s;
   }
-  .ttPairs > div:nth-child(3),
-  .ttDeal a:nth-child(3) {
+  .ttPairs > div:nth-child(3) {
     animation-delay: 0.33s;
   }
   .ttPairs > div:nth-child(4) {

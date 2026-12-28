@@ -6,7 +6,7 @@ import "./play.css";
 export const metadata = meta(
   "/twins",
   "Are we internet twins? · Unfeed",
-  "Play three quick rounds or pick your own topics. Reveal your card and compare your taste with a friend. No account needed.",
+  "Choose between real posts, unlock your internet mix and challenge a friend. See your match and save a feed you both helped shape.",
   "twins",
 );
 

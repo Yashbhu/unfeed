@@ -30,14 +30,16 @@ export default function Privacy() {
         </p>
         <h2>Internet Twins</h2>
         <p>
-          Your three choices and optional nickname make your card. Anyone with
-          an invite link can read that card. A shared result link contains both
-          cards. These details live after the # in the link. Opening one does
-          not send the cards to our server. When you create a card or compare
-          tastes, we use the selected topics to rank posts in our existing
-          library. We do not save them to your profile or send them to search
-          providers. The same Mindcase start and completion rules apply to this
-          feed. The match score uses only the choices on the two cards.
+          Matchups come from Unfeed’s verified library. Picks stay in the page
+          until you reveal your card. Ranking a feed sends the selected topics
+          to Unfeed, without your nickname. It does not request a provider search.
+          Saving a feed adds the topics you confirm to your private library.
+          Anyone with your link can read the included topics and nickname.
+          Invitations may include alternative topics so a friend can play
+          the same matchups. Result links include both sets of picks.
+          The cards live after the # in the link. Opening a result does not
+          send those topics to the server until you open the mix.
+          The same Mindcase start and completion rules apply when building a feed.
         </p>
         <h2>Traffic and speed</h2>
         <p>

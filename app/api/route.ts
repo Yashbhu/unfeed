@@ -35,6 +35,8 @@ export async function POST(req: NextRequest) {
       body?.op === "read" ||
       body?.op === "compare" ||
       body?.op === "twinFeed" ||
+      body?.op === "twinDeck" ||
+      body?.op === "twinMix" ||
       body?.op === "indexSearch" ||
       body?.op === "friendSearch" ||
       (body?.op === "conversation" && !body.change) ||

@@ -1,6 +1,6 @@
 import { encode } from "uqr";
 import { useId, useMemo } from "react";
-import { kinds, match, persona, type Taste } from "../../lib/twins";
+import { cardIdentity, match, mixProfile, type Taste } from "../../lib/twins";
 import { ink, Mascot, Star } from "./art";
 
 const edge =
@@ -109,15 +109,14 @@ export function TasteCard({
   url?: string;
 }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
-  const kind = persona(profile.picks);
-  const { title, color } = kinds[kind];
-  const duo = friend && match(profile.picks, friend.picks);
+  const { kind, title, color } = cardIdentity(profile);
+  const duo = friend && match(profile.picks, friend.picks, profile.v === 2);
   const label = duo ? duo.score + "% match" : hidden ? "Mystery card" : title;
   const actor = (profile: Taste, x: number, y: number, scale: number) => (
     <g
       transform={`translate(${x} ${y}) scale(${scale} ${Math.abs(scale)}) rotate(-6)`}
     >
-      <Mascot kind={persona(profile.picks)} />
+      <Mascot kind={cardIdentity(profile).kind} />
     </g>
   );
   const bg = hidden ? "#c5aeff" : color;
@@ -153,10 +152,7 @@ export function TasteCard({
         <g clipPath={`url(#${id}art)`}>
           <rect width="420" height="320" fill={bg} />
           {friend && (
-            <path
-              d="M254 0L168 320H420V0Z"
-              fill={kinds[persona(friend.picks)].color}
-            />
+            <path d="M254 0L168 320H420V0Z" fill={cardIdentity(friend).color} />
           )}
           <Lines color={paper} />
           <rect width="420" height="320" fill={`url(#${id}dots)`} />
@@ -245,18 +241,47 @@ export function TasteCard({
           )}
         </g>
         <path d="M0 319H420" stroke={ink} strokeWidth="3.5" />
-        <text
-          x="210"
-          y="376"
-          textAnchor="middle"
-          fontWeight="850"
-          stroke={ink}
-          strokeWidth=".75"
-          fontSize={duo ? 52 : title.length > 15 ? 39 : 42}
-          letterSpacing="-1.1"
-        >
-          {label}
-        </text>
+        {profile.v === 2 && !hidden && !duo && (
+          <g>
+            {mixProfile(profile.picks).groups.map((g, i, a) => {
+              const w = 420 / profile.picks.length;
+              return (
+                <rect
+                  key={g.label}
+                  x={w * a.slice(0, i).reduce((t, b) => t + b.terms.length, 0)}
+                  y="321"
+                  width={w * g.terms.length}
+                  height="11"
+                  fill={g.color}
+                />
+              );
+            })}
+          </g>
+        )}
+        {!hidden &&
+        !duo &&
+        (title.length > 16 || /[^\x00-\xff]/.test(title)) ? (
+          <Fit
+            text={title.length > 30 ? title.slice(0, 29) + "…" : title}
+            size={34}
+            x={210}
+            y={376}
+            max={360}
+          />
+        ) : (
+          <text
+            x="210"
+            y="376"
+            textAnchor="middle"
+            fontWeight="850"
+            stroke={ink}
+            strokeWidth=".75"
+            fontSize={duo ? 52 : title.length > 15 ? 39 : 42}
+            letterSpacing="-1.1"
+          >
+            {label}
+          </text>
+        )}
         <Fit
           x={210}
           y={412}
@@ -264,12 +289,14 @@ export function TasteCard({
           size={18}
           text={
             friend
-              ? (profile.name || kinds[kind].title) +
+              ? (profile.name || title) +
                 "  ×  " +
-                (friend.name || kinds[persona(friend.picks)].title)
+                (friend.name || cardIdentity(friend).title)
               : hidden
                 ? "Pick three to reveal their taste"
-                : profile.picks.join("  •  ")
+                : profile.picks.join("  •  ").length > 40
+                  ? profile.picks.length + " interests · Internet Twins"
+                  : profile.picks.join("  •  ")
           }
         />
         <path

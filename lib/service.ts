@@ -1,3 +1,4 @@
+import { deckRequest, mixRequest, twinDeck, twinMix } from "./twin-library";
 import { twinFeed } from "./twin-feed";
 import { validPicks } from "./twins";
 import { AccountError } from "./account";
@@ -60,6 +61,8 @@ const readerView = z
   .strict();
 const tastePicks = z.array(z.string().max(24)).length(3).refine(validPicks);
 const request = z.discriminatedUnion("op", [
+  deckRequest,
+  mixRequest,
   z
     .object({
       op: z.literal("twinFeed"),
@@ -232,6 +235,8 @@ export async function service(
   warmHome?: Defer,
 ) {
   const b = request.parse(input);
+  if (b.op === "twinDeck") return twinDeck(person, b.page);
+  if (b.op === "twinMix") return twinMix(person, b.picks, b.friend);
   if (b.op === "twinFeed") return twinFeed(person, b.picks, b.friend);
   if (b.op === "indexSearch")
     return { entries: await searchIndex(b.term, b.source) };

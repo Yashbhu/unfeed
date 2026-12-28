@@ -10,9 +10,11 @@ See [feed performance](PERFORMANCE.md) for the request flow, caching boundaries,
 
 ## Internet Twins
 
-Open `/twins` or choose **Find your internet twin** on the homepage. The skippable opening and reveal respect reduced motion. **Quick play** asks three questions. Tap an answer or press 1–4, use **More options** to change the choices, and tap a previous pick to edit it. **Pick topics** lets you select interests directly or type your own. Switching modes preserves picks and Shuffle pins selected topics. Both modes use the same scoring. **Reveal my card** flips the card over. **Challenge a friend** shares an invitation. **Pass the phone** lets a second player choose on the same device. Each exact match earns two points and each remaining pair from the same category earns one, out of six. **Save image** creates a PNG with a QR code for the invitation or the two-person result.
+Open `/twins` or choose **Find your internet twin**. Keep a post’s topic with a tap or keys 1 and 2. A new pair favors one related post and one discovery. Use **Neither** to skip, **Undo** to revisit a decision or **Pick topics** to browse suggestions and add your own. Reveal your card after three picks or keep going up to eight. **Challenge a friend** sends your topic matchups. **Pass the phone** works on one device. Posts can change. Unavailable replays show **Topic only**.
 
-Anyone with a link or QR code can read the included picks and optional nicknames. The link stores them in a URL fragment. The browser calculates the score and sends only the picks to `twinFeed` to rank up to three posts from the existing library. It prioritizes shared topics and verified Mindcase imports, respects the reader's filters and never starts a paid search. Opening a shared result displays the two cards without running another feed request.
+Exact matches earn two points, related interests one, and each pick is used once. The score divides points by the total number of picks across both cards. Older links retain the original scoring. Anyone with a link or QR code can read the included interests, alternatives and optional nicknames in the URL fragment. A two-person result omits alternatives.
+
+`twinDeck` reads recent verified posts from the library. Answers stay on the device until reveal. `twinMix` takes only the chosen topics, respects muted terms, platform settings and hidden posts, and returns up to 24 matches. Neither starts provider searches. A shared result waits for **Open our mix**. Compare both feeds or save an editable, private copy of either player’s feed or the combined mix. Guest saves stay with that browser. Shared interests get first priority for the eight slots, followed by alternating picks.
 
 ## Editing and exploring
 

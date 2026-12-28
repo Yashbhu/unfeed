@@ -1,6 +1,6 @@
 // The quiz is versioned with its links. Keep the scoring independent of the
 // changing feed index so that two people opening a result see the same score.
-export type Taste = { name: string; picks: string[] };
+export type Taste = { name: string; picks: string[]; v?: 2; rivals?: string[] };
 export const kinds = {
   sound: {
     title: "The Crate Digger",
@@ -181,37 +181,6 @@ export const suggestions = [
     "DIY",
   ],
 ];
-// Preserve the position of every pick through shuffle and custom entry.
-// Only the vacant keys get replaced. The order of picks still breaks ties.
-export function topicDeck(current: string[], page: string[], picks: string[]) {
-  const chosen = new Map(picks.map((tag) => [keyOf(tag), tag]));
-  const keys = current.map((tag) => chosen.get(keyOf(tag)));
-  for (const tag of picks) {
-    if (!keys.includes(tag)) keys[keys.indexOf(undefined)] = tag;
-  }
-  const rest = page.filter((tag) => !chosen.has(keyOf(tag)));
-  let i = 0;
-  return keys.map((tag) => tag ?? rest[i++]);
-}
-
-// Continue from the last unpinned suggestion. Jumping 12 at a time skips
-// the end of each page when one or more buttons are occupied by picks.
-const catalogue = suggestions.flat();
-export function nextTopics(keys: string[], picks: string[]) {
-  const pinned = new Set(picks.map(keyOf));
-  const remaining = catalogue.filter((tag) => !pinned.has(keyOf(tag)));
-  const last = keys
-    .slice()
-    .reverse()
-    .find((tag) => remaining.includes(tag));
-  const start = last ? remaining.indexOf(last) + 1 : 0;
-  return topicDeck(
-    keys,
-    remaining.slice(start).concat(remaining.slice(0, start)),
-    picks,
-  );
-}
-
 function label(value: unknown, limit: number) {
   return (
     typeof value === "string" &&
@@ -231,8 +200,148 @@ export function validPicks(picks: unknown): picks is string[] {
     new Set(picks.map(keyOf)).size === 3
   );
 }
-export function match(a: string[], b: string[]) {
-  // Reserve every exact match before pairing related topics, one to one.
+// V1 links keep the original categories. A V2 card is an order-independent
+// mix. Related picks can earn partial credit, unknown terms only exact credit.
+export const mixLimit = 8;
+export const mixTopic = (s: unknown): s is string => label(s, 32);
+export function mixPicks(value: unknown): value is string[] {
+  return (
+    Array.isArray(value) &&
+    value.length >= 3 &&
+    value.length <= mixLimit &&
+    value.every(mixTopic) &&
+    new Set(value.map(keyOf)).size === value.length
+  );
+}
+const lanes: [string, Kind, string][] = [
+  [
+    "Music",
+    "sound",
+    kinds.sound.tags +
+      "|DJ|Soundtrack|Songwriting|Synths|Gigs|Record collecting",
+  ],
+  [
+    "Film",
+    "screen",
+    kinds.screen.tags +
+      "|Movie|Horror films|Movie reviews|Filmmaking|Movie trailers",
+  ],
+  [
+    "Games",
+    "play",
+    "Gaming|Chess|Indie games|Esports|Games|Game design|Speedrunning|RPGs|Minecraft|Roblox|Fortnite|Nintendo|Pokémon|PlayStation|Xbox|Steam|Video games",
+  ],
+  [
+    "Sport",
+    "play",
+    "Football|Cricket|F1|Sports|Basketball|Tennis|Formula 1|Soccer|Badminton|Skating|Surfing|NBA|Baseball|Golf|Racing|MMA",
+  ],
+  [
+    "Tech",
+    "build",
+    kinds.build.tags +
+      "|Software|Developers|Web dev|JavaScript|TypeScript|Programming|Rust|LLMs|Machine learning|AI agents|Self hosting|Keyboards|Computers|Smartphones|Android|iPhone",
+  ],
+  [
+    "Science",
+    "build",
+    "Science|Space|Physics|Math|Biology|Astronomy|NASA|Chemistry|Astronauts|Neuroscience|Climate",
+  ],
+  [
+    "Art",
+    "art",
+    kinds.art.tags +
+      "|Crafts|DIY|Artists|Ceramics|Pottery|Graphic design|Sculpture|Watercolor|Sewing|Typography|Digital art|Street photography",
+  ],
+  [
+    "Books",
+    "art",
+    "Books|Writing|Poetry|Fiction|Literature|Comics|Reading|Novels|Authors|Book reviews",
+  ],
+  [
+    "Style",
+    "art",
+    "Fashion|Sneakers|Skincare|Makeup|Beauty|Haircare|Streetwear|Thrifting|Nails|Perfume|Style|Outfits|Cosmetics",
+  ],
+  [
+    "Travel",
+    "roam",
+    kinds.roam.tags + "|Backpacking|Road trips|Hotels|Tourism",
+  ],
+  [
+    "Nature",
+    "roam",
+    "Wildlife|Pets|Dogs|Cats|Nature|Gardening|Birds|Animals|Plants|Cat|Dog|Aquariums|Birding",
+  ],
+  [
+    "Food",
+    "roam",
+    "Cooking|Food|Street food|Coffee|Baking|Restaurants|Recipes|Pizza|Pasta|Tea|Espresso|Cuisine|Sushi|Bread",
+  ],
+  [
+    "Fitness",
+    "roam",
+    "Fitness|Running|Cycling|Gym|Yoga|Climbing|Workouts|Pilates|Lifting|Marathon",
+  ],
+  [
+    "Culture",
+    "wild",
+    "Memes|Podcasts|Comedy|Standup|Internet culture|History|Language|Philosophy|Stand-up|Humor",
+  ],
+];
+const domains = new Map<string, { label: string; kind: Kind; term: string }>();
+for (const [label, kind, words] of lanes)
+  for (const term of words.split("|"))
+    domains.set(keyOf(term), { label, kind, term });
+export const knownTerms = [...domains.values()]
+  .map((d) => d.term)
+  .sort((a, b) => b.length - a.length);
+export function lane(topic: string) {
+  const key = keyOf(topic);
+  const parts = key.split(/[\s-]+/);
+  return domains.get(key) ?? parts.map((p) => domains.get(p)).find(Boolean);
+}
+export function mixProfile(picks: string[]) {
+  const buckets = new Map<
+    string,
+    { label: string; kind: Kind; terms: string[]; color: string }
+  >();
+  for (const term of picks) {
+    const hit = lane(term);
+    const label = hit?.label ?? term;
+    const kind = hit?.kind ?? "wild";
+    const group = buckets.get(keyOf(label)) ?? {
+      label,
+      kind,
+      terms: [] as string[],
+      color: kinds[kind].color,
+    };
+    group.terms.push(term);
+    buckets.set(keyOf(label), group);
+  }
+  const groups = [...buckets.values()].sort(
+    (a, b) =>
+      b.terms.length - a.terms.length ||
+      (keyOf(a.label) < keyOf(b.label) ? -1 : 1),
+  );
+  const top = groups[0];
+  const title =
+    groups.length === 1
+      ? top.label + " deep dive"
+      : groups
+          .slice(0, 3)
+          .map((g) => g.label)
+          .join(" + ");
+  return { groups, title, kind: top.kind, color: top.color };
+}
+export function cardIdentity(taste: Taste) {
+  const kind = persona(taste.picks);
+  if (taste.v === 2) return mixProfile(taste.picks);
+  return { ...kinds[kind], kind };
+}
+export function match(a: string[], b: string[], modern = false) {
+  const group = (s: string) =>
+    modern ? lane(s)?.label : family(s) === "wild" ? undefined : family(s);
   const other = new Map(b.map((t) => [keyOf(t), t]));
   const pairs = a.map((left) => {
     const right = other.get(keyOf(left)) ?? "";
@@ -240,35 +349,40 @@ export function match(a: string[], b: string[]) {
     return { left, right, points: right ? 2 : 0 };
   });
   for (const pair of pairs) {
-    if (pair.points || family(pair.left) === "wild") continue;
-    const right = [...other.values()].find(
-      (t) => family(t) === family(pair.left),
-    );
+    const label = group(pair.left);
+    if (pair.points || !label) continue;
+    const right = [...other.values()].find((t) => group(t) === label);
     if (right) {
       other.delete(keyOf(right));
       Object.assign(pair, { right, points: 1 });
     }
   }
-  for (const pair of pairs)
-    if (!pair.right) {
-      const [k, v] = [...other][0];
-      pair.right = v;
-      other.delete(k);
-    }
+  const rest = [...other.values()];
+  for (const pair of pairs) if (!pair.right) pair.right = rest.shift() ?? "";
+  for (const right of rest) pairs.push({ left: "", right, points: 0 });
   return {
-    score: Math.round((pairs.reduce((sum, p) => sum + p.points, 0) * 100) / 6),
+    score: Math.round(
+      (pairs.reduce((sum, p) => sum + p.points, 0) * 100) /
+        (a.length + b.length),
+    ),
     pairs,
   };
 }
 
-// Keep the card in a fragment, outside HTTP requests, logs and social previews.
-// The payload is intentionally readable by anyone who receives the link.
+// Only the private URL fragment carries nicknames and unchosen alternatives.
+// A two-person result does not need the challenge replay data.
 export function invite(...profiles: Taste[]) {
-  const bytes = new TextEncoder().encode(
-    JSON.stringify(profiles.map(({ name, picks }) => [name, ...picks])),
+  const v2 = profiles.some((p) => p.v === 2);
+  const rows = profiles.map(({ name, picks, rivals }) =>
+    v2
+      ? profiles.length === 1 && rivals?.some(Boolean)
+        ? [name, picks, rivals]
+        : [name, picks]
+      : [name, ...picks],
   );
+  const bytes = new TextEncoder().encode(JSON.stringify(rows));
   return (
-    "#v1=" +
+    (v2 ? "#v2=" : "#v1=") +
     btoa(String.fromCharCode(...bytes))
       .replaceAll("+", "-")
       .replaceAll("/", "_")
@@ -277,7 +391,13 @@ export function invite(...profiles: Taste[]) {
 }
 export function parseInvite(hash: string): Taste[] | null {
   if (!hash) return [];
-  if (!/^#v1=[a-zA-Z0-9_-]{1,1024}$/.test(hash)) return null;
+  const modern = hash.startsWith("#v2=");
+  if (
+    !(
+      modern ? /^#v2=[a-zA-Z0-9_-]{1,2600}$/ : /^#v1=[a-zA-Z0-9_-]{1,1024}$/
+    ).test(hash)
+  )
+    return null;
   try {
     const raw = atob(hash.slice(4).replaceAll("-", "+").replaceAll("_", "/"));
     const rows = JSON.parse(
@@ -288,10 +408,26 @@ export function parseInvite(hash: string): Taste[] | null {
     if (!Array.isArray(rows) || rows.length < 1 || rows.length > 2) return null;
     const out: Taste[] = [];
     for (const row of rows) {
-      if (!Array.isArray(row)) return null;
-      const [name, ...picks] = row;
-      if (!validName(name) || !validPicks(picks)) return null;
-      out.push({ name, picks });
+      if (!Array.isArray(row) || !validName(row[0])) return null;
+      const [name, ...rest] = row;
+      if (!modern) {
+        if (!validPicks(rest)) return null;
+        out.push({ name, picks: rest });
+        continue;
+      }
+      const [picks, rivals] = rest;
+      if (!mixPicks(picks) || rest.length > 2) return null;
+      if (
+        rivals !== undefined &&
+        (rows.length !== 1 ||
+          !Array.isArray(rivals) ||
+          rivals.length !== picks.length ||
+          !rivals.every(
+            (r, i) => r === "" || (mixTopic(r) && keyOf(r) !== keyOf(picks[i])),
+          ))
+      )
+        return null;
+      out.push({ v: 2, name, picks, ...(rivals ? { rivals } : {}) });
     }
     return out;
   } catch {

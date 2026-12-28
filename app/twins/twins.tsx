@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
-  ArrowUpRight,
   Check,
   CircleHelp,
   Download,
@@ -18,115 +17,24 @@ import {
 import {
   clean,
   invite,
-  kinds,
+  cardIdentity,
   match,
   parseInvite,
-  persona,
   validName,
   type Taste,
 } from "../../lib/twins";
 import { FeedRun, differentSelection } from "../../lib/feed-run";
-import type { TwinPost } from "../../lib/twin-feed";
-import { api } from "../client-api";
+import type { Choice } from "../../lib/twin-deal";
+import { ResultFeed, MixSummary } from "./mix";
 import { DarkMode } from "../dark-mode";
 import { TasteCard, cardPNG } from "./card";
 import { SparkSticker } from "./art";
-import { PickMachine } from "./machine";
-import { Launch } from "./launch";
-import { Picker } from "./picker";
 
-type Result = { mine: Taste; other?: Taste; run?: FeedRun };
-function ResultFeed({ mine, other, run }: Result) {
-  const [view, switchView] = useState(0);
-  const picks = view === 2 && other ? other.picks : mine.picks;
-  const friend = view === 0 ? other?.picks : undefined;
-  const [posts, setPosts] = useState<TwinPost[]>();
-  const [failed, fail] = useState(false);
-  const [revision, retry] = useState(0);
-  useEffect(() => {
-    setPosts(undefined);
-    fail(false);
-    const controller = new AbortController();
-    api({ op: "twinFeed", picks, friend }, controller.signal)
-      .then(({ posts }) => {
-        if (!controller.signal.aborted) setPosts(posts);
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) fail(true);
-      });
-    return () => controller.abort();
-  }, [picks, friend, revision]);
-  useEffect(() => {
-    if (view === 0 && posts?.some((p) => p.mindcase))
-      run?.result(false, posts.length);
-  }, [posts, run, view]);
-  return (
-    <section className="ttFeed" aria-label="Ranked posts" aria-live="polite">
-      <h2>{other ? "Swap feeds" : "Your three-pick feed"}</h2>
-      {other && (
-        <>
-          <p>
-            See what each of you would read, or find a post to send each other.
-          </p>
-          <nav className="ttSwitch" aria-label="Choose a feed">
-            {[
-              "Our mix",
-              mine.name || "My picks",
-              other.name || "Their picks",
-            ].map((label, i) => (
-              <button
-                key={i}
-                aria-pressed={view === i}
-                onClick={() => {
-                  if (i !== view) {
-                    setPosts(undefined);
-                    switchView(i);
-                  }
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </nav>
-        </>
-      )}
-      {failed ? (
-        <p>
-          Couldn’t reach the library.{" "}
-          <button
-            className="ttQuiet"
-            onClick={() => {
-              fail(false);
-              retry((n) => n + 1);
-            }}
-          >
-            Try again
-          </button>
-        </p>
-      ) : !posts ? (
-        <p>Finding posts in the Unfeed library…</p>
-      ) : !posts.length ? (
-        <p>No posts for these picks yet. Your card is ready to share.</p>
-      ) : (
-        <div key={view} className="ttDeal">
-          {posts.map((post) => (
-            <a key={post.url} href={post.url} target="_blank" rel="noreferrer">
-              <span>
-                {post.topic} · {post.source}
-                {post.mindcase && " via Mindcase"} <ArrowUpRight />
-              </span>
-              <strong>{post.title}</strong>
-              <span>{post.author}</span>
-            </a>
-          ))}
-        </div>
-      )}
-    </section>
-  );
-}
+import { Launch } from "./launch";
+import { Duel } from "./duel";
 
 function Score({ mine, other }: { mine: Taste; other: Taste }) {
-  const { score, pairs } = match(mine.picks, other.picks);
+  const { score, pairs } = match(mine.picks, other.picks, mine.v === 2);
   const [shown, setShown] = useState(score);
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -150,9 +58,9 @@ function Score({ mine, other }: { mine: Taste; other: Taste }) {
       </h1>
       <p className="ttIntro">
         {score === 100
-          ? "Internet twins. You picked the same three interests."
+          ? "Internet twins. Every pick matched."
           : score >= 66
-            ? "You’d send each other the same posts."
+            ? "You share most of your interests."
             : score >= 33
               ? "A little overlap and a lot to show each other."
               : "Two very different corners of the internet."}
@@ -162,17 +70,17 @@ function Score({ mine, other }: { mine: Taste; other: Taste }) {
       </div>
       <div className="ttPairs">
         <div>
-          <b>{mine.name || kinds[persona(mine.picks)].title}</b>
+          <b>{mine.name || cardIdentity(mine).title}</b>
           <Heart />
-          <b>{other.name || kinds[persona(other.picks)].title}</b>
+          <b>{other.name || cardIdentity(other).title}</b>
         </div>
         {pairs.map(({ left, right, points }) => (
-          <div key={left}>
-            <span>{left}</span>
+          <div key={left || right}>
+            <span>{left || "—"}</span>
             <em data-pts={points}>
               {["Different", "Related", "Same"][points]}
             </em>
-            <span>{right}</span>
+            <span>{right || "—"}</span>
           </div>
         ))}
       </div>
@@ -200,29 +108,24 @@ function Help({ pop }: { pop: React.RefObject<HTMLDialogElement | null> }) {
         </button>
         <h2 id="ttHow">How it works</h2>
         <p>
-          <b>Play three rounds.</b> Choose an answer or press 1–4. Tap a pick to
-          change it. Switch to Pick topics to choose interests directly or add
-          your own. Your choices carry over.
+          <b>Keep the one you’d read.</b> Each button names the interest you’ll
+          keep. Press 1 or 2, or tap Neither for another pair. The next round
+          looks for something related and something new.
         </p>
         <p>
-          <b>Reveal your card.</b> Your most common category sets your card.
-          Your first recognized pick breaks a tie. Add a nickname after the
-          reveal if you like.
+          <b>Make it yours.</b> Choose 3 to 8 interests or add your own in Pick
+          topics. Tap a pick to remove it. Reveal your card and try your feed.
         </p>
         <p>
-          <b>Compare with a friend.</b> Send an invite or pass them your phone.
-          They choose before they see your picks.
+          <b>Send a challenge.</b> Friends get your topic matchups where
+          possible. Posts can change. Each identical pick scores two points, a
+          related category scores one. Each pick counts once. Your score is the
+          percentage of all available points. Unknown interests match exactly.
         </p>
         <p>
-          <b>Check the score.</b> Each identical interest earns two points.
-          Related picks in the same category, like jazz and guitar, earn one.
-          Each pick counts once. We round your points out of six to a
-          percentage. Unrecognized topics only match exactly.
-        </p>
-        <p>
-          <b>Keep control.</b> Anyone with the link can read the cards it
-          contains. Only the topics are used to find posts in Unfeed’s library.
-          No sign-in or reading history required.
+          <b>Keep control.</b> Links contain your picks and any nickname. An
+          invite also includes the alternative topics. Only you decide whether
+          to save a private feed.
         </p>
       </article>
     </dialog>
@@ -230,8 +133,10 @@ function Help({ pop }: { pop: React.RefObject<HTMLDialogElement | null> }) {
 }
 
 export default function Twins() {
-  const [game, setGame] = useState(true);
-  const [picks, setPicks] = useState<string[]>([]);
+  const [manualMode, setMode] = useState(false);
+  const [choices, setChoices] = useState<Choice[]>([]);
+  const [ready, hydrated] = useState(false);
+  const [opened, openFeed] = useState(false);
   const [other, setOther] = useState<Taste>();
   const [done, setDone] = useState<Taste>();
   const [nickname, setName] = useState("");
@@ -248,7 +153,7 @@ export default function Twins() {
   const resultTitle = useRef<HTMLDivElement>(null);
   const name = clean(nickname);
   const mine = done && { ...done, name: validName(name) ? name : "" };
-  const identity = mine && kinds[persona(mine.picks)];
+  const identity = mine && cardIdentity(mine);
   const pair = !!mine && !!other;
   // A result only exists after hydration, so SSR never needs a request host.
   const url =
@@ -258,8 +163,9 @@ export default function Twins() {
         (other ? invite(other, mine) : invite(mine))
       : "";
   function reset() {
-    setGame(true);
-    setPicks([]);
+    setMode(false);
+    openFeed(false);
+    setChoices([]);
     setDone(undefined);
     setName("");
     setManual("");
@@ -281,6 +187,7 @@ export default function Twins() {
   useEffect(() => {
     const open = () => {
       const link = parseInvite(location.hash);
+      hydrated(true);
       reset();
       invalid(!link);
       setOther(link?.[0]);
@@ -306,7 +213,9 @@ export default function Twins() {
     return () => clearTimeout(timer);
   }, [status]);
 
-  function generate(topics: string[]) {
+  function generate() {
+    const topics = choices.map((c) => c.topic);
+    if (topics.length < (other?.picks.length ?? 3)) return;
     const chosen = [...topics, ...(other?.picks ?? [])];
     if (differentSelection(chosen, previous.current)) {
       const build = new FeedRun();
@@ -314,13 +223,22 @@ export default function Twins() {
       setRun(build);
       previous.current = chosen;
     }
-    setDone({ name: "", picks: topics });
+    setDone(
+      other && !other.v
+        ? { name: "", picks: topics }
+        : {
+            v: 2,
+            name: "",
+            picks: topics,
+            rivals: choices.map((c) => c.rival ?? ""),
+          },
+    );
   }
   async function send(copyOnly: boolean) {
     if (!mine || !validName(name)) return;
     const text = other
-      ? `We matched ${match(mine.picks, other.picks).score}% on Unfeed. Can you beat us?`
-      : "I picked 3 things I could scroll forever. Can you get a 100% match?";
+      ? `We matched ${match(mine.picks, other.picks, mine.v === 2).score}% on Unfeed. Can you beat us?`
+      : "We send each other posts all day. How much of our feed would we actually share?";
     setManual("");
     if (!copyOnly && navigator.share) {
       try {
@@ -351,7 +269,7 @@ export default function Twins() {
   }
 
   return (
-    <div className="twins">
+    <div className={mine ? "twins tdResults" : "twins tdPlay"}>
       <Launch />
       <nav className="ttNav" aria-label="Internet Twins">
         <a href="/?view=Discover" aria-label="Unfeed home" className="ttBrand">
@@ -360,55 +278,39 @@ export default function Twins() {
             <path d="M17 2Q18 0 19 2L23 12L34 13Q36 14 34 16L26 23L28 33Q28 35 26 34L17 29L8 34Q6 35 6 33L8 22L1 15Q0 13 2 13L13 12Z" />
           </svg>
         </a>
+        <span className="tdTitle">Internet Twins</span>
         <button className="ttQuiet" onClick={() => help.current?.showModal()}>
           <CircleHelp />
           How it works
         </button>
         <DarkMode compact />
       </nav>
-      <main className={mine ? "ttBoard ttResult" : "ttBoard"}>
-        {!mine && (
-          <div className="ttHeader">
-            {broken && (
-              <p className="ttHint" role="alert">
-                That link is incomplete. You can still make a new card.
-              </p>
-            )}
-            <h1>
-              {other ? "Are you" : "Find your"}
-              <br />
-              internet{" "}
-              <span>
-                {other ? "twins?" : "twin."}
-                <svg
-                  viewBox="0 0 190 22"
-                  preserveAspectRatio="none"
-                  aria-hidden="true"
-                >
-                  <path d="M4 18Q56 -2 183 8L177 14Q100 10 4 21Z" />
-                  <path d="M29 21Q86 8 187 15" fill="none" strokeWidth="3" />
-                </svg>
-              </span>
-            </h1>
-            <p className="ttIntro">
-              {other ? (
-                <>
-                  <b>{other.name || "A friend"}</b> challenged you. Make three
-                  picks to see your match.
-                </>
-              ) : (
-                <>
-                  What would you both stop scrolling for? Make three picks and
-                  challenge a friend.
-                </>
-              )}
-            </p>
-          </div>
-        )}
-        <div className="ttScene">
-          {!mine ? (
-            <PickMachine picks={picks} />
-          ) : (
+      {broken && (
+        <p className="ttHint" role="alert">
+          That link is incomplete. You can still make a new card.
+        </p>
+      )}
+      {!mine ? (
+        ready ? (
+          <Duel
+            key={other ? invite(other) : "solo"}
+            choices={choices}
+            setChoices={setChoices}
+            friend={other}
+            manual={manualMode}
+            mode={setMode}
+            submit={generate}
+            solo={() => start()}
+          />
+        ) : (
+          <main className="tdBoard tdStartup">
+            <h1>Which one stays?</h1>
+            <p>Keep the posts you’d read and compare your mix with a friend.</p>
+          </main>
+        )
+      ) : (
+        <main className="ttBoard ttResult">
+          <div className="ttScene">
             <div className="ttReveal" key={pair ? "pair" : "solo"}>
               <div className="ttStack" ref={deck}>
                 <div className="ttPrint">
@@ -435,26 +337,7 @@ export default function Twins() {
                 ))}
               </div>
             </div>
-          )}
-        </div>
-        {!mine ? (
-          <div className="ttControls">
-            <Picker
-              key={other ? invite(other) : "solo"}
-              picks={picks}
-              setPicks={setPicks}
-              game={game}
-              setGame={setGame}
-              comparing={!!other}
-              submit={generate}
-            />
-            {other && (
-              <button className="ttQuiet ttReset" onClick={() => start()}>
-                Make a solo card instead
-              </button>
-            )}
           </div>
-        ) : (
           <div className="ttDetails" ref={resultTitle} tabIndex={-1}>
             {other ? (
               <>
@@ -463,7 +346,7 @@ export default function Twins() {
                   <button
                     className="ttQuiet ttJump"
                     onClick={() =>
-                      document.querySelector(".ttFeed")?.scrollIntoView({
+                      document.querySelector(".tdFeed")?.scrollIntoView({
                         block: "center",
                         behavior: matchMedia("(prefers-reduced-motion: reduce)")
                           .matches
@@ -480,10 +363,20 @@ export default function Twins() {
               <>
                 <div className="ttKicker">
                   <Sparkles />
-                  Your internet personality
+                  Your internet mix
                 </div>
-                <h1>{identity?.title}</h1>
-                <p className="ttIntro">{identity?.bio}</p>
+                <h1 className="tdName">{identity?.title}</h1>
+                <MixSummary picks={mine.picks} />
+                <button
+                  className="ttQuiet tdRead"
+                  onClick={() => {
+                    document
+                      .querySelector(".tdFeed")
+                      ?.scrollIntoView({ block: "start" });
+                  }}
+                >
+                  Read your feed ↓
+                </button>
               </>
             )}
             {!shared && (
@@ -593,12 +486,32 @@ export default function Twins() {
                 {shared ? "Make my own card" : "Change picks"}
               </button>
             </div>
+            {shared && !opened && (
+              <button
+                className="tdSave"
+                onClick={() => {
+                  openFeed(true);
+                  requestAnimationFrame(() =>
+                    document
+                      .querySelector(".tdFeed")
+                      ?.scrollIntoView({ block: "start" }),
+                  );
+                }}
+              >
+                Open our mix
+              </button>
+            )}
+            {!shared && (
+              <button className="ttQuiet tdReplay" onClick={() => start()}>
+                Play again
+              </button>
+            )}
           </div>
-        )}
-      </main>
-      {mine && !shared && (
+        </main>
+      )}
+      {mine && (!shared || opened) && (
         <ResultFeed
-          key={pair ? "duo" : "solo"}
+          key={JSON.stringify([mine.picks, other?.picks])}
           mine={mine}
           other={other}
           run={run}

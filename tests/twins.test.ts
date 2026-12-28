@@ -5,20 +5,20 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { NextRequest } from "next/server";
 import { POST } from "../app/api/route";
-import { rounds, roundOptions } from "../lib/twin-rounds";
-import { Picker } from "../app/twins/picker";
+import { Duel } from "../app/twins/duel";
+import { deal, feedTopics } from "../lib/twin-deal";
+import { twinDeck, twinMix, type PickPost } from "../lib/twin-library";
 import Twins from "../app/twins/twins";
 import { TasteCard } from "../app/twins/card";
 import {
   clean,
-  nextTopics,
-  validTopic,
+  mixProfile,
+  lane,
   invite,
   match,
   parseInvite,
   persona,
   suggestions,
-  topicDeck,
   validName,
   validPicks,
 } from "../lib/twins";
@@ -86,101 +86,157 @@ test("exact matches reserve their topics before partial credit, with no reuse", 
     }
   }
 });
-test("Twins opens on a skippable intro and four choices without showing a result", () => {
-  const markup = renderToStaticMarkup(createElement(Twins));
-  assert.match(markup, /Skip intro/);
-  assert.match(markup, /Quick play/);
-  assert.match(markup, /Pick topics/);
-  assert.equal((markup.match(/class="ttAnswer"/g) ?? []).length, 4);
-  assert.doesNotMatch(
-    markup,
-    /tasteCard|The Crate Digger|Reveal my card|ttResult/,
-  );
-});
-test("manual mode preserves the custom picker without a preview card", () => {
-  const markup = renderToStaticMarkup(
-    createElement(Picker, {
-      game: false,
-      picks: [],
-      comparing: false,
-      setGame() {},
-      setPicks() {},
+test("Twins opens on the skippable intro without a result or preselected answers", () => {
+  const html = renderToStaticMarkup(createElement(Twins));
+  assert.match(html, /Skip intro/);
+  assert.match(html, /Which one stays/);
+  assert.doesNotMatch(html, /tasteCard|The Crate Digger|ttResult/);
+  const picker = renderToStaticMarkup(
+    createElement(Duel, {
+      choices: [],
+      manual: true,
+      setChoices() {},
       submit() {},
+      solo() {},
+      mode() {},
     }),
   );
-  assert.match(markup, /Pick 3 interests/);
-  assert.equal((markup.match(/data-long=/g) ?? []).length, 12);
-  assert.match(markup, /Add your own interest/);
-  assert.doesNotMatch(
-    markup,
-    /tasteCard|The Crate Digger|Alex|Reveal my card|ttResult|See another card/,
-  );
+  assert.match(picker, /Add your own interest/);
+  assert.match(picker, /Play posts/);
+  assert.doesNotMatch(picker, /tasteCard|ttResult/);
 });
 
-test("quick rounds have enough distinct choices and use the same interests as the picker", () => {
-  assert.equal(rounds.length, 3);
-  const all = new Set(suggestions.flat());
-  assert.equal(all.size, 84);
-  for (const tag of all) assert(validTopic(tag), tag);
-  for (const [i, round] of rounds.entries()) {
-    const tags = round.choices.map(([tag]) => tag);
-    assert.equal(new Set(tags).size, 16);
-    assert(tags.every((tag) => all.has(tag)));
-    for (const picks of [[], ["Music", "FOOTBALL"], tags.slice(0, 3)]) {
-      for (let page = 0; page < 4; page++) {
-        const options = roundOptions(i, page, picks).map(([topic]) => topic);
-        assert.equal(new Set(options).size, 4);
-        assert(
-          options.every(
-            (topic) =>
-              !picks.some((p) => p.toLowerCase() === topic.toLowerCase()),
-          ),
-        );
-      }
-    }
-  }
-  const path = rounds.map((_, i) => roundOptions(i, 0, [])[0][0]);
-  assert(validPicks(path));
-  assert.equal(match(path, [...path].reverse()).score, 100);
-});
-test("a full shuffle cycle reaches all suggestions with two picks pinned", () => {
-  for (const picks of [
-    ["Music", "Chess"],
-    ["My custom pick", "Another one"],
-  ]) {
-    let keys = topicDeck(suggestions[0], suggestions[0], picks);
-    const positions = picks.map((p) => keys.indexOf(p));
-    const seen = new Set(keys);
-    for (let i = 0; i < 9; i++) {
-      keys = nextTopics(keys, picks);
-      assert.deepEqual(
-        picks.map((p) => keys.indexOf(p)),
-        positions,
-      );
-      assert.equal(new Set(keys).size, 12);
-      keys.forEach((t) => seen.add(t));
-    }
-    assert(suggestions.flat().every((t) => seen.has(t)));
+test("deals adapt, avoid skipped posts and replay a friend's choices without bias toward the winner", () => {
+  const pool: PickPost[] = [
+    "Cat",
+    "Skincare",
+    "Travel",
+    "Makeup",
+    "Coffee",
+    "Dogs",
+    "Gaming",
+  ].map((topic, i) => ({
+    topic,
+    source: i % 2 ? "Reddit" : "YouTube",
+    title: topic,
+    author: "Author " + i,
+    url: "https://example.org/" + i,
+    video: false,
+    mindcase: false,
+  }));
+  const picks = [{ topic: "Skincare", rival: "Travel" }];
+  const hand = deal(pool, picks, ["Gaming"], 13)!;
+  assert(hand.some((o) => o.topic === "Makeup"));
+  assert(!hand.some((o) => ["Skincare", "Travel", "Gaming"].includes(o.topic)));
+  assert.deepEqual(hand, deal(pool, picks, ["Gaming"], 13));
+  assert.equal(deal(pool.slice(0, 1), [], [], 10), undefined);
+  const first = {
+    v: 2 as const,
+    name: "",
+    picks: ["Skincare", "Dogs", "Coffee"],
+    rivals: ["Travel", "A niche", "Cat"],
+  };
+  const second = { ...first, picks: first.rivals, rivals: first.picks };
+  for (let i = 0; i < 3; i++) {
+    const earlier = first.picks.slice(0, i).map((topic) => ({ topic }));
+    const pair = deal(pool, earlier, [], 19, first)!;
+    assert.deepEqual(pair, deal(pool, earlier, [], 19, second));
+    assert.deepEqual(
+      pair.map((c) => c.topic).sort(),
+      [first.picks[i], first.rivals[i]].sort(),
+    );
+    if (i === 1)
+      assert.equal(pair.find((c) => c.topic === "A niche")?.post, undefined);
   }
 });
-
-test("shuffle holds selected keys steady, including custom topics", () => {
-  const [first, next] = suggestions;
-  const picks = ["Chess", "Music", "Window gardens"];
-  const deck = topicDeck(first, first, picks);
-  const shuffled = topicDeck(deck, next, picks);
-  for (const label of picks) {
-    assert(deck.includes(label));
-    assert.equal(deck.indexOf(label), shuffled.indexOf(label));
-  }
-  assert.equal(new Set(shuffled).size, 12);
-  assert.deepEqual(
-    topicDeck(first, first, ["music", "CHESS"]).map((t) => t.toLowerCase()),
-    first.map((t) => t.toLowerCase()),
+test("profile titles use the full mix, stay stable on reorder and preserve custom interests", () => {
+  assert.equal(suggestions.flat().length, 84);
+  for (const term of suggestions.flat()) assert(lane(term), term);
+  const paths = ["Music", "Movies", "Gaming", "Food"].flatMap((a) =>
+    ["Football", "Travel", "Anime", "Art"].flatMap((b) =>
+      ["Photography", "Cooking", "Tech", "Concerts"].map((c) => [a, b, c]),
+    ),
   );
-  const repeated = topicDeck(shuffled, first, picks);
-  assert.equal(new Set(repeated).size, 12);
-  assert.deepEqual(topicDeck(shuffled, next, []), next);
+  assert(new Set(paths.map((p) => mixProfile(p).title)).size >= 50);
+  for (const p of paths)
+    assert.equal(mixProfile(p).title, mixProfile([...p].reverse()).title);
+  assert.equal(
+    mixProfile(["Skincare", "Makeup", "Tokyo on film"]).title,
+    "Style + Film",
+  );
+  assert(
+    mixProfile(["Shelf fungi", "Makeup", "Matte nails"]).title.includes(
+      "Shelf fungi",
+    ),
+  );
+  assert.equal(
+    match(
+      ["Makeup", "Skincare", "A niche"],
+      ["Sneakers", "Makeup", "Another niche"],
+      true,
+    ).score,
+    50,
+  );
+  assert.equal(
+    match(
+      ["Makeup", "Skincare", "A niche"],
+      ["Makeup", "Skincare", "A niche", "Dogs", "Art"],
+      true,
+    ).score,
+    75,
+  );
+});
+test("new invites round-trip eight interests, unwrap only intended fields and reject invalid challenges", () => {
+  const profile = {
+    v: 2 as const,
+    name: "猫".repeat(16),
+    picks: Array.from({ length: 8 }, (_, i) => "山".repeat(31) + i),
+    rivals: Array.from({ length: 8 }, (_, i) => "空".repeat(31) + i),
+  };
+  assert.deepEqual(parseInvite(invite(profile)), [profile]);
+  const simple = { v: 2 as const, name: profile.name, picks: profile.picks };
+  assert.deepEqual(parseInvite(invite(profile, profile)), [simple, simple]);
+  assert.equal(
+    parseInvite(invite({ ...profile, rivals: profile.picks })),
+    null,
+  );
+  assert.equal(parseInvite(invite({ ...profile, rivals: ["Bad"] })), null);
+  assert.equal(
+    parseInvite(invite({ ...profile, picks: ["Cat", "cat", "Indie"] })),
+    null,
+  );
+  assert.equal(
+    parseInvite(invite({ ...simple, picks: simple.picks.concat("one more") })),
+    null,
+  );
+});
+test("saved feeds prioritize common interests and make space for both players", () => {
+  const topics = feedTopics(
+    ["Cats", "Art", "Travel", "Gaming", "Tech", "Piano", "Music", "Film"],
+    ["Dogs", "Books", "Coffee", "Music", "Film", "Games", "Chess", "Tech"],
+  );
+  assert.deepEqual(topics, [
+    "Tech",
+    "Music",
+    "Film",
+    "Cats",
+    "Dogs",
+    "Art",
+    "Books",
+    "Travel",
+  ]);
+});
+test("public deck and mix queries are bounded and cannot contain nicknames", async () => {
+  for (const query of [
+    { op: "twinDeck", page: -1 },
+    { op: "twinDeck", page: 4 },
+    { op: "twinDeck", page: 0, name: "private" },
+    { op: "twinMix", picks: a.picks, name: "private" },
+    { op: "twinMix", picks: a.picks, friend: ["cats"] },
+    { op: "twinMix", picks: ["one", "One", "two"] },
+    { op: "twinMix", picks: suggestions[0] },
+  ])
+    await assert.rejects(service("test", query), { name: "ZodError" });
 });
 
 test("the test cases cover every persona, and an invite keeps the answers hidden", () => {
@@ -219,13 +275,33 @@ test(
     const person = "twins-test-" + id;
     const picks = ["Python", "Music", "Gaming"];
     const read = () => twinFeed(person, picks);
-    try {
+    async function expectEmpty() {
       assert.deepEqual((await read()).posts, []);
+      assert.deepEqual((await twinDeck(person, 0)).posts, []);
+      assert.deepEqual((await twinMix(person, picks)).posts, []);
+    }
+    try {
+      await expectEmpty();
       await db.query(
         "insert into runs(id,slot,source,query,reserved,status,job) values($1,$2,'YouTube','Python',0,'completed','fixture')",
         [id, person],
       );
       await ingest("YouTube", samples.YouTube.slice(0, 2), id);
+      for (const data of [
+        await twinDeck(person, 0),
+        await twinMix(person, picks),
+        await twinMix(person, ["Gaming", "Comedy", "Anime"], picks),
+      ]) {
+        assert.ok(data.posts.length > 0 && data.posts.length <= 2);
+        assert.ok(
+          data.posts.every(
+            (p) =>
+              p.source === "YouTube" &&
+              p.mindcase &&
+              p.url.startsWith("https://"),
+          ),
+        );
+      }
       const { posts } = await read();
       assert.ok(posts.length > 0 && posts.length <= 2);
       assert.ok(
@@ -265,32 +341,34 @@ test(
         person,
         { muted: ["Python"], interests: [] },
       ]);
-      assert.deepEqual((await read()).posts, []);
+      await expectEmpty();
       await db.query("update profiles set preferences=$2 where person=$1", [
         person,
         { interests: [], muted: [], platforms: ["X"] },
       ]);
-      assert.deepEqual((await read()).posts, []);
+      await expectEmpty();
       await db.query("delete from profiles where person=$1", [person]);
       await db.query("update runs set job=null where id=$1", [id]);
-      assert.deepEqual((await read()).posts, []);
+      await expectEmpty();
       await db.query(
         "update runs set job='fixture',status='failed' where id=$1",
         [id],
       );
-      assert.deepEqual((await read()).posts, []);
+      await expectEmpty();
       await db.query("update runs set status='completed' where id=$1", [id]);
       await db.query(
         "insert into reactions(person,post,kind) select $1,id,'hidden' from posts where run=$2",
         [person, id],
       );
-      assert.deepEqual((await read()).posts, []);
+      await expectEmpty();
       assert.ok((await twinFeed("another", picks)).posts.length);
       await db.query(
         "insert into removed(target) select id from posts where run=$1",
         [id],
       );
       assert.deepEqual((await twinFeed("another", picks)).posts, []);
+      assert.deepEqual((await twinDeck("another", 0)).posts, []);
+      assert.deepEqual((await twinMix("another", picks)).posts, []);
     } finally {
       await db.end();
     }
