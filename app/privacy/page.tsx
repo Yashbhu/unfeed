@@ -56,7 +56,19 @@ export default function Privacy() {
           and see matching posts. For guests and signed-in readers, we count
           feed builds with and without matches separately. We group these
           events by day using a pseudonymous reader ID. Build counts include
-          neither search terms nor feed IDs.
+          neither search terms nor feed IDs. We also count daily opens, finishes
+          and shares of Daily Picks, copied topic links, and whether someone
+          following a link builds a feed with matches.
+        </p>
+        <h2>Sharing Daily Picks</h2>
+        <p>
+          Your browser remembers the last set of post IDs and reading position
+          for each source filter on this device. Unfeed checks the selected
+          posts against the public library. The share link contains only
+          the public post IDs you select. Anyone with the link can see those
+          posts, and other apps may cache a link preview. Suggested topics
+          come from the posts themselves. Your profile and personal feed
+          settings are left out.
         </p>
         <h2>Your feed</h2>
         <p>

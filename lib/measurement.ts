@@ -16,7 +16,8 @@ export function publicScreen(
     if (params.has("feed")) return "/feed";
     return screens.get(params.get("view") ?? "Discover") ?? null;
   }
-  return path === "/privacy" ||
+  return path === "/picks" ||
+    path === "/privacy" ||
     path === "/guides" ||
     /^\/guides\/(?:build-a-custom-feed|follow-or-remix|how-feed-ranking-works|combine-reddit-youtube-x)$/.test(
       path,

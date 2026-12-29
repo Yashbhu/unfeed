@@ -51,11 +51,9 @@ test("Daily picks rotate deterministically within the first 20, with different s
 test("Small editions exhaust unique posts only, and repeated creators come last", () => {
   assert.deepEqual(dailyPicks([], 0), []);
   assert.deepEqual(dailyPicks([rows[0], rows[0]], 0), ["0"]);
-  const posts = rows
-    .slice(3, 7)
-    .map(({ post }, i) => ({
-      post: { ...post, author: i === 0 ? "reader" : "same" },
-    }));
+  const posts = rows.slice(3, 7).map(({ post }, i) => ({
+    post: { ...post, author: i === 0 ? "reader" : "same" },
+  }));
   const picks = dailyPicks(posts, 123);
   assert.equal(picks.length, 4);
   assert.ok(picks.indexOf("3") < 2);
@@ -72,4 +70,24 @@ test("Card summaries keep link-only posts and avoid duplicate markdown URLs", ()
   assert.equal(excerpt("Read [notes](https://example.com/one)"), "Read notes");
   assert.equal(excerpt("Hello https://t.co/xy0"), "Hello");
   assert.equal(excerpt("https://t.co/xy0"), "https://t.co/xy0");
+});
+
+test("Daily picks favor recent publications and use yesterday’s posts only to fill a shortfall", () => {
+  const day = 21000;
+  const dated = rows
+    .slice(0, 12)
+    .map(({ post }, i) => ({
+      post: {
+        ...post,
+        source: "X" as const,
+        date: new Date((day - (i < 6 ? 0 : 30)) * 86400000).toISOString(),
+      },
+    }));
+  const first = dailyPicks(dated, day);
+  assert.equal(first.length, 5);
+  assert.ok(first.every((id) => Number(id) < 6));
+  const second = dailyPicks(dated, day + 1, first);
+  assert.equal(second.length, 5);
+  assert.ok(second.every((id) => !first.includes(id)));
+  assert.equal(dailyPicks(dated.slice(0, 5), day + 1, first).length, 5);
 });

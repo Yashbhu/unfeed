@@ -37,6 +37,7 @@ export async function POST(req: NextRequest) {
       body?.op === "compare" ||
       body?.op === "twinFeed" ||
       body?.op === "twinDeck" ||
+      body?.op === "pickPreview" ||
       body?.op === "twinMix" ||
       body?.op === "indexSearch" ||
       body?.op === "friendSearch" ||
@@ -62,7 +63,11 @@ export async function POST(req: NextRequest) {
       );
     // An active session must always be revocable, even after a burst of edits.
     const signingOut = body?.op === "logout" && isAccountViewer(person);
-    if (!reading && !signingOut && !(await allowRequest(person, "write")))
+    if (
+      !reading &&
+      !signingOut &&
+      !(await allowRequest(person, body?.op === "event" ? "event" : "write"))
+    )
       return limited();
     const auth = ["register", "login", "logout"].includes(body?.op);
     if (auth) token = await account(token, body);

@@ -7,6 +7,7 @@ export async function api(body: object, signal?: AbortSignal) {
     "/api",
     {
       method: "POST",
+      keepalive: "op" in body && body.op === "event",
       signal,
       headers: { "Content-Type": "application/json", ...viewerHeaders() },
       body: JSON.stringify(body),
@@ -21,7 +22,17 @@ export async function api(body: object, signal?: AbortSignal) {
   return data;
 }
 
-export function recordBuild(event: BuildOutcome) {
+export function recordEvent(
+  event:
+    | BuildOutcome
+    | "topic_share"
+    | "topic_open"
+    | "picks_open"
+    | "picks_done"
+    | "picks_share"
+    | "picks_visit"
+    | "picks_start",
+) {
   void api({ op: "event", event }).catch(() => {});
 }
 

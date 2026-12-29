@@ -1,3 +1,4 @@
+import { pickIds, sharedPicks } from "./shared-picks";
 import { deckRequest, mixRequest, twinDeck, twinMix } from "./twin-library";
 import { twinFeed } from "./twin-feed";
 import { validPicks } from "./twins";
@@ -63,6 +64,7 @@ const readerView = z
   .strict();
 const tastePicks = z.array(z.string().max(24)).length(3).refine(validPicks);
 const request = z.discriminatedUnion("op", [
+  z.object({ op: z.literal("pickPreview"), ids: pickIds }).strict(),
   deckRequest,
   mixRequest,
   z
@@ -126,6 +128,15 @@ const request = z.discriminatedUnion("op", [
       "guest_landing",
       "guest_build",
       "guest_matches",
+      "topic_share",
+      "topic_open",
+      "topic_matches",
+      "picks_open",
+      "picks_done",
+      "picks_share",
+      "picks_visit",
+      "picks_start",
+      "picks_matches",
     ]),
     id: key.optional(),
   }),
@@ -240,6 +251,7 @@ export async function service(
   warmHome?: Defer,
 ) {
   const b = request.parse(input);
+  if (b.op === "pickPreview") return { picks: await sharedPicks(b.ids) };
   const buildSources = (
     person: string,
     feed?: string,
@@ -333,7 +345,7 @@ export async function service(
   if (b.op === "event") {
     if (b.event.startsWith("guest_")) {
       if (!isAccountViewer(person)) await record(person, b.event);
-    } else if (b.event === "build_empty" || b.event === "build_matches") {
+    } else if (/^(build|topic|picks)_/.test(b.event)) {
       await record(person, b.event);
     } else await record(person, b.event, b.id);
     return {};

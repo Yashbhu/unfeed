@@ -14,6 +14,7 @@ import {
 } from "../lib/reading-window";
 import type { Card, MyCard } from "../lib/profile";
 import { useViewerGuard } from "./session";
+import { invitedTopics } from "../lib/topic-invite";
 import { TopicLink } from "./topic-link";
 import { ActiveFilters, FeedBoundary } from "./reader-refinements";
 import { graphTrigger, ReaderNav } from "./reader-nav";
@@ -90,7 +91,7 @@ import {
 import { Layer, Mascot, NavbarPins } from "./decals";
 import { dimensions, Dividers } from "./board";
 import { excerpt } from "../lib/excerpt";
-import { api, feedRequest, recordBuild } from "./client-api";
+import { api, feedRequest, recordEvent } from "./client-api";
 import { refreshGate } from "../lib/reader-refresh";
 import { appearance, applyAppearance, saveAppearance } from "../lib/appearance";
 import { readerStyle, original, type Theme } from "../lib/model";
@@ -439,6 +440,7 @@ export default function Home({
           interests: string[];
           platforms?: Source[];
           firstGuest?: boolean;
+          referral?: "topic" | "picks";
         }
       | {
           page: "Feed";
@@ -474,6 +476,8 @@ export default function Home({
             ));
         if (saved) {
           pending.run.result(data.samples, matches, "saved");
+          if (target.referral && !data.samples && matches > 0)
+            void metric(target.referral + "_matches", "");
           if (target.firstGuest && !data.samples && matches > 0)
             void metric("guest_matches", "");
         }
@@ -819,7 +823,7 @@ export default function Home({
   ) {
     if (pendingSettings.current)
       throw Error("A preference update is in progress.");
-    const run = new FeedRun(recordBuild);
+    const run = new FeedRun(recordEvent);
     if (data?.samples === false) run.begin(window.mindcase);
     const save = api({
       op: "settings",
@@ -828,6 +832,12 @@ export default function Home({
       reader: { order: "personal", take: firstWindow },
     });
     pendingSettings.current = save;
+    const referral =
+      new URLSearchParams(location.search).get("via") === "picks"
+        ? "picks"
+        : invitedTopics(location.hash)
+          ? "topic"
+          : undefined;
     if (firstGuest) void metric("guest_build", "");
     views.clear();
     try {
@@ -844,6 +854,7 @@ export default function Home({
           page: "Home",
           interests: patch.interests,
           platforms: patch.platforms,
+          referral,
           firstGuest,
         },
         expires: Date.now() + 180000,
@@ -1176,7 +1187,7 @@ export default function Home({
           patch.platforms ?? sources,
           data.prefs.platforms ?? sources,
         ))
-        ? new FeedRun(recordBuild)
+        ? new FeedRun(recordEvent)
         : undefined;
     build?.begin(window.mindcase);
     setPendingLanguage(patch.language);
@@ -3471,6 +3482,7 @@ export default function Home({
                           : "edition." + viewKey + "." + filter
                       }
                       day={data.day ?? 0}
+                      viewer={initialData?.viewerTag ?? data.viewerTag}
                       items={shownItems}
                       saved={data.history.saved}
                       save={(post, on) =>

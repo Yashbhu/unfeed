@@ -1,3 +1,4 @@
+import { recordEvent } from "./client-api";
 import { useState } from "react";
 import { Link2, Check } from "lucide-react";
 import { topicInvite } from "../lib/topic-invite";
@@ -17,6 +18,7 @@ export function TopicLink({ topics }: { topics: string[] }) {
           try {
             await navigator.clipboard.writeText(link);
             setCopied(path);
+            recordEvent("topic_share");
           } catch {
             show(path);
           }

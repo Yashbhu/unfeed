@@ -44,6 +44,7 @@ export function nextHop(
 export function dailyPicks(
   rows: (Pick<Ranked, "post"> & Partial<Pick<Ranked, "reply" | "promo">>)[],
   day: number,
+  previous: readonly string[] = [],
 ) {
   const top = rows.slice(0, 20);
   const standalone = top.filter((r) => !r.reply && !r.promo);
@@ -52,22 +53,33 @@ export function dailyPicks(
     day,
     12,
   );
+  // Preserve the ranked candidate window. Within it prefer recent reporting,
+  // then source variety. Use the last opened edition only to fill a shortfall.
+  const cutoff = (day - 1) * 86_400_000;
+  const fresh = (p: Ranked["post"]) =>
+    p.dateBasis !== "discovered" &&
+    Date.parse(p.date) >= cutoff &&
+    Date.parse(p.date) < (day + 1) * 86_400_000;
+  pool.sort((a, b) => Number(fresh(b.post)) - Number(fresh(a.post)));
   const picked: string[] = [];
   const authors = new Set<string>(),
     platforms = new Set<string>();
-  for (const pass of [0, 1, 2]) {
-    for (const { post: p } of pool) {
-      const author = p.source + "|" + (p.creator || p.author);
-      if (
-        picked.includes(p.id) ||
-        (pass === 0 && platforms.has(p.source)) ||
-        (pass < 2 && authors.has(author))
-      )
-        continue;
-      authors.add(author);
-      platforms.add(p.source);
-      picked.push(p.id);
-      if (picked.length === 5) return picked;
+  for (const repeat of [false, true]) {
+    for (const pass of [0, 1, 2]) {
+      for (const { post: p } of pool) {
+        const author = p.source + "|" + (p.creator || p.author);
+        if (
+          previous.includes(p.id) !== repeat ||
+          picked.includes(p.id) ||
+          (pass === 0 && platforms.has(p.source)) ||
+          (pass < 2 && authors.has(author))
+        )
+          continue;
+        authors.add(author);
+        platforms.add(p.source);
+        picked.push(p.id);
+        if (picked.length === 5) return picked;
+      }
     }
   }
   return picked;

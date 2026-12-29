@@ -4,7 +4,7 @@ import { defaultHomeHours } from "../lib/model";
 import { addTopics } from "../lib/tour";
 import { feedIssue } from "../lib/feed-issue";
 import { Recipe } from "./recipe";
-import { recordBuild } from "./client-api";
+import { recordEvent } from "./client-api";
 import { FeedRun } from "../lib/feed-run";
 import { formats } from "../lib/media";
 import { rankingKey, changedRules } from "../lib/market";
@@ -142,7 +142,7 @@ export function Editor({
     if (valid && !choosing)
       storeView(memoryKey, { ...restore, initial: c, advanced });
   }, [c, valid, advanced, memoryKey, choosing]);
-  const [run] = useState(() => new FeedRun(recordBuild));
+  const [run] = useState(() => new FeedRun(recordEvent));
   function submit(makePublic: boolean) {
     // A new feed or first publication may start from a restored draft.
     // Share the preview run so a save can never finish it twice.

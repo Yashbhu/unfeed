@@ -102,8 +102,8 @@ test("The illustrated guide, interactive scenes, directory and footer lead to pu
   assert.equal(page.match(/role="tab"/g)?.length, 1);
   assert.equal(page.match(/aria-selected="true"/g)?.length, 1);
   assert.match(page, /aria-label="Topic previews"/);
-  assert.match(page, /Stop letting apps/);
-  assert.match(page, /decide what you see/);
+  assert.match(page, /Follow a topic/);
+  assert.match(page, /across the internet/);
   const preview = page.slice(
     page.indexOf('id="folderContent"'),
     page.indexOf('id="how"'),
@@ -225,8 +225,8 @@ test("starter suggestions have real evidence, avoid partial words and prefer dis
 
 test("the primary action reflects how many topics have matching posts", () => {
   for (const [excerpt, label] of [
-    ["#Clay and #Ceramics", "Show posts"],
-    ["#Clay", "Show posts"],
+    ["#Clay and #Ceramics", "Show my feed"],
+    ["#Clay", "Show my feed"],
     ["", "Browse feed"],
   ]) {
     const entries = excerpt ? [{ ...post(1), community: "", excerpt }] : [];
@@ -251,7 +251,7 @@ test("topic tabs preview real posts and only a fresh guest can build in one clic
   assert.equal(page.match(/role="tabpanel"/g)?.length, 1);
   assert.match(page, /Open (Football|Photography|Skincare) feed/);
   assert.doesNotMatch(page, /class="quickPicks"/);
-  assert.match(page, /Show posts/);
+  assert.match(page, /Show my feed/);
   assert.match(page, /aria-describedby="topicHelp"/);
   for (const html of [
     landing(original, false, ["music"]),

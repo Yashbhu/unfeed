@@ -34,6 +34,7 @@ import "./blend.css";
 import "./focus.css";
 import "./purpose.css";
 import "./reader-shortcuts.css";
+import "./picks.css";
 import { paintBeforeHydration } from "../lib/appearance";
 import { origin } from "../lib/indexing";
 import { homeTitle, about } from "../lib/public-pages";

@@ -1,3 +1,4 @@
+import { recordEvent } from "./client-api";
 import { invitedTopics, inviteExamples } from "../lib/topic-invite";
 import { tagIndex } from "../lib/tag-ideas";
 import { DarkMode } from "./dark-mode";
@@ -113,6 +114,8 @@ export function Landing({
     const openShared = () => {
       const text = invitedTopics(location.hash);
       if (!text) return;
+      if (new URLSearchParams(location.search).get("via") !== "picks")
+        recordEvent("topic_open");
       setInvitation(text);
       setMix(initialMix);
       typeTopic(text);
@@ -326,7 +329,7 @@ export function Landing({
       ? "Finding…"
       : "Opening…"
     : instant
-      ? "Show posts"
+      ? "Show my feed"
       : choice.kind === "editor"
         ? "Preview feed"
         : choice.kind === "browse" &&
@@ -357,13 +360,9 @@ export function Landing({
         </nav>
         <main className="coverIntro">
           <h1 className={shared ? undefined : "topicHeadline"}>
-            {subjectTitle
-              ? "Follow"
-              : shared
-                ? "Try this"
-                : "Stop letting apps"}{" "}
+            {subjectTitle ? "Follow" : shared ? "Try this" : "Follow a topic"}{" "}
             <span dir="auto">
-              {subjectTitle || (shared ? "feed." : "decide what you see.")}
+              {subjectTitle || (shared ? "feed." : "across the internet.")}
               <svg
                 viewBox="0 0 460 110"
                 preserveAspectRatio="none"
@@ -409,7 +408,7 @@ export function Landing({
               "Follow another interest across the web. Your other topics stay in your feed."
             ) : (
               <>
-                Pick a topic. Get posts and videos from across the web in one
+                Posts, videos and articles from different apps, together in one
                 feed.
                 {!signed && (
                   <span className="joinNote"> No signup needed.</span>
@@ -437,7 +436,7 @@ export function Landing({
               disabled={!ready || saving}
               enterKeyHint="go"
               placeholder={
-                prefs.interests.length ? "Add a topic…" : "Type a topic…"
+                prefs.interests.length ? "Add a topic…" : "What are you into?"
               }
               aria-describedby={
                 error ? "topicError" : instant ? "topicHelp" : undefined

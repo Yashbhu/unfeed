@@ -48,3 +48,42 @@ select day, count(*) as guest_landings,
   round(100.0 * count(*) filter (where built and matched) / nullif(count(*) filter(where built),0),1) as request_to_match_pct,
   round(100.0 * count(*) filter (where built and matched) / count(*),1) as activation_pct
 from guest_day where landed group by day order by day desc;
+
+-- Daily unique event counts. One person may open multiple links.
+-- Sender and recipient groups are separate. Topic and pick IDs are not tracked.
+with readers as (
+ select day,reader,
+  bool_or(event='picks_open') as opened,
+  bool_or(event='picks_done') as finished,
+  bool_or(event='picks_share') as shared,
+  bool_or(event='picks_visit') as recipient,
+  bool_or(event='picks_start') as started,
+  bool_or(event='picks_matches') as matched,
+  bool_or(event='topic_share') as copied_topics,
+  bool_or(event='topic_open') as opened_topics,
+  bool_or(event='topic_matches') as matched_topics
+ from metrics where event ~ '^(topic|picks)_' group by day,reader
+)
+select day,
+ count(*) filter(where opened) as opened_picks,
+ count(*) filter(where finished) as finished_picks,
+ count(*) filter(where shared) as shared_picks,
+ count(*) filter(where recipient) as recipients,
+ count(*) filter(where recipient and started) as tried_remix,
+ count(*) filter(where recipient and matched) as received_matches,
+ count(*) filter(where copied_topics) as copied_topics,
+ count(*) filter(where opened_topics) as topic_visitors,
+ count(*) filter(where opened_topics and matched_topics) as topic_matches
+from readers group by day order by day desc;
+
+-- Report next-day returns only after the full next UTC day has elapsed.
+with first_match as (
+ select reader,min(day) as started from metrics where event='build_matches' group by reader
+)
+select started,count(*) as first_builders,
+ count(*) filter(where exists(
+   select from metrics m where m.reader=b.reader and m.day=b.started+1
+    and m.event in ('read','build_matches','picks_open')
+ )) as returned_next_day
+from first_match b where started < (now() at time zone 'UTC')::date-1
+group by started order by started desc;

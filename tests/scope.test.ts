@@ -168,6 +168,25 @@ test(
         await call({ op: "event", event, id: home.featured });
         await call({ op: "event", event });
       }
+      for (const event of [
+        "topic_share",
+        "topic_open",
+        "topic_matches",
+        "picks_open",
+        "picks_done",
+        "picks_share",
+        "picks_visit",
+        "picks_start",
+        "picks_matches",
+      ]) {
+        await call({ op: "event", event, id: home.featured });
+        await call({ op: "event", event });
+      }
+      const referrals = await db.query(
+        "select feed from metrics where event ~ '^(topic|picks)_'",
+      );
+      assert.equal(referrals.rows.length, 9);
+      assert.ok(referrals.rows.every(({ feed }) => feed === ""));
       const funnel = await db.query(
         "select event,feed from metrics where event like 'guest_%'",
       );

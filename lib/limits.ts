@@ -4,6 +4,7 @@ const limits = {
   read: 100,
   preview: 40,
   write: 40,
+  event: 40,
   profile: 12,
   handle: 40,
 } as const;
