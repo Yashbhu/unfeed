@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { db } from "../lib/db";
 import { ingest } from "../lib/import";
-import { pickIds, sharedPicks } from "../lib/shared-picks";
+import { pickIds, sharedPicks, sharedSubjects } from "../lib/shared-picks";
 import { pickPath } from "../lib/pick-link";
 import { publicScreen } from "../lib/measurement";
 import { normalize } from "../lib/content";
@@ -60,3 +60,23 @@ test(
     }
   },
 );
+
+test("Remix favors a shared subject over incidental words and preserves varied collections", () => {
+  const mixed = [
+    { headline: "A cat puzzle game", topic: "Puzzle game" },
+    { headline: "Kitten in a makeup box", topic: "Makeup" },
+  ];
+  assert.deepEqual(
+    sharedSubjects([
+      ...mixed,
+      { headline: "Cats in the snow", topic: "Cats" },
+      { headline: "Cat news", topic: "Cat" },
+    ]),
+    ["Cats"],
+  );
+  assert.deepEqual(sharedSubjects(mixed), ["Puzzle game", "Makeup"]);
+  assert.deepEqual(
+    sharedSubjects([{ headline: "Untitled", topic: undefined }]),
+    [],
+  );
+});

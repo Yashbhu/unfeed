@@ -5,7 +5,7 @@ import { verifiedReceipt } from "./provenance";
 import { sources } from "./platforms";
 import { excerpt } from "./excerpt";
 import { postTopic } from "./twin-library";
-import { suggestible, safeKeyword } from "./topics";
+import { suggestible, safeKeyword, topicEvidence, expand } from "./topics";
 
 export const pickIds = z
   .array(
@@ -53,3 +53,29 @@ export async function sharedPicks(input: unknown) {
   });
 }
 export type SharedPick = Awaited<ReturnType<typeof sharedPicks>>[number];
+
+// Count distinct supporting posts, never occurrences within one caption.
+// A collection can have several recurring interests or no dominant theme.
+export function sharedSubjects(
+  picks: Pick<SharedPick, "headline" | "topic">[],
+) {
+  const candidates: string[] = [];
+  for (const { topic } of picks) {
+    if (!topic) continue;
+    const variants = [topic, ...expand([topic])].map((x) => x.toLowerCase());
+    if (!candidates.some((t) => variants.includes(t.toLowerCase())))
+      candidates.push(topic);
+  }
+  const ranked = candidates
+    .map((topic) => ({
+      topic,
+      count: picks.filter(
+        (p) =>
+          p.topic?.toLowerCase() === topic.toLowerCase() ||
+          topicEvidence({ title: p.headline, body: "", community: "" }, topic),
+      ).length,
+    }))
+    .sort((a, b) => b.count - a.count);
+  const recurring = ranked.filter((x) => x.count >= 2);
+  return (recurring.length ? recurring : ranked).map((x) => x.topic);
+}

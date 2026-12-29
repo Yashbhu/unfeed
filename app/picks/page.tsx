@@ -1,7 +1,7 @@
 import { cache } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { sharedPicks } from "../../lib/shared-picks";
+import { sharedPicks, sharedSubjects } from "../../lib/shared-picks";
 import { pickPath, pickTitle } from "../../lib/pick-link";
 import { absolute } from "../../lib/indexing";
 import { DarkMode } from "../dark-mode";
@@ -42,9 +42,7 @@ export async function generateMetadata({
 export default async function Picks({ searchParams }: Props) {
   const picks = await resolve(searchParams);
   if (!picks.length) notFound();
-  const subjects = [
-    ...new Set(picks.flatMap((p) => (p.topic ? [p.topic] : []))),
-  ];
+  const subjects = sharedSubjects(picks);
   return (
     <main className="pickedPage">
       <header>
@@ -63,7 +61,9 @@ export default async function Picks({ searchParams }: Props) {
                 <span>
                   <small>
                     {p.source}
-                    {p.author && <bdi> · {p.author}</bdi>}
+                    {p.author && p.author !== p.source && (
+                      <bdi> · {p.author}</bdi>
+                    )}
                   </small>
                   <strong dir="auto">{p.headline}</strong>
                 </span>
