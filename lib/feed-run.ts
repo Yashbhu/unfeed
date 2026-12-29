@@ -1,3 +1,6 @@
+import type { Pref } from "./model";
+import { sources } from "./platforms";
+
 type Badge = { start(): void; finish(): void };
 declare global {
   interface Window {
@@ -102,4 +105,18 @@ export function differentSelection(
       [...new Set(values.map((s) => s.trim().toLowerCase()))].sort(),
     );
   return normalize(next) !== normalize(prior);
+}
+
+type Selection = Pick<Pref, "interests" | "platforms" | "paused">;
+
+// Both onboarding and Tune submit partial updates. Omitted sources retain
+// the reader's selection. Saving unrelated settings isn't feed generation.
+export function generatesFeed(previous: Selection, patch: Partial<Selection>) {
+  if (!patch.interests?.length || (patch.paused ?? previous.paused))
+    return false;
+  return (
+    differentSelection(patch.interests, previous.interests) ||
+    (patch.platforms !== undefined &&
+      differentSelection(patch.platforms, previous.platforms ?? sources))
+  );
 }

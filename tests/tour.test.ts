@@ -223,10 +223,10 @@ test("starter suggestions have real evidence, avoid partial words and prefer dis
   );
 });
 
-test("the primary action reflects how many topics have matching posts", () => {
+test("the first guest form starts with a visible, editable topic from the preview", () => {
   for (const [excerpt, label] of [
-    ["#Clay and #Ceramics", "Show my feed"],
-    ["#Clay", "Show my feed"],
+    ["#Clay and #Ceramics", "Generate feed"],
+    ["#Clay", "Generate feed"],
     ["", "Browse feed"],
   ]) {
     const entries = excerpt ? [{ ...post(1), community: "", excerpt }] : [];
@@ -236,6 +236,11 @@ test("the primary action reflects how many topics have matching posts", () => {
       page.indexOf("</form>"),
     );
     assert.ok(form.includes(label), label);
+    const topic = form.match(/value="([^"]*)"/)?.[1];
+    if (excerpt) {
+      assert.ok(topic && excerpt.includes(topic));
+      assert.ok(page.includes("Generate " + topic + " feed"));
+    } else assert.equal(topic, "");
     assert.equal(form.includes('aria-describedby="topicHelp"'), !!excerpt);
   }
 });
@@ -249,16 +254,17 @@ test("topic tabs preview real posts and only a fresh guest can build in one clic
   const page = landing(original, false, [], false, false, entries);
   assert.equal(page.match(/role="tab"/g)?.length, 3);
   assert.equal(page.match(/role="tabpanel"/g)?.length, 1);
-  assert.match(page, /Open (Football|Photography|Skincare) feed/);
+  assert.match(page, /Generate (Football|Photography|Skincare) feed/);
   assert.doesNotMatch(page, /class="quickPicks"/);
-  assert.match(page, /Show my feed/);
+  assert.match(page, /Generate feed/);
   assert.match(page, /aria-describedby="topicHelp"/);
   for (const html of [
     landing(original, false, ["music"]),
     landing(original, false, [], true),
   ]) {
     assert.match(html, /class="openTopic"[^>]*>Use /);
-    assert.doesNotMatch(html, /class="openTopic"[^>]*>Open /);
+    assert.doesNotMatch(html, /class="openTopic"[^>]*>Generate /);
+    assert.match(html, /name="topics"[^>]*value=""/);
     assert.match(html, /Show my feed/);
   }
   for (const html of [

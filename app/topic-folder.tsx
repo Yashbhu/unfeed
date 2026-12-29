@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { ArrowUpRight, ArrowRight, Shuffle } from "lucide-react";
 import type { Entry } from "../lib/discovery";
 import { postImage } from "../lib/platforms";
@@ -119,22 +119,24 @@ function PreviewLink({ post }: { post: Entry }) {
 
 export function TopicFolder({
   look,
-  groups,
+  tabs,
+  current,
+  select,
+  shuffle,
   saving,
   open,
   instant,
 }: {
   look: Theme["character"];
-  groups: TopicPreview[];
+  tabs: TopicPreview[];
+  current: number;
+  select: (index: number) => void;
+  shuffle?: () => void;
   saving: boolean;
   open: (term: string) => void;
   instant: boolean;
 }) {
-  const [pick, select] = useState(0);
-  const [offset, rotate] = useState(0);
-  const tabs = groups.slice(offset).concat(groups.slice(0, offset)).slice(0, 3);
   if (!tabs.length) return null;
-  const current = pick < tabs.length ? pick : 0;
   const { topic, posts } = tabs[current];
   return (
     <section
@@ -215,18 +217,15 @@ export function TopicFolder({
             disabled={saving}
             onClick={() => open(topic)}
           >
-            {instant ? "Open " + topic + " feed" : "Use " + topic}{" "}
+            {instant ? "Generate " + topic + " feed" : "Use " + topic}{" "}
             <ArrowRight aria-hidden />
           </button>
-          {groups.length > 3 && (
+          {shuffle && (
             <button
               className="otherTopics"
               type="button"
               disabled={saving}
-              onClick={() => {
-                select(0);
-                rotate((offset + 3) % groups.length);
-              }}
+              onClick={shuffle}
             >
               <Shuffle aria-hidden /> More topics
             </button>

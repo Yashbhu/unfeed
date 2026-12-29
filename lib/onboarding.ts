@@ -26,7 +26,7 @@ export function firstAction(
   if (!added.topics) return { kind: "editor", label: "Preview feed" } as const;
   return {
     kind: "save",
-    label: prefs.interests.length ? "Add to feed" : "Show my feed",
+    label: prefs.interests.length ? "Add to feed" : "Generate feed",
     interests: [...added.topics],
   } as const;
 }

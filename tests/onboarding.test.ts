@@ -126,8 +126,15 @@ test("First screen offers direct access and keeps future platforms out of the ma
   assert.match(html, /id="firstOptions" hidden/);
   assert.match(html, /For future imports/);
   assert.ok(html.includes(row.url));
+  data.prefs.interests = [];
+  data.entries = [{ ...row, excerpt: "A rain shower on #Film" }];
+  assert.match(render(), /Generate (Film|analog) feed/i);
+  data.prefs.muted = ["photographer"];
+  assert.doesNotMatch(render(), /Generate .* feed/i);
+  data.prefs.muted = [];
   data.samples = true;
   assert.ok(!render().includes(row.url));
+  assert.doesNotMatch(render(), /Generate .* feed/i);
 });
 
 test("Start reading adds only new interests and leaves paused or full profiles in preview", () => {
@@ -139,7 +146,7 @@ test("Start reading adds only new interests and leaves paused or full profiles i
     interests: ["film", "Garden"],
   });
   assert.deepEqual(prefs.interests, ["film"]);
-  assert.equal(firstAction(mix, { interests: [] }).label, "Show my feed");
+  assert.equal(firstAction(mix, { interests: [] }).label, "Generate feed");
   assert.equal(firstAction(initialMix, prefs).kind, "browse");
   assert.equal(firstAction({ ...mix, topics: ["FILM"] }, prefs).kind, "browse");
   assert.equal(firstAction(mix, { ...prefs, paused: true }).kind, "editor");

@@ -18,7 +18,7 @@ import { invitedTopics } from "../lib/topic-invite";
 import { TopicLink } from "./topic-link";
 import { ActiveFilters, FeedBoundary } from "./reader-refinements";
 import { graphTrigger, ReaderNav } from "./reader-nav";
-import { FeedRun, differentSelection } from "../lib/feed-run";
+import { FeedRun, differentSelection, generatesFeed } from "../lib/feed-run";
 import { PostMedia } from "./post-media";
 import { mediaAction } from "../lib/media";
 import { postImage } from "../lib/platforms";
@@ -823,8 +823,11 @@ export default function Home({
   ) {
     if (pendingSettings.current)
       throw Error("A preference update is in progress.");
-    const run = new FeedRun(recordEvent);
-    if (data?.samples === false) run.begin(window.mindcase);
+    const run =
+      data?.samples === false && generatesFeed(data.prefs, patch)
+        ? new FeedRun(recordEvent)
+        : undefined;
+    run?.begin(window.mindcase);
     const save = api({
       op: "settings",
       quick: true,
@@ -847,6 +850,7 @@ export default function Home({
       if (currentRoute.current !== route) return;
       watchSelection(selection);
       navigate("Home", "", true, reader);
+      if (!run) return;
       submittedRead.current = {
         id: seq.current,
         run,
@@ -1179,14 +1183,7 @@ export default function Home({
       !id &&
       !editor &&
       data?.samples === false &&
-      patch.interests &&
-      patch.interests.length > 0 &&
-      !data.prefs.paused &&
-      (differentSelection(patch.interests, data.prefs.interests) ||
-        differentSelection(
-          patch.platforms ?? sources,
-          data.prefs.platforms ?? sources,
-        ))
+      generatesFeed(data.prefs, patch)
         ? new FeedRun(recordEvent)
         : undefined;
     build?.begin(window.mindcase);

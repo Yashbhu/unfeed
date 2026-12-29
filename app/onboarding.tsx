@@ -71,9 +71,11 @@ export function Setup({ data, userKey, look, skip, generate }: Props) {
   const saved = useRef(false);
   const initial = useRef({ selected, platforms, muted });
   const [review, reviewing] = useState(false);
+  const [offerStarter, setOfferStarter] = useState(true);
   useEffect(() => {
     const draft = loadView(key, setupDraft);
     if (draft) {
+      setOfferStarter(false);
       select(draft.interests);
       sources(draft.platforms);
       type(draft.extra);
@@ -151,10 +153,23 @@ export function Setup({ data, userKey, look, skip, generate }: Props) {
     .at(-1);
   const canShuffle =
     !!lastSuggestion && ideas.some((t) => !options.includes(t));
+  // Offer a single named feed before the first edit. Never put an example
+  // into a draft, revive it after a clear, or add it to the reader's picks.
+  const starter =
+    offerStarter &&
+    !review &&
+    !show &&
+    !data.samples &&
+    !data.prefs.paused &&
+    !data.prefs.interests.length &&
+    !interests.length &&
+    !extra &&
+    options.find((term) => libraryExample(entries, [term], available, mutes));
+  const requested = starter ? [starter] : interests;
   const example =
     data.samples || topicIssue || muteIssue || data.prefs.paused
       ? undefined
-      : libraryExample(entries, interests, platforms, mutes);
+      : libraryExample(entries, requested, platforms, mutes);
   const canSave = valid && !topicIssue && !muteIssue;
   function clearDraft() {
     saved.current = true;
@@ -167,6 +182,7 @@ export function Setup({ data, userKey, look, skip, generate }: Props) {
     input.current?.focus();
   }
   function toggle(topic: string) {
+    setOfferStarter(false);
     const folded = topic.toLowerCase();
     select((prev) =>
       selectedKeys.has(folded)
@@ -180,7 +196,7 @@ export function Setup({ data, userKey, look, skip, generate }: Props) {
     fail("");
     try {
       await generate({
-        interests,
+        interests: requested,
         muted: mutes,
         platforms,
         topicSearch: canRequest ? topicSearch : undefined,
@@ -237,7 +253,10 @@ export function Setup({ data, userKey, look, skip, generate }: Props) {
                 value={extra}
                 aria-invalid={!!topicIssue}
                 aria-describedby={topicIssue ? "topicIssue" : undefined}
-                onChange={(e) => type(e.target.value)}
+                onChange={(e) => {
+                  setOfferStarter(false);
+                  type(e.target.value);
+                }}
               />
               <button
                 type="button"
@@ -297,6 +316,7 @@ export function Setup({ data, userKey, look, skip, generate }: Props) {
             aria-expanded={show}
             aria-controls="firstOptions"
             onClick={() => {
+              setOfferStarter(false);
               expand(!show);
               window.scrollTo({ top: 0, behavior: "instant" });
             }}
@@ -374,12 +394,18 @@ export function Setup({ data, userKey, look, skip, generate }: Props) {
             disabled={!ready || busy || !canSave}
           >
             {busy
-              ? canRequest && topicSearch && interests.length
+              ? canRequest && topicSearch && requested.length
                 ? "Finding posts…"
                 : "Opening…"
-              : review && canRequest && topicSearch && interests.length
-                ? "Save and find posts"
-                : "Show my feed"}
+              : starter
+                ? "Generate " + starter + " feed"
+                : review && canRequest && topicSearch && interests.length
+                  ? "Save and find posts"
+                  : interests.length &&
+                      !data.prefs.interests.length &&
+                      !data.prefs.paused
+                    ? "Generate feed"
+                    : "Show my feed"}
             <ArrowRight />
           </button>
           <button

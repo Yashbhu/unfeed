@@ -25,6 +25,7 @@ import {
 import type { Source } from "../lib/content";
 import {
   Search,
+  PencilLine,
   ArrowUp,
   ArrowUpRight,
   Shuffle,
@@ -141,8 +142,8 @@ export function Landing({
   }
 
   function commitInput() {
-    if (topic === undefined) return true;
-    const result = addTopics([], topic);
+    if (topic === undefined && !starter) return true;
+    const result = addTopics([], displayedTopic);
     if (!result.topics) {
       showError(result.error);
       document.querySelector<HTMLInputElement>("#start input")?.focus();
@@ -163,6 +164,12 @@ export function Landing({
     [samples, prefs.paused, examples, starters, platforms, prefs.muted],
   );
   const [startAt, rotate] = useState(0);
+  const [tab, selectTab] = useState(0);
+  const tabs = groups
+    .slice(startAt)
+    .concat(groups.slice(0, startAt))
+    .slice(0, 3);
+  const currentTab = tab < tabs.length ? tab : 0;
   const input = topic ?? mix.topics.join(", ");
   const [saving, save] = useState(false);
   const [lookup, enableLookup] = useState(prefs.topicSearch ?? true);
@@ -192,6 +199,21 @@ export function Landing({
     !input.trim() &&
     choice.kind === "browse" &&
     starters.length > 0;
+  // A suggestion is visible in the form, but isn't a saved draft or a
+  // request to run the mixer. An explicitly cleared field stays empty.
+  const starter =
+    instant && topic === undefined && !mix.topics.length
+      ? tabs[currentTab]?.topic
+      : undefined;
+  const displayedTopic = starter ?? input;
+  const firstPrompt = instant && (starter !== undefined || topic !== undefined);
+  function previewTab(index: number) {
+    selectTab(index);
+    if (instant) {
+      typeTopic(undefined);
+      showError("");
+    }
+  }
   const deferred = useDeferredValue(input);
   // Typing can preview the shared library. Only an explicit submit may save.
   const rule = useMemo(
@@ -216,7 +238,7 @@ export function Landing({
       return;
     }
     if (!editor && !result.topics.length && choice.kind !== "editor") {
-      if (instant) {
+      if (firstPrompt) {
         showError("Type a topic or tap one below.");
         document.querySelector<HTMLInputElement>("#start input")?.focus();
         return;
@@ -328,8 +350,8 @@ export function Landing({
     ? canLookup && lookup
       ? "Finding…"
       : "Opening…"
-    : instant
-      ? "Show my feed"
+    : firstPrompt
+      ? "Generate feed"
       : choice.kind === "editor"
         ? "Preview feed"
         : choice.kind === "browse" &&
@@ -427,8 +449,11 @@ export function Landing({
               void submit(typed);
             }}
           >
-            <Search aria-hidden />
+            <label htmlFor="startTopics">
+              {starter ? <PencilLine aria-hidden /> : <Search aria-hidden />}
+            </label>
             <input
+              id="startTopics"
               aria-label="Topics for your feed"
               name="topics"
               autoComplete="off"
@@ -442,7 +467,10 @@ export function Landing({
                 error ? "topicError" : instant ? "topicHelp" : undefined
               }
               aria-invalid={!!error}
-              value={input}
+              value={displayedTopic}
+              onFocus={(e) => {
+                if (starter) e.currentTarget.select();
+              }}
               onChange={(e) => {
                 typeTopic(e.target.value);
                 showError("");
@@ -458,7 +486,9 @@ export function Landing({
           </form>
           {instant && (
             <span className="screenReader" id="topicHelp">
-              Type a topic to see posts or preview one of the topics below.
+              {starter
+                ? "Generate a feed for the selected tab or replace the topic."
+                : "Type a topic or choose one below."}
             </span>
           )}
           {shared && (
@@ -617,8 +647,18 @@ export function Landing({
         {showFolder && (
           <TopicFolder
             look={look}
-            groups={groups}
-            saving={saving}
+            tabs={tabs}
+            current={currentTab}
+            select={previewTab}
+            shuffle={
+              groups.length > 3
+                ? () => {
+                    previewTab(0);
+                    rotate((startAt + 3) % groups.length);
+                  }
+                : undefined
+            }
+            saving={!ready || saving}
             instant={instant}
             open={(term) => {
               if (instant) return void submit(term);
@@ -637,7 +677,7 @@ export function Landing({
               <a href="/?view=My%20feeds">My feeds</a>
               <button
                 disabled={saving}
-                onClick={() => void submit(input, true)}
+                onClick={() => void submit(displayedTopic, true)}
               >
                 Open feed editor
               </button>
@@ -662,7 +702,11 @@ export function Landing({
                   ? "Spread similar posts and creators further apart."
                   : "Each feed has its own settings."}
           </p>
-          <Mixer mix={mix} update={update} explain={explain} />
+          <Mixer
+            mix={starter ? { ...mix, topics: [starter] } : mix}
+            update={update}
+            explain={explain}
+          />
         </div>
         <MixPreview rule={rule} enabled={!samples && entries.length > 0} />
         <div className="mixActions">
@@ -674,9 +718,9 @@ export function Landing({
                 ?.focus({ preventScroll: true })
             }
           >
-            {input.trim() ? "Edit topics" : "Try your topic"}
+            {displayedTopic.trim() ? "Edit topics" : "Try your topic"}
           </a>
-          <button onClick={() => void submit(input, true)}>
+          <button onClick={() => void submit(displayedTopic, true)}>
             Open in editor <ArrowRight />
           </button>
         </div>

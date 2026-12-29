@@ -310,17 +310,25 @@
   letter-spacing: -0.03em;
   color: var(--paper);
   background: var(--ink);
+  height: auto;
   min-height: 51px;
-  padding: 0 26px;
+  padding: 8px 26px;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
   border-radius: 36px;
   gap: 14px;
 }
 .shell .firstForm .firstGo svg {
+  flex: none;
   height: 22px;
   width: 22px;
 }
 .shell .firstGo:disabled {
   opacity: 0.54;
+}
+.shell .firstForm .firstSkip {
+  flex: none;
 }
 .firstSample {
   margin-inline: auto;
@@ -446,7 +454,7 @@
     top: 0;
   }
   .shell.firstFeed .firstGo {
-    padding: 0 18px;
+    padding-inline: 18px;
     font-size: 16px;
     min-height: 48px;
     gap: 10px;
@@ -475,6 +483,15 @@
     min-height: 44px;
   }
 }
+@media (max-width: 420px) {
+  .firstActions {
+    flex-direction: column;
+    gap: 4px;
+  }
+  .shell.firstFeed .firstGo {
+    width: 100%;
+  }
+}
 @media (max-width: 360px) {
   .shell.firstFeed .firstForm h1 {
     font-size: 34px;
@@ -483,7 +500,7 @@
     font-size: 14px;
   }
   .shell.firstFeed .firstGo {
-    padding: 0 15px;
+    padding-inline: 15px;
     gap: 6px;
   }
   .shell .firstForm .firstSkip {

@@ -180,11 +180,19 @@ html .front.folio .coverIntro h1 {
   font-size: clamp(20px, 1.84vw, 30px);
   scroll-margin-top: 24vh;
 }
-.folio .topicForm > svg {
+.folio .topicForm > label {
+  display: grid;
+  place-items: center;
+  flex: none;
+  margin: 0;
+  font: inherit;
+  min-height: 40px;
+  cursor: text;
+}
+.folio .topicForm > label svg {
   width: clamp(22px, 1.15em, 30px);
   height: auto;
   stroke-width: 2;
-  flex: none;
 }
 html .front.folio .coverTop .topicForm input {
   flex: 1;

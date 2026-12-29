@@ -9,13 +9,13 @@ Butter #ffef90, ink #19161d, paper #fffdf5, bubblegum #ff81ac and lilac #c6b4ff.
     Desktop    unfeed.                 browse    sign in
                You're the algorithm.   peeking computer
                Pick topics             matching post
-               Input   Show my feed
+               Editable topic   Generate feed
                Mixer   Editor
 
     Phone      unfeed.       browse   sign in
                You're the algorithm.
                Pick topics
-               Input         Show my feed
+               Editable topic   Generate feed
                Mixer   Editor
                Computer + example
 
@@ -35,9 +35,15 @@ Use the existing directory for examples. Never fetch on a keystroke. Keep prefer
 - [x] Phone and desktop keyboard and touch targets
 - [x] TypeScript, integration, graph and cache checks
 
-A new guest can tap an arrow on a suggested topic to build a personal feed immediately. Suggestions need evidence in public post content or community names. URL slugs, handles and muted posts alone do not qualify. Typing, returning with saved interests, adjusting the mixer or signing in keeps the editable selection flow. The one-tap action uses the existing settings request and signals completion only after real matching posts render.
+## First generation
 
-When a new guest has eligible suggestions, the landing form offers Mix all 3, Mix both or Try this topic. A tap submits exactly the visible topics. Each individual topic button starts its own feed. Shuffle changes those choices without submitting. Typing switches the primary action to Create feed and replaces the suggestions. Without eligible suggestions the form requires a topic. A first topic saves interests and returns ranked posts in the same settings request. Browse feed and Show my feed open Home without saving. If a returning reader types a new interest, the editor opens a separate preview and preserves existing interests. Paused personalization and custom mixer settings also go through the editor. Publishing still requires an explicit action.
+For new guests, the active preview tab supplies an editable topic. Switching tabs or shuffling changes the suggestion locally. Selecting the field lets the reader replace it immediately. Clearing it leaves it blank. With no eligible preview, guests can type their own topic or browse. Account setup offers one named feed backed by a matching post until the reader edits their choices. Shared topics, drafts, paused personalization and existing interests take precedence.
+
+Generate feed saves the submitted interests and returns a ranked Home feed in one settings request. A guest uses the shared library. The existing signed-in lookup controls still apply. Publishing stays separate.
+
+Only a changed, nonempty selection can start a personal build. The badge completes after Home loads the matching saved settings, including a saved feed with zero posts. A failed request, sample data or a preview tab switch cannot complete it. Mindcase determines the unique count.
+
+- [x] Offline Chrome checks covered touch, keyboard, double submit, custom topics, account setup, drafts, shared links and failed saves. The badge was replaced with a local test double.
 
 The mobile reader shows a shortcut to edit the active topics. Date and language sit under Filters when topics are visible. Create offers Use my topics on a blank draft, and keeps sources, age and format together. Publishing and remixes continue through the existing review.
 

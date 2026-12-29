@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { FeedRun, differentSelection } from "../lib/feed-run";
+import { FeedRun, differentSelection, generatesFeed } from "../lib/feed-run";
+import { sources } from "../lib/platforms";
 
 test("a single build can rerank, retry an empty result and only finish once", () => {
   const calls: string[] = [];
@@ -53,6 +54,22 @@ test("disabled and failing SDKs cannot block generation or produce orphan finish
 test("reordered topics, casing, and unchanged sources are not new builds", () => {
   assert.equal(differentSelection(["Cats", " Art "], ["art", "cats"]), false);
   assert.equal(differentSelection(["X"], ["X", "Reddit"]), true);
+});
+test("only a new topic or source selection starts a personal feed run", () => {
+  const fresh = { interests: [] };
+  const first = { interests: ["Pottery"] };
+  const chosen = { ...first, platforms: ["Reddit" as const] };
+  assert.equal(generatesFeed(fresh, first), true);
+  assert.equal(generatesFeed(first, chosen), true);
+  assert.equal(
+    generatesFeed(first, { ...first, platforms: [...sources] }),
+    false,
+  );
+  assert.equal(generatesFeed(chosen, { interests: [" pottery "] }), false);
+  assert.equal(generatesFeed(chosen, chosen), false);
+  assert.equal(generatesFeed(chosen, {}), false);
+  assert.equal(generatesFeed(chosen, fresh), false);
+  assert.equal(generatesFeed({ ...fresh, paused: true }, first), false);
 });
 test("the deferred SDK receives one genuine build, even if it loads after the posts", () => {
   const calls: string[] = [];
