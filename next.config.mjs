@@ -20,6 +20,10 @@ export default {
     "@huggingface/tokenizers",
   ],
   outputFileTracingIncludes: {
+    "/picks/card": [
+      "./node_modules/geist/dist/fonts/geist-sans/Geist-Black.ttf",
+      "./app/icon.svg",
+    ],
     "/*": [
       "./node_modules/oxigraph/node_bg.wasm",
       "./.models/*",
